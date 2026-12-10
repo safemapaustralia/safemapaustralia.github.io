@@ -60,6 +60,7 @@ console.log('Visitor flow (desktop)');
   ok(new URL(page.url()).pathname === '/about/' && await page.locator('#aboutpage').isVisible(), 'About opens at /about/');
   await page.keyboard.press('Escape'); await page.waitForTimeout(400);
   ok(new URL(page.url()).pathname === '/news/', 'Escape on About goes back to the tab');
+  ok(await page.locator('.pin.approx').count() === 0, 'city-only news is never drawn as a pin');
   ok(errors.length === 0, `no script errors${errors.length ? `: ${errors.join(' | ')}` : ''}`);
   await close();
 }

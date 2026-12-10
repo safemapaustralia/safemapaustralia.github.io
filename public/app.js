@@ -41,7 +41,9 @@ function placeBox(x) {
   const sub = !x.approx && x.place && stats?.suburbs.find((s) => s.state === x.state && s.name.toLowerCase() === x.place.toLowerCase());
   const since = Date.now() - 30 * 864e5;
   const near = (inc?.items || []).map((y, i) => ({ y, i })).filter(({ y }) => y.link !== x.link && y.at && +new Date(y.date) >= since
-    && km(x.at, y.at) <= (x.approx ? 15 : 3) && (y.category !== 'fire' || subOf(y) === 'arson'));
+    && km(x.at, y.at) <= (x.approx ? 15 : 3) && (y.category !== 'fire' || subOf(y) === 'arson'))
+    // the same story from two outlets counts once
+    .filter(({ y }, n, a) => a.findIndex((o) => o.y.title.trim().toLowerCase() === y.title.trim().toLowerCase()) === n && y.title.trim().toLowerCase() !== (x.title || '').trim().toLowerCase());
   if (!sub?.band && !near.length) return '';
   return `<div class="box place-box"><h4>${x.approx ? t().pbCity.replace('{p}', esc(x.place)) : t().pbArea.replace('{p}', esc(x.place || stName(x.state)))}</h4>
     ${sub?.band ? `<p class="pb-band"><span class="dot" style="--c:var(${BAND_VARS[sub.band - 1]})"></span>${t().sCrime.replace('{s}', esc(sub.name)).replace('{b}', t().band[sub.band])}
@@ -1099,6 +1101,15 @@ function initMap() {
     map.on('click', 'inc-pt', (e) => select('inc', e.features[0].properties.i, 'map'));
     map.on('mouseenter', 'inc-pt', () => { map.getCanvas().style.cursor = 'pointer'; });
     map.on('mouseleave', 'inc-pt', () => { map.getCanvas().style.cursor = ''; });
+    map.addSource('cities', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({ id: 'cities-fill', type: 'fill', source: 'cities', paint: { 'fill-color': '#4a5a7a', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 4, 0.16, 11, 0.08] } });
+    map.addLayer({ id: 'cities-line', type: 'line', source: 'cities', paint: { 'line-color': '#4a5a7a', 'line-width': 1.5, 'line-dasharray': [2, 2] } });
+    map.on('click', 'cities-fill', (e) => {
+      const c = approxCircles[e.features[0]?.id]; if (c) select(c.kind, c.i, 'map');
+    });
+    map.on('mouseenter', 'cities-fill', () => { map.getCanvas().style.cursor = 'pointer'; });
+    map.on('mouseleave', 'cities-fill', () => { map.getCanvas().style.cursor = ''; });
+    drawMarkers(); // the first draw may have run before this source existed
     map.addSource('approx', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     map.addLayer({ id: 'approx-fill', type: 'fill', source: 'approx', paint: { 'fill-color': '#f08c00', 'fill-opacity': 0.12 } });
     map.addLayer({ id: 'approx-line', type: 'line', source: 'approx', paint: { 'line-color': '#e8590c', 'line-width': 2, 'line-dasharray': [2, 2] } });
@@ -1226,14 +1237,26 @@ function applyLayers() {
 
 // Pins are grouped into numbered bubbles when they would overlap on screen (re-done on every zoom);
 // the selected item always stays its own pin. From zoom 13 everything is shown, fanned out.
-let pinData = [];
+let pinData = [], approxCircles = [];
 function drawMarkers() {
   if (!map) return;
   pinData = [];
-  const add = (kind, i, item, color) => { if (item.at) pinData.push({ kind, i, item, color }); };
+  // City-only items (approx) are drawn as a soft circle around the city, never as a pin:
+  // a pin would claim an exact spot we don't know. One circle per city; clicking it opens the newest.
+  const cities = new Map();
+  const add = (kind, i, item, color) => {
+    if (!item.at) return;
+    if (!item.approx) { pinData.push({ kind, i, item, color }); return; }
+    const k = item.at.join();
+    const c = cities.get(k);
+    if (!c) cities.set(k, { kind, i, item, color, n: 1 }); else c.n++;
+  };
   if (tab === 'live') liveSorted().forEach((x) => add('live', news.live.indexOf(x), x, css(`--l-${x.level}`)));
   if (tab === 'roads') roadItems().forEach(({ kind, i, x }) => add(kind, i, x, coverColor(x, kind)));
   if (tab === 'news') newsFiltered(false).forEach(({ kind, i, x }) => add(kind, i, x, css(`--c-${x.category}`)));
+  approxCircles = [...cities.values()];
+  map.getSource('cities')?.setData({ type: 'FeatureCollection', features: approxCircles.map((c, n) => ({ type: 'Feature', id: n,
+    properties: { n: c.n, c: c.color }, geometry: { type: 'Polygon', coordinates: [ringAround(c.item.at, 15)] } })) });
   layoutPins();
 }
 function pinEl(d) {
