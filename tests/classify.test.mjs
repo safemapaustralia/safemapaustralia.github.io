@@ -60,3 +60,20 @@ describe('abroad', () => {
     expect(abroad('Man from New Zealand charged over Sydney assault', { state: 'NSW' })).toBe(false);
   });
 });
+
+describe('headlineFilter: sport and figures of speech are not safety news', () => {
+  it.each([
+    'Perth Wildcats star Brandon Knight discusses his return from injury and interviewing Chris Hemsworth',
+    'BMRCA: Cowaramup take the points in clash with undefeated Vasse as Dunsborough shoot to top spot after win',
+    'Albanese cannot escape gas tax pressure as Labor MP breaks ranks',
+    'Ex-Labor heavyweights quietly slip into CBD pub to drown their sorrows',
+    "'So remarkable': Carina's ATAR success after missing four years of school",
+    "A brutal road test rescued a dying season. Now the Hawks' real test begins",
+  ])('drops: %s', (t) => expect(headlineFilter(t, 'en')).not.toBeNull());
+  it.each([
+    'Teen injured after disturbance at popular Adelaide beach',
+    'Prisoner escaped from custody at Royal Adelaide Hospital',
+    "This season's first bushfire threatens homes near Perth",
+    'Missing Gold Coast teenager found on Brisbane mountain',
+  ])('keeps: %s', (t) => expect(headlineFilter(t, 'en')).toBeNull());
+});

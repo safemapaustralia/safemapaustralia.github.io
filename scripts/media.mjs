@@ -4,6 +4,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { FEEDS } from './media-feeds.mjs';
 import { FOREIGN, abroad, category, headlineFilter } from './lib/classify.mjs';
+import { carryOver } from './lib/carry.mjs';
 
 const UA = 'Mozilla/5.0 (compatible; au-safety-news/0.1; reads public RSS feeds, headline + link only)';
 const decode = (s) => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
@@ -140,18 +141,18 @@ for (const feed of FEEDS) {
 // Feeds only list their newest 15-50 entries, so keep what earlier runs found (still inside the window):
 // otherwise a story vanishes from the site as soon as it scrolls off the outlet's feed.
 const prev = JSON.parse(await readFile(new URL('../data/media.json', import.meta.url), 'utf8').catch(() => '{"items":[]}')).items || [];
-let carried = 0;
-for (const x of prev) {
-  const links = [x.link, ...(x.also || []).map((a) => a.link)];
-  if (links.some((l) => seen.has(l)) || seen.has(x.title.toLowerCase()) || !x.date || new Date(x.date) < cutoff) continue;
-  if (abroad(x.title, x)) continue; // the rules may have changed since it was kept
-  for (const a of x.also || []) out.push({ ...x, title: a.title, link: a.link, outlet: a.outlet, also: undefined });
-  delete x.also; x.category = category(x.title); // classify again: the rules may have changed
-  // Place again too, but only to fix a wrong state: the title alone knows less than the original text did.
-  const fresh = locate(x.title, FEEDS.find((f) => f.outlet === x.outlet)?.state);
-  if (fresh.state && x.state && fresh.state !== x.state) { delete x.approx; Object.assign(x, fresh); }
-  links.forEach((l) => seen.add(l)); carried++;
-}
+const kept = carryOver(prev, {
+  seen, cutoff,
+  reject: (x) => abroad(x.title, x) || !!headlineFilter(x.title, x.lang), // the rules may have changed since it was kept
+  fix: (x) => {
+    x.category = category(x.title);
+    // Place again too, but only to fix a wrong state: the title alone knows less than the original text did.
+    const fresh = locate(x.title, FEEDS.find((f) => f.outlet === x.outlet)?.state);
+    if (fresh.state && x.state && fresh.state !== x.state) { delete x.approx; Object.assign(x, fresh); }
+  },
+});
+out.push(...kept);
+const carried = kept.length;
 // Second pass for stories with no known place: "in Mount Druitt", "at Narre Warren". Looked up once on
 // OpenStreetMap Nominatim (max 1 request a second, cached in data/geocache.json, shared with fetch.mjs).
 const gcUrl = new URL('../data/geocache.json', import.meta.url);
@@ -190,7 +191,7 @@ for (const x of out) {
 }
 for (const x of out) if (x.at && BIG_AREAS.test(x.place || '')) x.approx = true; // also items carried from earlier runs
 await writeFile(gcUrl, JSON.stringify(gc));
-if (process.env.MEDIA_DEBUG) { console.log(drop, 'carried', carried); console.log(dropped.slice(0, 400).join('\n')); }
+if (process.env.MEDIA_DEBUG) { console.log(drop, 'carried', carried); console.log(dropped.join('\n')); }
 out.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 
 // Merge the same event reported by several outlets into one item with "also reported by" links.
