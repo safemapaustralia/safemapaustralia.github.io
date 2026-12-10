@@ -14,6 +14,15 @@ const run = promisify(execFile);
 const UA = { 'User-Agent': 'Mozilla/5.0 (compatible; au-safety-news/0.1)' };
 // QLDTRAFFIC_KEY holds one key or several, comma-separated (a GitHub secret, never in the repo). Runs take
 // turns between keys, and a key that answers 429 (over quota) hands over to the next.
+const keys = (v) => (v || '').split(',').map((k) => k.trim()).filter(Boolean);
+const TFNSW_KEYS = keys(process.env.TFNSW_KEY), VIC_KEYS = keys(process.env.TRANSPORT_VIC_KEY);
+// Try each key in turn (starting from a different one each quarter hour) until one works.
+async function withKeys(list, fn) {
+  const start = Math.floor(Date.now() / 900e3) % list.length;
+  let err;
+  for (let i = 0; i < list.length; i++) { try { return await fn(list[(start + i) % list.length]); } catch (e) { err = e; } }
+  throw err;
+}
 const QLD_KEYS = (process.env.QLDTRAFFIC_KEY || '3e83add325cbb69ac4d8e5bf433d770b').split(',').map((k) => k.trim()).filter(Boolean);
 const keyStart = Math.floor(Date.now() / 900e3) % QLD_KEYS.length;
 // JSON or a clear error: a quota or server error must fail the source, not crash halfway through it.
@@ -71,10 +80,16 @@ async function qld() {
   return n;
 }
 
-const MODE = (text, route) => /ferry|citycat/i.test(text) ? 'ferry' : /tram|g:link|light rail/i.test(text) || /^GCLR|^GLNELG|^BTANIC/i.test(route) ? 'tram'
-  : /train|rail|line\b|station/i.test(text) || /^(BR|GAW|SEAFRD|OUTHA|BEL|GRNG|FLNDRS|PTDOCK)/.test(route) ? 'train' : 'bus';
-async function gtfsAlerts(url, state, source, home) {
-  const buf = Buffer.from(await (await fetch(url, { headers: UA })).arrayBuffer());
+// GTFS route_type when the feed gives it (0 tram/light rail, 1 metro, 2 train, 3 bus, 4 ferry), else words.
+const ROUTE_TYPE = { 0: 'tram', 1: 'train', 2: 'train', 3: 'bus', 4: 'ferry', 700: 'bus', 900: 'tram', 100: 'train', 400: 'train', 1000: 'ferry' };
+const MODE = (text, route, routeType) => ROUTE_TYPE[routeType] || (/ferry|citycat/i.test(text) ? 'ferry' : /tram|g:link|light rail/i.test(text) || /^GCLR|^GLNELG|^BTANIC/i.test(route) ? 'tram'
+  : /train|rail|line\b|station/i.test(text) || /^(BR|GAW|SEAFRD|OUTHA|BEL|GRNG|FLNDRS|PTDOCK)/.test(route) ? 'train' : 'bus');
+// At most this many alerts per feed (in feed order): NSW publishes thousands of small bus changes.
+const ALERTS_MAX = 300;
+async function gtfsAlerts(url, state, source, home, headers = {}) {
+  const res = await fetch(url, { headers: { ...UA, ...headers }, signal: AbortSignal.timeout(30000) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const buf = Buffer.from(await res.arrayBuffer());
   const feed = GtfsRt.transit_realtime.FeedMessage.decode(buf);
   const now = Date.now() / 1000;
   let n = 0;
@@ -87,9 +102,11 @@ async function gtfsAlerts(url, state, source, home) {
     const title = a.headerText?.translation?.[0]?.text?.trim();
     if (!title) continue;
     const route = a.informedEntity?.[0]?.routeId || '';
+    const routeType = a.informedEntity?.find((x) => x.routeType != null)?.routeType;
     const start = per.find((p) => +p.start)?.start;
+    if (n >= ALERTS_MAX) break;
     items.push({
-      type: MODE(title, route), kind: '', title, status: '', place: '', state, at: null,
+      type: MODE(title, route, routeType), kind: '', title, status: '', place: '', state, at: null,
       date: start ? new Date(+start * 1000).toISOString() : null, source, link: a.url?.translation?.[0]?.text || home,
     });
     n++;
@@ -150,11 +167,20 @@ const jobs = [
   ['BoM flood warnings', bom],
   ['QLDTraffic', qld],
   ['TransLink', () => gtfsAlerts('https://gtfsrt.api.translink.com.au/api/realtime/SEQ/alerts', 'QLD', 'TransLink', 'https://translink.com.au/updates')],
+  // NSW (Transport for NSW) and VIC (Transport Victoria) need a free key each; without one the job is
+  // left out rather than shown as failing. Several keys may be given, comma-separated.
+  ...(TFNSW_KEYS.length ? [['Transport for NSW', () => withKeys(TFNSW_KEYS, (k) => gtfsAlerts('https://api.transport.nsw.gov.au/v2/gtfs/alerts/all', 'NSW', 'Transport for NSW', 'https://transportnsw.info/alerts', { Authorization: `apikey ${k}` }))]] : []),
+  ...(VIC_KEYS.length ? [['Transport Victoria', async () => {
+    let n = 0;
+    for (const m of ['metro', 'tram', 'bus']) n += await withKeys(VIC_KEYS, (k) => gtfsAlerts(`https://api.opendata.transport.vic.gov.au/opendata/public-transport/gtfs/realtime/v1/${m}/service-alerts`, 'VIC', 'Transport Victoria', 'https://www.ptv.vic.gov.au/disruptions/', { 'Ocp-Apim-Subscription-Key': k }));
+    return n;
+  }]] : []),
   ['Adelaide Metro', () => gtfsAlerts('https://gtfs.adelaidemetro.com.au/v1/realtime/service_alerts', 'SA', 'Adelaide Metro', 'https://www.adelaidemetro.com.au/service-disruptions')],
 ];
 // A source that fails keeps its items from the last good run for up to 6 hours, marked stale, so one
 // outage or quota error doesn't empty the map. `last` is when the source last worked.
-const SOURCE_OF = { 'BoM flood warnings': 'Bureau of Meteorology', QLDTraffic: 'QLDTraffic', TransLink: 'TransLink', 'Adelaide Metro': 'Adelaide Metro' };
+const SOURCE_OF = { 'BoM flood warnings': 'Bureau of Meteorology', QLDTraffic: 'QLDTraffic', TransLink: 'TransLink', 'Adelaide Metro': 'Adelaide Metro',
+  'Transport for NSW': 'Transport for NSW', 'Transport Victoria': 'Transport Victoria' };
 const prev = await readFile(new URL('../data/roads.json', import.meta.url), 'utf8').then(JSON.parse, () => ({ status: [], items: [] }));
 const now = new Date().toISOString();
 for (const [name, fn] of jobs) {

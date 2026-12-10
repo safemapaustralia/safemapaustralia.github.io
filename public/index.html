@@ -14,6 +14,8 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/style.css">
+  <!-- Anonymous visit counts (GoatCounter, no cookies). public/lib/analytics.js counts pages itself and skips crawlers. -->
+  <script defer data-goatcounter="https://safemapaustralia.goatcounter.com/count" data-goatcounter-settings='{"no_onload":true}' src="/count.js"></script>
   <!-- The map engine (~270 KB) loads in parallel and never holds up the list; app.js starts the map when it arrives. -->
   <script id="maplibre" async src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
   <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>

@@ -77,3 +77,7 @@ Page addresses: `/news/` and the other sections are English, `/zh/news/` and so 
 - Commit email is the GitHub noreply address; `.githooks/pre-push` blocks anything else (`git config core.hooksPath .githooks`).
 - Small, focused commits with a plain message. `main` deploys straight to the live site, so run `npm run check` first.
 - Note user-visible changes in [CHANGELOG.md](CHANGELOG.md).
+
+## Visit counts
+
+GoatCounter (https://safemapaustralia.goatcounter.com), no cookies. `public/lib/analytics.js` counts the page path only (no query string, no #fragment), and only after the visitor's first real tap, click, key or wheel; crawlers, AI agents, test browsers and UTC data-centre machines are never counted. `public/count.js` is a pinned copy of GoatCounter's script (same as PickMySubjects). Open the site with `#toggle-goatcounter` to stop counting your own browser (again to restart). Never send anything about a visitor or what they searched for.

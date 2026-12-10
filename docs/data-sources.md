@@ -8,6 +8,8 @@ Every hosted run (GitHub Actions, every 15 minutes) calls only what is due. Inte
 | `media.mjs` | 60 news and YouTube RSS feeds | none | 30 min | ~2,900 (60 × 48) | Headline + link only. Up to 120 Nominatim lookups a run, cached. |
 | `incidents.mjs` | reads `news.json` + `media.json` | — | 30 min | 0 | Local only. |
 | `roads.mjs` | QLDTraffic events v2 | `QLDTRAFFIC_KEY` | 15 min | 96 | The shared key from the docs runs out (HTTP 429). Ask QLDTraffic@tmr.qld.gov.au for our own key. |
+| `roads.mjs` | Transport for NSW GTFS-realtime alerts (trains, buses, light rail, ferries, Metro) | `TFNSW_KEY` | 15 min | 96 | Off until a key is set. Free key: register at opendata.transport.nsw.gov.au, add an application. |
+| `roads.mjs` | Transport Victoria GTFS-realtime service alerts (metro trains, trams, buses) | `TRANSPORT_VIC_KEY` | 15 min | 288 (3 feeds) | Off until a key is set. Free key from the Transport Victoria Open Data Portal (opendata.transport.vic.gov.au); limit about 24 calls a minute. |
 | `roads.mjs` | TransLink SEQ, Adelaide Metro (GTFS-realtime alerts), BoM flood warnings | none | 15 min | ~290 | Open feeds. |
 | `hotspots.mjs` | Digital Earth Australia hotspots | none | 30 min | 48 | Satellite passes are hours apart. |
 | `air.mjs` | NSW, QLD, ACT air quality | none | 60 min | ~100 | Hourly averages. |
@@ -23,6 +25,8 @@ Set in GitHub: Settings → Secrets and variables → Actions → Secrets. All o
 | Secret | Used by | Free tier |
 |---|---|---|
 | `QLDTRAFFIC_KEY` | `roads.mjs` | Free on request from TMR. |
+| `TFNSW_KEY` | `roads.mjs` | Free, Transport for NSW Open Data Hub. Comma-separate several. |
+| `TRANSPORT_VIC_KEY` | `roads.mjs` | Free, Transport Victoria Open Data Portal. Comma-separate several. |
 | `AZURE_TRANSLATOR_KEY`, `AZURE_TRANSLATOR_REGION` | `translate.mjs` | 2M characters a month (F0). First choice. |
 | `DEEPL_KEY` | `translate.mjs` | 500k characters a month. |
 | `GOOGLE_TRANSLATE_KEY` | `translate.mjs` | 500k characters a month. |

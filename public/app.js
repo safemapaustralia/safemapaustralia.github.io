@@ -1,5 +1,6 @@
 import { LANGS, T } from './i18n.js';
 import { scene } from './scenes.js';
+import { countPage, optOutToggle } from './lib/analytics.js';
 import { km, zhKind, zhStatus, zhImpact, zhYears, zhPeriod } from './lib/labels.js';
 const per = (p) => (lang === 'zh-Hans' ? zhPeriod(p) : p);
 
@@ -71,6 +72,7 @@ const tz = 'Australia/Sydney';
 
 // Chinese pages live under /zh/ (/zh/news/, ...) so search engines index both languages. The address
 // decides the language when it says; otherwise the saved choice, then the browser's language.
+optOutToggle(); // #toggle-goatcounter: stop (or restart) counting this browser
 const ZH_PATH = /^\/zh(\/|$)/;
 const pathNoLang = () => location.pathname.replace(ZH_PATH, '/');
 const saved = localStorage.getItem('lang');
@@ -2050,6 +2052,7 @@ function setMeta() {
   let c = document.querySelector('link[rel=canonical]');
   if (!c) { c = document.createElement('link'); c.rel = 'canonical'; document.head.append(c); }
   c.href = `${location.origin}${urlFor(page || tab)}`;
+  countPage(urlFor(page || tab), document.title);
   // Keep the address in the page's language (a saved Chinese choice on an English link moves to /zh/).
   if (ZH_PATH.test(location.pathname) !== (lang === 'zh-Hans')) history.replaceState(null, '', urlFor(page || tab) + location.hash);
   if (page) m.content = page === 'about' ? t().ab.lead : t().spLead;
