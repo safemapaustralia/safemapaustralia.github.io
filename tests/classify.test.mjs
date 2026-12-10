@@ -1,0 +1,49 @@
+// Headlines that were sorted wrongly once. Add the failing headline here before changing a rule.
+import { describe, expect, it } from 'vitest';
+import { category, headlineFilter } from '../scripts/lib/classify.mjs';
+
+const cases = [
+  // [headline, expected category]
+  ["'You can be my rabbi anytime': Trump shakes hands with Bondi attack hero", 'notice'],
+  ['Hero dad fights off armed gunmen during home invasion', 'violence'],
+  ['Driver caught speeding at 180km/h on the Hume', 'road'],
+  ['Learner driver loses licence after drug-driving test', 'road'],
+  ["'Emily is missing': police call for information for 37-year-old Wendouree woman", 'missing'],
+  ['Search underway for missing man who jumped from Princes Bridge', 'missing'],
+  ["Lawyer 'admits he misappropriated money' in missing deposits court case", 'other'],
+  ['These are the documents missing from the Epstein files', 'other'],
+  ['Scammers steal $40,000 from pensioner in fake bank call', 'scam'],
+  ['Hackers stole personal data of millions of customers', 'cyber'],
+  ['Man charged after stabbing in Parramatta', 'violence'],
+  ['Thieves steal ute from driveway overnight', 'property'],
+  ['Bushfire threatens homes in the Blue Mountains', 'fire'],
+  ['Police seize drugs worth $2 million in raid', 'drugs'],
+  ['Shark sighting closes Bondi Beach', 'wildlife'],
+];
+
+describe('category', () => {
+  it.each(cases)('%s → %s', (headline, want) => {
+    expect(category(headline)).toBe(want);
+  });
+  it('a tribute stays a notice, but not when it reports a new death', () => {
+    expect(category('Community holds vigil for crash victims')).toBe('notice');
+    expect(category('Man killed at memorial service shooting')).toBe('violence');
+  });
+});
+
+describe('headlineFilter', () => {
+  it('keeps clear safety headlines', () => {
+    expect(headlineFilter('Man arrested after Melbourne stabbing')).toBe(null);
+  });
+  it('drops sport and markets', () => {
+    expect(headlineFilter('Big Bash: Sixers crash to defeat')).toBe('topic');
+    expect(headlineFilter('ASX shares fall on interest rates fear')).toBe('topic');
+  });
+  it('drops English titles with only broad words', () => {
+    expect(headlineFilter('Court hears planning appeal for new tower')).toBe('weak');
+  });
+  it('reads other languages with their own words', () => {
+    expect(headlineFilter('悉尼男子持刀抢劫被捕', 'zh')).toBe(null);
+    expect(headlineFilter('경찰, 시드니 강도 용의자 체포', 'ko')).toBe(null);
+  });
+});

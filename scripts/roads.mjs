@@ -1,0 +1,172 @@
+// Live road events and public transport alerts from feeds that are open without a key.
+// QLD roads: QLDTraffic API v2 (TMR, CC BY 4.0). Set QLDTRAFFIC_KEY to our own key(s); the fallback is the
+// shared key from the API docs, which runs out of quota when many sites use it (HTTP 429).
+// Transit alerts (GTFS-realtime): TransLink SEQ, Adelaide Metro.
+// NSW and VIC need a free API key: set TFNSW_KEY / VIC_KEY in the environment to add them later.
+// Writes data/roads.json { updated, status, items: [{ type, kind, title, status, place, state, at, date, source, link }] }.
+import { writeFile } from 'node:fs/promises';
+import GtfsRt from 'gtfs-realtime-bindings';
+import { readFile } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+const run = promisify(execFile);
+
+const UA = { 'User-Agent': 'Mozilla/5.0 (compatible; au-safety-news/0.1)' };
+// QLDTRAFFIC_KEY holds one key or several, comma-separated (a GitHub secret, never in the repo). Runs take
+// turns between keys, and a key that answers 429 (over quota) hands over to the next.
+const QLD_KEYS = (process.env.QLDTRAFFIC_KEY || '3e83add325cbb69ac4d8e5bf433d770b').split(',').map((k) => k.trim()).filter(Boolean);
+const keyStart = Math.floor(Date.now() / 900e3) % QLD_KEYS.length;
+// JSON or a clear error: a quota or server error must fail the source, not crash halfway through it.
+async function getJson(url) {
+  const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(30000) });
+  if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status });
+  return res.json();
+}
+async function qldJson(path) {
+  let last;
+  for (let i = 0; i < QLD_KEYS.length; i++) {
+    try { return await getJson(`https://api.qldtraffic.qld.gov.au${path}?apikey=${QLD_KEYS[(keyStart + i) % QLD_KEYS.length]}`); }
+    catch (e) { last = e; if (e.status !== 429) throw e; }
+  }
+  throw last;
+}
+const items = [], status = [];
+const r4 = (n) => Math.round(n * 1e4) / 1e4;
+
+// A representative point for a GeoJSON geometry: the middle vertex of the first line, or the point.
+function point(g) {
+  if (!g) return null;
+  const c = g.type === 'Point' ? g.coordinates : g.type === 'MultiPoint' ? g.coordinates[0]
+    : g.type === 'LineString' ? g.coordinates[Math.floor(g.coordinates.length / 2)]
+    : g.type === 'MultiLineString' ? g.coordinates[0][Math.floor(g.coordinates[0].length / 2)]
+    : g.type === 'GeometryCollection' ? point(g.geometries[0]) && [point(g.geometries[0])[1], point(g.geometries[0])[0]] : null;
+  return c ? [r4(c[1]), r4(c[0])] : null;
+}
+
+async function qld() {
+  const d = await qldJson('/v2/events');
+  let n = 0;
+  for (const f of d.features) {
+    const p = f.properties;
+    if (p.status !== 'Published') continue;
+    const closed = /closure/i.test(p.impact?.impact_type || '');
+    // "incident" is something that just happened on the road; long-running damage and conditions are "hazard".
+    const now = /crash|stationary|signal fault|emergency roadworks|poor visibility|debris|animal|fire/i.test(`${p.event_type} ${p.event_subtype}`);
+    const type = p.event_type === 'Roadworks' ? 'roadworks' : p.event_type === 'Flooding' ? 'flood' : p.event_type === 'Special event' ? 'event'
+      : now ? 'incident' : closed ? 'closure' : 'hazard';
+    const rs = p.road_summary || {};
+    items.push({
+      type, kind: p.event_subtype && p.event_subtype !== 'N/A' ? p.event_subtype : p.event_type,
+      title: [rs.road_name, rs.locality].filter(Boolean).join(', ') || p.event_type,
+      status: [p.impact?.impact_subtype, p.advice].filter(Boolean).join(' · '),
+      place: rs.locality || '', state: 'QLD', at: point(f.geometry),
+      date: p.last_updated || p.duration?.start, since: p.duration?.start,
+      // Extra detail for the item page: direction, where exactly, expected delay, council area, official photo.
+      dir: [p.impact?.direction, p.impact?.towards && `→ ${p.impact.towards}`].filter((v) => v && v !== 'N/A').join(' '),
+      desc: p.description || '', delay: p.impact?.delay || '', lga: rs.local_government_area || '', img: typeof p.image === 'string' ? p.image : '',
+      source: 'QLDTraffic', link: 'https://qldtraffic.qld.gov.au/',
+    });
+    n++;
+  }
+  return n;
+}
+
+const MODE = (text, route) => /ferry|citycat/i.test(text) ? 'ferry' : /tram|g:link|light rail/i.test(text) || /^GCLR|^GLNELG|^BTANIC/i.test(route) ? 'tram'
+  : /train|rail|line\b|station/i.test(text) || /^(BR|GAW|SEAFRD|OUTHA|BEL|GRNG|FLNDRS|PTDOCK)/.test(route) ? 'train' : 'bus';
+async function gtfsAlerts(url, state, source, home) {
+  const buf = Buffer.from(await (await fetch(url, { headers: UA })).arrayBuffer());
+  const feed = GtfsRt.transit_realtime.FeedMessage.decode(buf);
+  const now = Date.now() / 1000;
+  let n = 0;
+  for (const e of feed.entity) {
+    const a = e.alert;
+    if (!a) continue;
+    const per = a.activePeriod || [];
+    const active = !per.length || per.some((p) => (!+p.start || +p.start <= now) && (!+p.end || +p.end >= now));
+    if (!active) continue;
+    const title = a.headerText?.translation?.[0]?.text?.trim();
+    if (!title) continue;
+    const route = a.informedEntity?.[0]?.routeId || '';
+    const start = per.find((p) => +p.start)?.start;
+    items.push({
+      type: MODE(title, route), kind: '', title, status: '', place: '', state, at: null,
+      date: start ? new Date(+start * 1000).toISOString() : null, source, link: a.url?.translation?.[0]?.text || home,
+    });
+    n++;
+  }
+  return n;
+}
+
+// BoM flood warnings (river floods and flood watches) from the Bureau's anonymous FTP, in CAP-AU format.
+// Node's fetch has no FTP, so curl does the transfer. The warnings carry no coordinates, only the gauge
+// name ("Paroo River at Willara Crossing"); we look that name up (cached, 1 req/s) and mark it approximate.
+const BOM = 'ftp://ftp.bom.gov.au/anon/gen/fwo/';
+const STATE_OF = { N: 'NSW', V: 'VIC', Q: 'QLD', S: 'SA', W: 'WA', T: 'TAS', D: 'NT' };
+const STATE_NAME = { QLD: 'Queensland', TAS: 'Tasmania', NT: 'Northern Territory', NSW: 'New South Wales', VIC: 'Victoria', SA: 'South Australia', WA: 'Western Australia', ACT: 'Australian Capital Territory' };
+const geoUrl = new URL('../data/floodgeo.json', import.meta.url);
+const geo = JSON.parse(await readFile(geoUrl, 'utf8').catch(() => '{}'));
+async function lookup(name, state) {
+  const key = `${name}|${state}`;
+  if (key in geo) return geo[key];
+  await new Promise((r) => setTimeout(r, 1100));
+  const q = new URLSearchParams({ q: `${name}, ${STATE_NAME[state]}, Australia`, format: 'jsonv2', limit: '1', countrycodes: 'au' });
+  try {
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?${q}`, { headers: UA });
+    const [hit] = res.ok ? await res.json() : [];
+    geo[key] = hit ? [r4(+hit.lat), r4(+hit.lon)] : null;
+  } catch { return null; }
+  return geo[key];
+}
+const tag = (x, k) => (x.match(new RegExp(`<${k}>([\\s\\S]*?)</${k}>`)) || [])[1]?.trim() || '';
+async function bom() {
+  const { stdout } = await run('curl', ['-s', '-m', '30', '-l', BOM]);
+  const files = stdout.split('\n').filter((f) => /^ID[NVQSWTD]\d+\.cap\.xml$/.test(f.trim())).map((f) => f.trim());
+  let n = 0;
+  for (const f of files) {
+    const { stdout: x } = await run('curl', ['-s', '-m', '20', BOM + f]).catch(() => ({ stdout: '' }));
+    const event = tag(x, 'event');
+    if (!/flood/i.test(event) || tag(x, 'status') !== 'Actual' || /Cancel/i.test(tag(x, 'msgType'))) continue;
+    if (Date.parse(tag(x, 'expires')) < Date.now()) continue;
+    const state = STATE_OF[f[2]];
+    const headline = tag(x, 'headline');
+    // "... for Paroo River (NSW) and Paroo River at Willara Crossing" -> "Willara Crossing"
+    const gauge = (headline.match(/\bat ([A-Z][\w' ]+?)(?:,| and |$)/) || [])[1];
+    const river = (headline.match(/for (?:the )?([A-Z][\w' ]+? (?:River|Creek))/) || [])[1];
+    const at = (gauge && await lookup(gauge, state)) || (river && await lookup(river, state)) || null;
+    const sev = tag(x, 'severity');
+    items.push({
+      type: 'river', kind: /watch/i.test(headline) ? 'Flood Watch' : /Minor|Moderate|Major/.test(sev) ? `${sev} flood warning` : 'Flood warning', title: headline.replace(/^(Minor|Moderate|Major|Initial|Final)?\s*Flood (Warning|Watch) for /i, ''),
+      status: tag(x, 'description').split('\n\n')[0].slice(0, 400), place: gauge || river || '', state, at, approx: true,
+      level: /major/i.test(sev + headline) ? 'emergency' : /moderate/i.test(sev + headline) ? 'watch' : 'advice',
+      date: tag(x, 'sent'), source: 'Bureau of Meteorology', link: `http://www.bom.gov.au/products/${f.replace('.cap.xml', '.shtml')}`,
+    });
+    n++;
+  }
+  await writeFile(geoUrl, JSON.stringify(geo));
+  return n;
+}
+
+const jobs = [
+  ['BoM flood warnings', bom],
+  ['QLDTraffic', qld],
+  ['TransLink', () => gtfsAlerts('https://gtfsrt.api.translink.com.au/api/realtime/SEQ/alerts', 'QLD', 'TransLink', 'https://translink.com.au/updates')],
+  ['Adelaide Metro', () => gtfsAlerts('https://gtfs.adelaidemetro.com.au/v1/realtime/service_alerts', 'SA', 'Adelaide Metro', 'https://www.adelaidemetro.com.au/service-disruptions')],
+];
+// A source that fails keeps its items from the last good run for up to 6 hours, marked stale, so one
+// outage or quota error doesn't empty the map. `last` is when the source last worked.
+const SOURCE_OF = { 'BoM flood warnings': 'Bureau of Meteorology', QLDTraffic: 'QLDTraffic', TransLink: 'TransLink', 'Adelaide Metro': 'Adelaide Metro' };
+const prev = await readFile(new URL('../data/roads.json', import.meta.url), 'utf8').then(JSON.parse, () => ({ status: [], items: [] }));
+const now = new Date().toISOString();
+for (const [name, fn] of jobs) {
+  const before = prev.status?.find((x) => x.name === name);
+  try { const n = await fn(); status.push({ name, ok: true, n, last: now }); console.log(name, n); }
+  catch (e) {
+    const last = before?.last || (before?.ok ? prev.updated : null);
+    const fresh = last && Date.now() - Date.parse(last) < 6 * 3600e3;
+    const kept = fresh && SOURCE_OF[name] ? prev.items.filter((x) => x.source === SOURCE_OF[name]) : [];
+    items.push(...kept.map((x) => ({ ...x, stale: true })));
+    status.push({ name, ok: false, last, n: kept.length || undefined, error: e.message });
+    console.log(`${name} failed: ${e.message}${kept.length ? ` (kept ${kept.length} from ${last})` : ''}`);
+  }
+}
+await writeFile(new URL('../data/roads.json', import.meta.url), JSON.stringify({ updated: new Date().toISOString(), status, items }));

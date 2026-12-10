@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import { km, zhKind, zhStatus, zhImpact } from '../public/lib/labels.js';
+
+describe('zhStatus', () => {
+  it.each([
+    ['Under Control', '已受控'], ['Complete', '已结束'], ['On Scene', '已到场'], ['Request For Assistance', '请求协助'],
+    ['Being controlled', '正在控制'], ['Watch and Act', null],
+  ])('%s', (en, zh) => expect(zhStatus(en)).toBe(zh));
+  it('translates each part of a joined status', () => {
+    expect(zhStatus('Complete · Avoid the area')).toBe('已结束 · 避开该区域');
+  });
+  it('asks the fallback for parts it does not know, and gives up if any stays English', () => {
+    expect(zhStatus('Closed · Avoid the area', (p) => (p === 'Closed' ? '封闭' : null))).toBe('封闭 · 避开该区域');
+    expect(zhStatus('Something new · Avoid the area')).toBe(null);
+  });
+});
+
+describe('zhKind', () => {
+  it('translates usual words and refuses half translations', () => {
+    expect(zhKind('Structure Fire')).toBe('建筑火灾');
+    expect(zhKind('Medical')).toBe('医疗急救');
+    expect(zhKind('Grass fire near overpass')).toBe(null);
+  });
+});
+
+describe('zhImpact', () => {
+  it('handles patterned impacts only', () => {
+    expect(zhImpact('Reduced speed limit (40km/h)')).toBe('限速 40 公里');
+    expect(zhImpact('Subject to a 4.5 tonne GVM limit')).toBe('限重 4.5 吨');
+    expect(zhImpact('Lane closed')).toBe(null);
+  });
+});
+
+describe('km', () => {
+  it('measures Sydney to Melbourne', () => {
+    expect(Math.round(km([-33.8688, 151.2093], [-37.8136, 144.9631]))).toBe(713);
+  });
+});

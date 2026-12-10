@@ -1,0 +1,57 @@
+// Local server: serves public/ and the files in data/ the same way GitHub Pages serves dist/.
+import { createServer } from 'node:http';
+import { gzipSync, brotliCompressSync, constants as zc } from 'node:zlib';
+import { readFile, stat } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { extname, join, normalize } from 'node:path';
+
+const PORT = Number(process.env.PORT) || 4400;
+const root = new URL('.', import.meta.url).pathname;
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.geojson': 'application/geo+json', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+
+// Data refresh uses the same schedule as the hosted site (scripts/update.mjs). Off by default so a local
+// server doesn't spend the providers' quotas; REFRESH=1 npm start runs it every 15 minutes.
+if (process.env.REFRESH) {
+  const update = () => execFile(process.execPath, [join(root, 'scripts/update.mjs')], { maxBuffer: 1e7 }, (err, out) => console.log(err ? `update failed: ${err.message.split('\n')[0]}` : out));
+  update();
+  setInterval(update, 15 * 60 * 1000);
+}
+
+const packed = new Map(); // compressed responses by file + version + encoding
+createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://x').pathname;
+  // Sitemap built from the request's own host, so it is right wherever the site is deployed.
+  const base = `${req.headers['x-forwarded-proto'] || 'http'}://${req.headers.host}`;
+  if (url === '/robots.txt') { res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end(`User-agent: *\nAllow: /\nSitemap: ${base}/sitemap.xml\n`); }
+  if (url === '/sitemap.xml') {
+    const _b = `${req.headers['x-forwarded-proto'] || 'http'}://${req.headers.host}`;
+    res.writeHead(200, { 'Content-Type': 'application/xml' });
+    return res.end(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['', 'news', 'live', 'roads', 'safety', 'schools', 'sources', 'about'].map((k) => `  <url><loc>${base}/${k}</loc></url>`).join('\n')}\n</urlset>\n`);
+  }
+  // Generated data lives in data/; a few fixed files (state outlines) ship in public/.
+  const inData = /^\/[\w-]+\.(geo)?json$/.test(url) && (await stat(join(root, 'data', url)).then(() => true, () => false));
+  const file = inData ? join(root, 'data', url)
+    : join(root, 'public', normalize(url === '/' || /^\/(news|live|roads|safety|schools|sources|about)\/?$/.test(url) ? '/index.html' : url).replace(/^(\.\.[/\\])+/, ''));
+  try {
+    // ETag from size + mtime: unchanged files answer 304 with no body, so big map data downloads once.
+    const st = await stat(file);
+    const etag = `"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`;
+    const head = { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache', ETag: etag, Vary: 'Accept-Encoding' };
+    if (req.headers['if-none-match'] === etag) { res.writeHead(304, head); return res.end(); }
+    const ae = req.headers['accept-encoding'] || '';
+    const enc = /\bbr\b/.test(ae) ? 'br' : /gzip/.test(ae) ? 'gzip' : '';
+    // Compressed copies are kept in memory per version, so each file is compressed once, not per request.
+    const key = `${file}|${etag}|${enc}`;
+    let body = packed.get(key);
+    if (!body) {
+      const raw = await readFile(file);
+      body = !enc || raw.length <= 1024 ? raw : enc === 'br' ? brotliCompressSync(raw, { params: { [zc.BROTLI_PARAM_QUALITY]: 9 } }) : gzipSync(raw, { level: 9 });
+      for (const k of [...packed.keys()]) if (k.startsWith(`${file}|`) && !k.startsWith(`${file}|${etag}|`)) packed.delete(k); // drop old versions
+      packed.set(key, body);
+    }
+    res.writeHead(200, enc && st.size > 1024 ? { ...head, 'Content-Encoding': enc } : head);
+    res.end(body);
+  } catch {
+    res.writeHead(404).end('Not found');
+  }
+}).listen(PORT, () => console.log(`http://localhost:${PORT}`));

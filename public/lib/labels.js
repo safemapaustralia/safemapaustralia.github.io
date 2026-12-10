@@ -1,0 +1,43 @@
+// Pure helpers with no DOM and no app state, so they can be unit-tested (tests/labels.test.mjs).
+// Chinese labels for the free text that agencies send (incident kinds, status lines, road impacts).
+
+// Great-circle distance in km between two [lat, lon] points.
+export const km = (a, b) => {
+  const r = Math.PI / 180, dLat = (b[0] - a[0]) * r, dLon = (b[1] - a[1]) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLon / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+};
+// Exact names from the dictionary; otherwise translate the usual words, so new agency labels still read in Chinese.
+export const KIND_WORDS = [[/medical/i, '医疗急救'], [/fire alarm/i, '火警报警'], [/planned event/i, '计划活动'], [/assist other agency/i, '协助其他机构'], [/MVA|road accident|road crash|rescue road trap/i, '交通事故'], [/rescue vehicle into structure/i, '车辆撞入建筑'], [/building damage/i, '建筑受损'], [/strong wind/i, '强风'], [/non structure fire/i, '非建筑火灾'], [/truck fire/i, '卡车火灾'], [/riverine flood/i, '河流洪水'], [/^other( incident)?$/i, '其他'],[/emergency warning/i, '紧急警告'], [/watch (and|&) act/i, '注意并行动'], [/advice/i, '提示'], [/bushfire|bush fire/i, '山火'], [/grass ?fire/i, '草火'],
+  [/structure fire|building fire/i, '建筑火灾'], [/vehicle fire|car fire/i, '车辆火灾'], [/burn[- ]?off|planned burn|prescribed burn/i, '计划烧除'], [/smoke/i, '烟雾'], [/flood/i, '洪水'],
+  [/storm/i, '风暴'], [/rescue/i, '救援'], [/hazmat|hazardous/i, '危险品'], [/tree down|fallen tree/i, '树木倒塌'], [/alert/i, '警报'], [/fire/i, '火灾'], [/incident/i, '事件'], [/warning/i, '警告']];
+// Agency status lines ("Being controlled", "Threat is reduced"): common phrases in Chinese, anything else stays as written.
+export const STATUS_ZH = [[/^being controlled$/i, '正在控制'], [/^under control$/i, '已受控'], [/^out of control$/i, '失控'], [/^responding$/i, '正在处置'], [/^going$/i, '仍在燃烧'],
+  [/^contained$/i, '已围控'], [/^safe$/i, '已安全'], [/^patrol$/i, '巡查中'], [/^monitoring$/i, '监测中'], [/^threat is reduced$/i, '威胁已降低'], [/^stay informed$/i, '留意最新消息'],
+  [/^monitor conditions( as they are changing)?$/i, '留意情况变化'], [/^avoid the area$/i, '避开该区域'], [/^avoid smoke$/i, '避开烟雾'], [/^leave now$/i, '立即撤离'], [/^prepare to leave$/i, '准备撤离'],
+  [/^shelter (now|indoors)$/i, '立即就地避险'], [/^not yet controlled$/i, '尚未控制'], [/^request for assistance$/i, '请求协助'], [/^safe to return$/i, '可以返回'], [/^under investigation$/i, '调查中'], [/^minor$/i, '轻微'], [/^patroll?ed$/i, '已巡查'], [/^in progress$/i, '进行中'], [/^warning$/i, '警告'], [/^on scene$/i, '已到场'], [/^complete(d)?$/i, '已结束'], [/^smoke$/i, '有烟雾'], [/^active$/i, '进行中'], [/^not under control$/i, '未受控'], [/^investigating$/i, '调查中'], [/^no delays expected$/i, '预计不会延误'], [/^minor delays?( expected)?$/i, '可能有轻微延误'], [/^(major|significant) delays?( expected)?$/i, '可能严重延误']];
+
+// Incident kind in Chinese by translating the usual words, so new agency labels still read in Chinese.
+// null when English words would be left over (better the original than half a translation).
+export function zhKind(k) {
+  if (!k) return null;
+  let out = k; for (const [re, zh] of KIND_WORDS) out = out.replace(re, zh);
+  return /[a-z]{3}/i.test(out) ? null : out.replace(/\s+/g, '');
+}
+
+// Road impact phrases that follow a pattern. null when it isn't one of them.
+export function zhImpact(k) {
+  const out = String(k).replace(/^Subject to a ([\d.]+) tonne GVM limit$/, '限重 $1 吨').replace(/^Reduced speed limit \((\d+)km\/h\)$/, '限速 $1 公里');
+  return out !== k ? out : null;
+}
+
+// A status line in Chinese. Parts joined with " · " are translated one by one; `other` gets a part
+// no phrase matched (e.g. the impact dictionary). null when any part stays untranslated.
+export function zhStatus(st, other = () => null) {
+  if (!st) return null;
+  const parts = String(st).split(/\s+·\s+/).map((p) => {
+    const hit = STATUS_ZH.find(([re]) => re.test(p.trim()));
+    return hit ? hit[1] : other(p.trim()) || null;
+  });
+  return parts.every(Boolean) ? parts.join(' · ') : null;
+}

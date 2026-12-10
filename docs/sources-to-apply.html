@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-Hans"><head><meta charset="utf-8"><title>澳洲治安地图 · 需要申请的数据来源</title>
+<style>
+@page { size: A4; margin: 16mm 14mm; }
+body { font-family: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif; color: #1c2233; font-size: 10.5pt; line-height: 1.55; }
+h1 { font-size: 20pt; margin: 0 0 4px; }
+.sub { color: #6b7385; margin: 0 0 14px; }
+h2 { font-size: 13pt; margin: 18px 0 6px; padding-bottom: 4px; border-bottom: 2px solid #2f4bd6; }
+h2 small { font-weight: 400; color: #6b7385; font-size: 9.5pt; margin-left: 6px; }
+table { width: 100%; border-collapse: collapse; margin: 6px 0; }
+th, td { text-align: left; vertical-align: top; padding: 6px 7px; border-bottom: 1px solid #e3e6ee; }
+th { font-size: 9pt; color: #6b7385; font-weight: 600; background: #f5f6fa; }
+td b { display: block; }
+.tag { display: inline-block; padding: 0 6px; border-radius: 8px; font-size: 8.5pt; font-weight: 600; }
+.free { background: #e7f5ec; color: #1f7a45; } .ask { background: #fff3db; color: #9a5b00; } .pay { background: #fde8e8; color: #b42318; }
+.url { color: #2f4bd6; font-size: 9pt; word-break: break-all; }
+.box { background: #f5f6fa; border-radius: 8px; padding: 10px 12px; margin: 8px 0; }
+pre { white-space: pre-wrap; font-family: "SF Mono", Menlo, monospace; font-size: 8.8pt; background: #f5f6fa; border-radius: 8px; padding: 10px 12px; }
+.note { color: #6b7385; font-size: 9pt; }
+</style></head><body>
+<h1>需要你申请的数据来源</h1>
+<p class="sub">澳洲治安地图 · 2026 年 12 月 10 日整理 · 按优先级排列</p>
+
+<div class="box">
+<b>先说结论</b><br>
+第 1 部分是免费的 API key，注册完把 key 给我，我就能接上新州和维州的实时路况。<br>
+第 2 部分是警方新闻稿，发邮件问就行，不收费。拿到许可后能补上新州、维州、南澳、西澳、首都领地的警方消息。<br>
+第 3 部分只在<b>准备放广告或用其他方式赚钱之前</b>才需要。在那之前，新闻只显示标题和链接，风险比较低。<br>
+第 4 部分是可选的，不急。
+</div>
+
+<h2>1. 免费 API key <small>现在就可以注册，不要钱</small></h2>
+<table>
+<tr><th style="width:24%">来源</th><th style="width:36%">能补上什么</th><th>怎么申请</th></tr>
+<tr><td><b>新州交通局 Open Data Hub</b><span class="tag free">免费</span></td>
+<td>新州实时路况：车祸、封路、施工、洪水封路、大型活动。目前路况只有昆州。</td>
+<td>注册账号 → 新建 Application → 订阅 “Live Traffic Hazards” 等 API → 复制 API key 给我。授权是 CC BY 4.0，可以商用。<br><span class="url">opendata.transport.nsw.gov.au</span></td></tr>
+<tr><td><b>维州交通 Open Data Portal</b><span class="tag free">免费</span></td>
+<td>维州实时路况和交通中断。</td>
+<td>注册账号 → 订阅 “Traffic disruptions / Unplanned events” 相关 API → 复制 key 给我。<br><span class="url">opendata.transport.vic.gov.au</span></td></tr>
+</table>
+<p class="note">key 只放在服务器上，不会出现在网页里。请不要把 key 发在公开的地方。</p>
+
+<h2>2. 警方新闻稿的使用许可 <small>发邮件问，免费</small></h2>
+<table>
+<tr><th style="width:24%">警方</th><th style="width:36%">现在的情况</th><th>联系方式</th></tr>
+<tr><td><b>Victoria Police</b><span class="tag ask">要问</span></td><td>网站拦程序访问。墨大墙的墨尔本案件多，很可能就是用了这里的新闻稿。最值得先问。</td><td>官网的 Media / Contact us 页面，问 Media &amp; Corporate Communications。<br><span class="url">police.vic.gov.au/news</span></td></tr>
+<tr><td><b>NSW Police Force</b><span class="tag ask">要问</span></td><td>网站拦程序访问，没有 RSS。</td><td><span class="url">police.nsw.gov.au/news</span>（Media Unit）</td></tr>
+<tr><td><b>SA Police</b><span class="tag ask">要问</span></td><td>RSS 返回 403。</td><td><span class="url">police.sa.gov.au</span>（Media and Public Engagement）</td></tr>
+<tr><td><b>WA Police Force</b><span class="tag ask">要问</span></td><td>没有公开 RSS。</td><td><span class="url">police.wa.gov.au/News</span>（Media Relations）</td></tr>
+<tr><td><b>ACT Policing</b><span class="tag ask">要问</span></td><td>RSS 返回 403。</td><td><span class="url">police.act.gov.au/news</span>（Media &amp; Public Engagement）</td></tr>
+</table>
+<p class="note">已经在用、不用申请的：昆州警方、塔州警方、北领地警方的公开 RSS。</p>
+
+<p><b>邮件模板（英文，可以直接改名字发）</b></p>
+<pre>Subject: Permission to display police media release headlines on a public safety map
+
+Hello,
+
+I run SafeMap Australia, a free website that helps residents and international
+students see recent safety news near them on a map.
+
+I would like to show the headline, date, suburb and a link to each of your
+public media releases, with "Source: [Police name]" next to every item. We
+would not copy the full text; readers click through to your website.
+
+Could you let me know whether this is allowed, and whether you offer an RSS
+feed or other approved way to receive the releases? We are happy to follow
+any attribution or usage conditions.
+
+Thank you,
+[Your name]
+[Website link]</pre>
+
+<h2>3. 新闻媒体授权 <small>放广告或赚钱之前再做</small></h2>
+<table>
+<tr><th style="width:24%">媒体</th><th style="width:36%">现在用了什么</th><th>说明</th></tr>
+<tr><td><b>SBS</b><span class="tag pay">可能收费</span></td><td>SBS News 和 14 个语言节目的标题和链接。</td><td>已核对条款：只允许个人、非商业使用。有广告之前要拿到授权，否则就下掉。<span class="url">sbs.com.au/aboutus（License and access SBS content）</span></td></tr>
+<tr><td><b>ABC</b><span class="tag pay">可能收费</span></td><td>ABC News 和悉尼、墨尔本、布里斯班、阿德莱德、珀斯、霍巴特、达尔文的地方新闻，以及 ABC 的 YouTube。</td><td>条款页面没读到。通过 ABC Commercial 或 Content Sales 询问。</td></tr>
+<tr><td><b>Nine</b><span class="tag pay">可能收费</span></td><td>Sydney Morning Herald、The Age、Brisbane Times、WAtoday，以及 9 News 的 YouTube。</td><td>通过 Nine 的 Syndication / Licensing 询问。</td></tr>
+<tr><td><b>Seven West Media</b><span class="tag pay">可能收费</span></td><td>7NEWS 及各城市版、PerthNow、The West Australian。</td><td>通过 Seven West Media 的 Licensing 询问。</td></tr>
+<tr><td><b>ACM（Australian Community Media）</b><span class="tag pay">可能收费</span></td><td>Canberra Times、Newcastle Herald、Illawarra Mercury、Bendigo Advertiser、Ballarat Courier、Examiner、Advocate 等地方报纸。</td><td>通过 ACM 的 Syndication 询问。</td></tr>
+<tr><td><b>其他</b><span class="tag ask">要问</span></td><td>10 News 的 YouTube、Riotact、Pulse Tasmania、1688 澳洲新闻网。</td><td>逐家写信问。YouTube 视频是用 YouTube 自己的播放器嵌入，通常是允许的。</td></tr>
+</table>
+<p class="note">如果不想谈授权，另一个做法是：有广告的版本只放政府数据和警方新闻稿，新闻媒体只留跳转链接，不显示标题。</p>
+
+<h2>4. 在来源页使用各家 logo <small>想放真 logo 时再做，免费，发邮件问</small></h2>
+<p>来源页现在用的是我们自己做的首字母方块。想换成真 logo，就要先拿到对方书面同意，拿到一家换一家。</p>
+<table>
+<tr><th style="width:24%">谁</th><th style="width:36%">为什么要问</th><th>怎么问</th></tr>
+<tr><td><b>各州警察</b><span class="tag ask">要问</span></td><td>警徽受各州法律保护，不能当普通商标用。</td><td>写给各州警察的 media / corporate communications 部门。</td></tr>
+<tr><td><b>联邦和州政府机构</b><span class="tag ask">要问</span></td><td>带国徽（Coat of Arms）的标识要先拿到许可。</td><td>写给机构的 communications 部门；国徽本身归 PM&amp;C 管。</td></tr>
+<tr><td><b>新闻媒体</b><span class="tag ask">要问</span></td><td>logo 是注册商标，品牌规范一般要求先申请。</td><td>写给各家的 brand / marketing 或 licensing 部门。</td></tr>
+</table>
+<p class="note">邮件模板（英文）：<br>
+Subject: Permission to display your logo on SafeMap Australia's sources page<br>
+Hello, SafeMap Australia (a free public map of safety news) credits every source on a sources page and links back to the original. We would like to show your logo next to your name there, at small size and unaltered, purely to identify the source. We would not suggest any endorsement or partnership. Could you let us know if this is acceptable, and whether you have brand guidelines we should follow? Thank you.</p>
+
+<h2>5. 可选，以后再说</h2>
+<table>
+<tr><th style="width:24%">来源</th><th style="width:36%">能补上什么</th><th>说明</th></tr>
+<tr><td><b>ACARA（My School）</b><span class="tag pay">可能收费</span></td><td>NAPLAN 成绩、学校之间的比较数据。</td><td>公开网站不允许转载。ACARA 有数据申请计划（Data Access Program），可能收费，而且通常只批给研究用途。</td></tr>
+<tr><td><b>BoM 气象局</b><span class="tag free">免费确认</span></td><td>洪水预警（已经在用）。</td><td>版权页被拦，没有读到。可以写信确认警告信息能不能在有广告的网站上显示（注明出处）。<span class="url">bom.gov.au/other/copyright.shtml</span></td></tr>
+<tr><td><b>Emergency WA、TasALERT</b><span class="tag free">免费确认</span></td><td>西澳、塔州的实时应急事件（今天刚接上）。</td><td>都是公开数据，用前最好确认一下使用条款。</td></tr>
+<tr><td><b>Google Search Console</b><span class="tag free">免费</span></td><td>SEO：提交网站地图，看搜索排名和收录。</td><td>网站上线有了正式域名之后再注册。网站已经生成 sitemap.xml 和 robots.txt。</td></tr>
+</table>
+
+<p class="note">这份清单是按我对这些来源的了解整理的，不是法律意见。标明“已核对”的条款读过原文，其余的在正式用于商业之前，请以对方的书面答复为准。</p>
+</body></html>

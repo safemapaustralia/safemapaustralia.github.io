@@ -1,0 +1,2006 @@
+import { LANGS, T } from './i18n.js';
+import { scene } from './scenes.js';
+import { km, zhKind, zhStatus, zhImpact } from './lib/labels.js';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+// Sections: each has its own accent colour. Add a new section here.
+const SECTIONS = {
+  news: { accent: '#2f4bd6', soft: '#eef1ff' },
+  live: { accent: '#e8590c', soft: '#fff1e6' },
+  roads: { accent: '#0b7285', soft: '#e3f6f8' },
+  safety: { accent: '#16865a', soft: '#e7f6ee' },
+  schools: { accent: '#7048e8', soft: '#f1edff' },
+};
+const CATS = ['violence', 'property', 'road', 'missing', 'fire', 'drugs', 'scam', 'cyber', 'wildlife', 'notice', 'other'];
+// Finer crime type and case progress, read from the English headline and summary (other languages keep the broad type).
+const SUBS = [['homicide', /murder|manslaughter|homicide|killed|fatal(ly)? (stab|shot|assault)|dies after|body found/i], ['stabbing', /stab|knife|machete/i], ['shooting', /\bshot\b|shooting|firearm|gunman|\bgun\b/i],
+  ['dv', /domestic|family violence/i], ['sexual', /sexual|indecent|rape/i], ['robbery', /robbery|robbed|carjack|armed hold/i], ['burglary', /burglar|break-in|home invasion|aggravated burglary/i],
+  ['arson', /arson|deliberately lit|suspicious fire|set alight|firebomb/i], ['assault', /assault|bashed|punched|attack/i]];
+const STATUS = [['charged', /\bcharged\b|faces? court|refused bail|bail(ed)?\b|sentenced|jailed|pleads?/i], ['arrested', /arrest|in custody/i],
+  ['appeal', /appeal|seek(ing)? (the )?(public|information|help)|cctv|identify|crime stoppers|witness/i], ['investigating', /investigat|probe|inquiry|detectives/i]];
+const pick = (list, s) => list.find(([, re]) => re.test(s))?.[0] || '';
+const subOf = (x) => ['violence', 'property', 'fire'].includes(x.category) && (x.lang || 'en') === 'en' ? pick(SUBS, `${x.title} ${x.summary || ''}`) : '';
+const statusOf = (x) => (x.lang || 'en') === 'en' && ['violence', 'property', 'drugs', 'fire', 'scam', 'road'].includes(x.category) ? pick(STATUS, `${x.title} ${x.summary || ''}`) : '';
+// Around a live incident: satellite heat nearby and the closest air station, both already loaded for the map.
+function liveAround(x) {
+  if (!x.at) return '';
+  const heat = (hot?.points || []).filter((p) => p[3] <= 24 && km(x.at, [p[0], p[1]]) <= 10).length;
+  const near = (air?.points || []).map((p) => ({ p, d: km(x.at, p.at) })).filter((o) => o.d <= 40).sort((a, b) => a.d - b.d)[0];
+  if (!heat && !near) return '';
+  return `<div class="d-around">
+    ${hot ? `<div><small>${t().aroundHeat}</small><b>${num(heat)}</b><span>${t().aroundHeatSub}</span></div>` : ''}
+    ${near ? `<div><small>${t().aroundAir}</small><b style="color:${AIR_C[near.p.cat]}">${t().airCat[near.p.cat]}</b><span>${esc(near.p.name)} · ${t().km.replace('{d}', Math.round(near.d))} · PM2.5 ${Math.round(near.p.pm25)}</span></div>` : ''}
+  </div>`;
+}
+// "This area": the suburb's official crime band, and other reported cases nearby in the last 30 days.
+function placeBox(x) {
+  if (!x.at || !x.state) return '';
+  const sub = !x.approx && x.place && stats?.suburbs.find((s) => s.state === x.state && s.name.toLowerCase() === x.place.toLowerCase());
+  const since = Date.now() - 30 * 864e5;
+  const near = (inc?.items || []).map((y, i) => ({ y, i })).filter(({ y }) => y.link !== x.link && y.at && +new Date(y.date) >= since
+    && km(x.at, y.at) <= (x.approx ? 15 : 3) && (y.category !== 'fire' || subOf(y) === 'arson'));
+  if (!sub?.band && !near.length) return '';
+  return `<div class="box place-box"><h4>${x.approx ? t().pbCity.replace('{p}', esc(x.place)) : t().pbArea.replace('{p}', esc(x.place || stName(x.state)))}</h4>
+    ${sub?.band ? `<p class="pb-band"><span class="dot" style="--c:var(${BAND_VARS[sub.band - 1]})"></span>${t().sCrime.replace('{s}', esc(sub.name)).replace('{b}', t().band[sub.band])}
+      <button class="link" data-area="${esc(sub.name)}|${sub.state}">${t().sSeeArea}</button></p>` : ''}
+    ${near.length ? `<p class="pb-sub">${t().pbNear.replace('{n}', near.length).replace('{r}', x.approx ? 15 : 3)}</p>
+      ${near.slice(0, 3).map(({ y, i }) => `<button class="pb-row" data-inc-open="${i}"><span class="dot" style="--c:var(--c-${y.category})"></span><span>${esc(title(y))}</span><em>${rel(y.date)}</em></button>`).join('')}` : ''}
+  </div>`;
+}
+// Grey placeholder rows while a large file loads, instead of an empty panel.
+const skeleton = (n) => `<div class="skel" aria-busy="true" aria-label="${t().loading}">${'<div class="skel-row"><i></i><div><b></b><b></b></div></div>'.repeat(n)}</div>`;
+// The agency's own photo of the spot, when the event comes with one (QLDTraffic).
+function camBox(x) {
+  return x.img ? `<figure class="cam"><img src="${esc(x.img)}" alt="" loading="lazy"><figcaption>${t().camOfficial} · ${esc(x.source || '')}</figcaption></figure>` : '';
+}
+const DIR_ZH = { Northbound: '北行', Southbound: '南行', Eastbound: '东行', Westbound: '西行', 'Both directions': '双向', 'All directions': '所有方向', Inbound: '进城方向', Outbound: '出城方向' };
+const dirName = (d) => (!d || lang !== 'zh-Hans' ? d : d.replace(/^[A-Za-z ]+?(?= →|$)/, (m) => DIR_ZH[m.trim()] || m).replace('→', '往'));
+const alsoTag = (x) => (x.also?.length ? `<span class="also">${t().alsoN.replace('{n}', x.also.length + 1)}</span>` : '');
+const alsoBox = (x) => (x.also?.length ? `<div class="box also-box"><h4>${t().alsoTitle}</h4>${x.also.map((a) => `<a href="${esc(a.link)}" target="_blank" rel="noopener"><b>${esc(a.outlet)}</b><span>${esc(a.title)}</span></a>`).join('')}</div>` : '');
+const typeLabel = (x) => { const k = subOf(x); return k ? t().sub[k] : t().cat[x.category]; };
+const statusTag = (x) => { const k = statusOf(x); return k ? `<span class="st-tag st-${k}">${t().status[k]}</span>` : ''; };
+const BAND_VARS = ['--b1', '--b2', '--b3', '--b4', '--b5'];
+const LEVELS = ['emergency', 'watch', 'advice', 'info'];
+const tz = 'Australia/Sydney';
+
+const saved = localStorage.getItem('lang');
+let lang = LANGS[saved] ? saved : navigator.language.startsWith('zh') ? 'zh-Hans' : 'en';
+const OLD_TABS = { area: 'safety', stats: 'safety', media: 'news' };
+// Each section has its own address (/schools) so search engines can index it; old #hash links still work.
+const tabFromUrl = () => { const h = location.pathname.slice(1).replace(/\/$/, '') || location.hash.slice(1); return OLD_TABS[h] || h; };
+const h0 = tabFromUrl();
+let tab = Object.keys(SECTIONS).includes(h0) ? h0 : 'news';
+let src = '';
+let watch = JSON.parse(localStorage.getItem('watch') || '[]'); // [{ n, st }] suburbs the user follows // '' | 'police' | 'media'
+// scope = a place plus a radius; every section then shows only what falls inside it. Finer than a state.
+let scope = null; // { name, state, at: [lat, lon], r: km }
+const RADII = [5, 10, 25, 50];
+// The list follows the map: zoomed in to city level (and no suburb picked), it shows what is on screen.
+let view = null, follow = true;
+const inView = (at) => !!at && view.contains([at[1], at[0]]);
+// Section search: every word must appear, in English or in the translated title and labels (中文搜索).
+const kws = {}; // one search per section: a news search must not empty the emergencies list
+let kw = '';
+const hit = (text, q) => { const h = text.toLowerCase(); return q.split(/\s+/).every((w) => h.includes(w)); };
+const inScope = (at) => (scope ? !!at && km(scope.at, at) <= scope.r : !view || !follow || inView(at));
+let range = 0, cat = '', here = null, selected = null; // selected = { kind: 'news'|'live', i }
+let news = { items: [], live: [], sources: [], status: [] };
+let stats = null, statsLoading = null, areaName = null, areaState = null;
+let rankState = '', rankType = ''; // '' = all of Australia
+// Recent incidents (reported cases from police and media, kept 90 days) shown in Area safety.
+let inc = null, incDays = 30, incSub = '', incMore = 0;
+let map = null, markers = [];
+let media = { items: [], feeds: [] }, mediaLang = '';
+const listOf = (kind) => (kind === 'inc' ? inc?.items || [] : kind === 'news' ? news.items : kind === 'media' ? media.items : kind === 'road' ? roads.items : kind === 'school' ? schools?.schools || [] : news.live);
+const t = () => T[lang];
+
+const fmt = (iso, o) => new Intl.DateTimeFormat(lang, { timeZone: tz, ...o }).format(new Date(iso));
+const dayKey = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(d);
+// Agency status lines in Chinese: known phrases, each part of "Closed · Avoid the area" on its own,
+// then road impacts, then the translated text as a last resort.
+const statusName = (st) => {
+  if (lang !== 'zh-Hans' || !st) return st;
+  const zh = zhStatus(st, (p) => (t().impacts[p] ? t().impacts[p] : zhImpact(p)));
+  return zh ?? title({ title: st, lang: 'en' });
+};
+const kindName = (k) => (!k || t().kinds[k] ? t().kinds[k] || k : lang === 'zh-Hans' ? zhKind(k) ?? k : k);
+// Road impact text: fixed phrases from a dictionary, the patterned ones by rule.
+const impactName = (k) => t().impacts[k] || (lang === 'zh-Hans' ? zhImpact(k) ?? k : k);
+const stName = (st) => t().states[st] || st;
+// "12 min ago" for the last day, then a date: what matters for live items is how fresh they are.
+const rel = (iso) => {
+  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  const rtf = new Intl.RelativeTimeFormat(lang, { numeric: 'auto', style: 'short' });
+  if (m < 60) return rtf.format(-Math.max(m, 1), 'minute');
+  if (m < 24 * 60) return rtf.format(-Math.round(m / 60), 'hour');
+  return fmt(iso, { day: 'numeric', month: 'short' });
+};
+const num = (n) => Number(n).toLocaleString(lang);
+
+// ---------- cover art ----------
+// Each card shows a small map of where it happened (rendered from our own map tiles, like a Google Maps
+// place photo), with an icon badge for the type. Items with no location get a coloured tile instead.
+// Icons: Lucide (ISC licence), inlined.
+const P = (d) => d.map((x) => (x.startsWith('<') ? x : `<path d="${x}"/>`)).join('');
+const ICON = {
+  pin: P(['M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0', '<circle cx="12" cy="10" r="3"/>']),
+  search: P(['m21 21-4.34-4.34', '<circle cx="11" cy="11" r="8"/>']),
+  violence: P(['M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z', 'M12 8v4', 'M12 16h.01']),
+  property: P(['M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8', 'M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z']),
+  road: P(['M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2', '<circle cx="7" cy="17" r="2"/>', 'M9 17h6', '<circle cx="17" cy="17" r="2"/>']),
+  missing: P(['<circle cx="10" cy="7" r="4"/>', 'M10.3 15H7a4 4 0 0 0-4 4v2', '<circle cx="17" cy="17" r="3"/>', 'm21 21-1.9-1.9']),
+  fire: P(['M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z']),
+  drugs: P(['m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z', 'm8.5 8.5 7 7']),
+  scam: P(['<rect x="5" y="2" width="14" height="20" rx="2"/>', 'M12 7v4', 'M12 15h.01']),
+  cyber: P(['<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>', 'M7 11V7a5 5 0 0 1 10 0v4']),
+  wildlife: P(['M16 7h.01', 'M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20', 'm20 7 2 .5-2 .5', 'M10 18v3', 'M14 17.75V21', 'M7 18a6 6 0 0 0 3.84-10.61']),
+  notice: P(['M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z', 'M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14', 'M8 6v8']),
+  other: P(['<circle cx="12" cy="12" r="10"/>', 'M12 16v-4', 'M12 8h.01']),
+  live: P(['m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3', 'M12 9v4', 'M12 17h.01']),
+  train: P(['<rect x="4" y="3" width="16" height="16" rx="2"/>', 'M4 11h16', 'M12 3v8', 'm8 19-2 3', 'm18 22-2-3', 'M8 15h.01', 'M16 15h.01']),
+  bus: P(['M8 6v6', 'M15 6v6', 'M2 12h19.6', 'M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3', '<circle cx="7" cy="18" r="2"/>', 'M9 18h5', '<circle cx="16" cy="18" r="2"/>']),
+  ferry: P(['M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1 .6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1', 'M19.38 20A11.6 11.6 0 0 0 21 14l-9-4-9 4c0 2.9.94 5.34 2.81 7.76', 'M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6', 'M12 10v4', 'M12 2v3']),
+  roadworks: P(['<rect x="2" y="6" width="20" height="8" rx="1"/>', 'M17 14v7', 'M7 14v7', 'M17 3v3', 'M7 3v3', 'M10 14 2.3 6.3', 'm14 6 7.7 7.7', 'm8 6 8 8']),
+  flood: P(['M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1', 'M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1', 'M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1']),
+  closure: P(['<circle cx="12" cy="12" r="10"/>', 'm4.9 4.9 14.2 14.2']),
+  school: P(['M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z', 'M22 10v6', 'M6 12.5V16a6 3 0 0 0 12 0v-3.5']),
+  event: P(['<rect x="3" y="4" width="18" height="18" rx="2"/>', 'M16 2v4', 'M8 2v4', 'M3 10h18']),
+};
+ICON.tram = ICON.train; ICON.hazard = ICON.live; ICON.incident = ICON.road;
+const icon = (k, size = 16) => `<svg class="ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k] || ICON.other}</svg>`;
+function coverKey(item, kind) {
+  if (kind === 'live') return /fire|burn/i.test(item.kind) ? 'fire' : /flood/i.test(item.kind) ? 'flood' : /mva|transport|road|accident/i.test(item.kind) ? 'road' : 'live';
+  if (kind === 'road') return item.type === 'river' ? 'flood' : item.type;
+  return item.category || 'other';
+}
+function coverColor(item, kind) {
+  if (kind === 'live') return css(`--l-${item.level}`);
+  if (kind === 'road') return { incident: '#e03131', closure: '#c92a2a', flood: '#1c7ed6', hazard: '#f08c00', roadworks: '#e8590c', event: '#7048e8', train: '#2f4bd6', tram: '#16865a', bus: '#c2255c', ferry: '#0b7285' }[item.type] || '#0b7285';
+  return css(`--c-${item.category || 'other'}`);
+}
+const STATE_CENTRE = { NSW: [-32.5, 147], VIC: [-37, 144.5], QLD: [-22, 145], SA: [-31, 136], WA: [-26, 121], TAS: [-42, 146.6], ACT: [-35.4, 149.05], NT: [-19.5, 133.5] };
+let sceneId = 0;
+const hashStr = (x) => { let h = 7; for (const c of String(x)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+// Headlines stay in the publisher's language; in Chinese mode a link opens the story through Google Translate.
+// ---------- title translation ----------
+// Uses the browser's own on-device Translator API (Chrome 138+): free, no key, titles never leave the device.
+// Other browsers keep the original title plus the "machine translation" link.
+const TR_KEY = 'tr-zh-v1';
+const trCache = new Map(Object.entries(JSON.parse(localStorage.getItem(TR_KEY) || '{}')));
+const trQueue = new Set(); const translators = {}; let trBusy = false, trSave = 0;
+// Titles are translated into the reader's language: Chinese mode translates everything not in Chinese,
+// English mode translates the SBS language programmes (Thai, Korean, ...) into English.
+const trTo = () => (lang === 'zh-Hans' ? 'zh' : 'en');
+const trKey = (t0) => (trTo() === 'zh' ? t0 : `en|${t0}`);
+const wants = (x) => { const from = (x?.lang || 'en').split('-')[0]; return !!x?.title && from !== trTo() && !(trTo() === 'zh' && from === 'zh'); };
+function title(x) {
+  if (!wants(x)) return x?.title || '';
+  const hit = trCache.get(trKey(x.title)); if (hit) return hit;
+  trQueue.add(x); if (!trBusy) setTimeout(runTr, 0);
+  return x.title;
+}
+async function translatorFor(from, to = trTo()) {
+  if (!('Translator' in self)) return null;
+  const k = `${from}>${to}`;
+  if (k in translators) return translators[k];
+  translators[k] = null;
+  try {
+    const opt = { sourceLanguage: from, targetLanguage: to };
+    const a = await Translator.availability(opt);
+    // 'downloadable' needs a click first; the language switch counts as one (see primeTr).
+    if (a === 'available' || (a !== 'unavailable' && navigator.userActivation?.isActive)) translators[k] = await Translator.create(opt);
+  } catch { /* unsupported pair or no gesture: keep originals */ }
+  return translators[k];
+}
+async function runTr() {
+  trBusy = true; let done = 0; const to = trTo();
+  while (trQueue.size && trTo() === to) {
+    const x = trQueue.values().next().value; trQueue.delete(x);
+    if (trCache.has(trKey(x.title)) || !wants(x)) continue;
+    const tr = await translatorFor((x.lang || 'en').split('-')[0], to);
+    if (!tr) continue;
+    try { trCache.set(trKey(x.title), await tr.translate(x.title)); done++; } catch { /* skip this one */ }
+    if (done % 12 === 0) render();
+  }
+  trBusy = false;
+  if (done) {
+    render(); if (selected) renderDetail();
+    clearTimeout(trSave); trSave = setTimeout(() => { const e = [...trCache].slice(-2500); localStorage.setItem(TR_KEY, JSON.stringify(Object.fromEntries(e))); }, 1000);
+  }
+  if (trQueue.size && trTo() !== to) runTr();
+}
+// Called inside the language click so a first-time model download is allowed to start.
+function primeTr() {
+  if (!('Translator' in self)) return;
+  if (lang === 'zh-Hans') translatorFor('en');
+  else for (const l of new Set(media.items.map((x) => (x.lang || 'en').split('-')[0]))) if (l !== 'en') translatorFor(l, 'en');
+}
+function trLink(x, cls = '') {
+  const gt = LANGS[lang].gt, from = x.lang || 'en';
+  if (!x.link || x.video || gt === 'en' || from.startsWith('zh')) return '';
+  return `<a${cls ? ` class="${cls}"` : ''} href="https://translate.google.com/translate?sl=auto&tl=${gt}&u=${encodeURIComponent(x.link)}" target="_blank" rel="noopener">${t().translate} ↗</a>`;
+}
+function cover(item, kind, big = false) {
+  if (item.video) return `<div class="cover ${big ? 'big' : 'sm'} is-video" style="--c:${coverColor(item, kind)}"><img alt="" loading="lazy" src="https://i.ytimg.com/vi/${encodeURIComponent(item.video)}/${big ? 'hqdefault' : 'mqdefault'}.jpg"><span class="play" aria-hidden="true"></span></div>`;
+  const c = coverColor(item, kind), k = coverKey(item, kind);
+  const size = big ? 'big' : 'sm';
+  // No exact place but a known state: show the state, zoomed out, marked as approximate.
+  const approx = (!item.at && (STATE_CENTRE[item.state] || (!item.state && kind !== 'live' && kind !== 'road' && [-27, 134]))) || (item.approx && item.at);
+  const at = item.at || approx;
+  const z = item.at ? (item.approx ? (big ? 10 : 9) : big ? 14 : 13) : !item.state ? (big ? 3 : 2) : big ? 5 : 4;
+  const key = at ? `${size}:${z}:${at[0].toFixed(3)},${at[1].toFixed(3)}` : '';
+  const img = key && thumbCache.get(key);
+  return `<div class="cover ${size}${key ? '' : ' plain'}${approx ? ' is-approx' : ''}" style="--c:${c}" ${key ? `data-thumb="${key}" data-at="${at[0]},${at[1]}" data-z="${z}"` : ''}>${approx ? `<span class="approx">${!item.at && !item.state ? t().national : t().approx}</span>` : ''}
+    ${key ? `<img alt="" ${img ? `src="${img}"` : ''}>` : scene(k, hashStr(item.title), `g${++sceneId}`)}
+    <span class="badge">${icon(k, big ? 18 : 15)}</span>
+  </div>`;
+}
+
+// One hidden map renders the thumbnails, one at a time, cached for the session.
+const thumbCache = new Map(), thumbQueue = [];
+let thumbMaps = {}, thumbBusy = false;
+function thumbMap(big) {
+  const k = big ? 'big' : 'sm';
+  if (thumbMaps[k]) return thumbMaps[k];
+  const el = document.createElement('div');
+  el.style.cssText = `position:fixed;left:-9999px;top:0;width:${big ? 720 : 176}px;height:${big ? 280 : 176}px`;
+  document.body.append(el);
+  const m = new maplibregl.Map({ container: el, style: 'https://tiles.openfreemap.org/styles/positron', interactive: false, attributionControl: false, preserveDrawingBuffer: true, fadeDuration: 0, center: [134, -28], zoom: 3 });
+  thumbMaps[k] = new Promise((res) => m.on('load', () => { tintMap(m); res(m); }));
+  return thumbMaps[k];
+}
+// Render thumbnails only for covers scrolled into view.
+const thumbIO = 'IntersectionObserver' in window && new IntersectionObserver((es) => {
+  for (const e of es) {
+    if (!e.isIntersecting) continue;
+    const el = e.target; thumbIO.unobserve(el);
+    const key = el.dataset.thumb, img = thumbCache.get(key);
+    if (img) { el.querySelector('img').src = img; continue; }
+    queueThumb(key, el.dataset.at.split(',').map(Number), el.classList.contains('big'), true, +el.dataset.z);
+  }
+}, { rootMargin: '200px' });
+function watchThumbs() {
+  document.querySelectorAll('.cover[data-thumb]').forEach((el) => {
+    const img = thumbCache.get(el.dataset.thumb);
+    if (img) el.querySelector('img').src = img; else if (thumbIO) thumbIO.observe(el);
+  });
+}
+function queueThumb(key, at, big, front, z) {
+  if (!window.maplibregl || thumbQueue.some((q) => q.key === key)) return;
+  thumbQueue[front ? 'unshift' : 'push']({ key, at, big, z });
+  pumpThumbs();
+}
+async function pumpThumbs() {
+  if (thumbBusy) return;
+  thumbBusy = true;
+  while (thumbQueue.length) {
+    const { key, at, big, z } = thumbQueue.shift();
+    if (thumbCache.has(key)) continue;
+    const m = await thumbMap(big);
+    // Wait for the frame after every tile for this view has drawn; capturing earlier gives a blank image.
+    await new Promise((r) => { m.once('idle', r); m.jumpTo({ center: [at[1], at[0]], zoom: z || (big ? 14 : 13) }); m.triggerRepaint(); });
+    const url = m.getCanvas().toDataURL('image/webp', 0.82);
+    thumbCache.set(key, url);
+    document.querySelectorAll(`[data-thumb="${key}"] img`).forEach((im) => { im.src = url; });
+  }
+  thumbBusy = false;
+}
+
+// Position of the open item in the list it came from, for "3 of 40" and prev/next.
+function visibleList() {
+  if (!selected) return [];
+  if (tab === 'roads') return roadItems().map(({ kind, i }) => ({ kind, i }));
+  if (selected.kind === 'inc') return incFiltered().map(({ i }) => ({ kind: 'inc', i }));
+  return selected.kind === 'live' ? liveSorted().map((x) => ({ kind: 'live', i: news.live.indexOf(x) })) : newsFiltered(false).map(({ kind, i }) => ({ kind, i }));
+}
+function detailPos() {
+  const l = visibleList(), i = l.findIndex((o) => o.kind === selected?.kind && o.i === selected?.i);
+  return { i: i + 1, n: l.length, list: l, at: i };
+}
+function renderDetail() {
+  const item = selected && listOf(selected.kind)[selected.i];
+  $('detail').hidden = !item;
+  document.querySelector('.panel').classList.toggle('has-detail', !!item);
+  if (item) { $('detail').innerHTML = selected.kind === 'school' ? schoolDetail(item, selected.i) : detailHtml(item, selected.kind === 'inc' ? (item.src === 'media' ? 'media' : 'news') : selected.kind); watchThumbs(); }
+  applySchoolLayer();
+}
+function detailHtml(item, kind) {
+  const facts = [
+    [t().dWhat, kind === 'live' ? kindName(item.kind) : kind === 'road' ? t().roadTypes[item.type] || item.kind : typeLabel(item)],
+    ...(statusOf(item) ? [[t().dStatus, t().status[statusOf(item)]]] : []),
+    // Exact-place live items drop the mini-map cover (the real map shows them), so the warning level moves here.
+    ...(kind === 'live' && item.level ? [[t().dLevel, t().level[item.level]]] : []),
+    [t().dWhere, !item.at && !item.state && !item.place ? t().national : [item.place, stName(item.state)].filter(Boolean).join(', ') + (item.approx ? ` (${t().approxCity})` : !item.at && item.state ? ` (${t().approxArea})` : '')],
+    [t().dWhen, item.date ? fmt(item.date, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : ''],
+    [t().dSource, item.source || item.outlet],
+    ...(kind === 'road' ? [[t().dDir, dirName(item.dir)], [t().dSince, item.since && item.since !== item.date ? fmt(item.since, { day: 'numeric', month: 'short', year: new Date(item.since).getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined, hour: 'numeric', minute: '2-digit' }) : ''],
+      [t().dDelay, statusName(item.delay)], [t().dLga, item.lga]] : []),
+  ].filter((f) => f[1]);
+  let around = '';
+  if (item.at && !item.approx) {
+    // Nearest police station only matters for crime; a fire or a storm needs 000, not a station address.
+    spGroup = 'crime';
+  const crime = kind !== 'live' && ['violence', 'property', 'missing', 'drugs', 'scam'].includes(item.category);
+    const st = crime && places?.police.map((p) => ({ p, d: km(item.at, p.at) })).sort((a, b) => a.d - b.d)[0];
+    const cr = crashes ? crashes.points.filter((p) => Math.abs(p[0] - item.at[0]) < 0.02 && Math.abs(p[1] - item.at[1]) < 0.025 && km(item.at, p) <= 2).length : null;
+    if (!st && !(cr != null && crashes?.sources[item.state] && (item.category === 'road' || /crash|accident|mva|transport/i.test(item.kind || '')))) around = '';
+    else around = `<div class="d-around">
+      ${st ? `<div><small>${t().nearPolice}</small><b>${esc(st.p.name)}</b><span>${t().km.replace('{d}', st.d < 1 ? '<1' : Math.round(st.d))}</span></div>` : ''}
+      ${cr != null && crashes.sources[item.state] && (item.category === 'road' || /crash|accident|mva|transport/i.test(item.kind || '')) ? `<div><small>${t().dCrashes}</small><b>${num(cr)}</b><span>${t().crashYears.replace('{y}', crashes.sources[item.state])}</span></div>` : ''}
+    </div>`;
+  }
+  return `<div class="detail">
+    <header class="d-head"><button class="icon-btn" data-close aria-label="${t().close}">✕</button>
+      <span class="d-kind"><span class="dot" style="--c:${kind === 'live' ? css(`--l-${item.level}`) : css(`--c-${item.category}`)}"></span>${esc(facts[0]?.[1] || '')}</span>
+      <span class="d-count">${t().dOf.replace('{i}', detailPos().i).replace('{n}', detailPos().n)}</span>
+      <button class="icon-btn" data-step="-1" aria-label="${t().prev}">‹</button><button class="icon-btn" data-step="1" aria-label="${t().next}">›</button></header>
+    <div class="d-scroll">
+    <h2 class="d-title">${esc(title(item))}</h2>${title(item) !== item.title ? `<p class="d-orig" lang="${item.lang || 'en'}">${esc(item.title)}</p>` : ''}
+    ${item.video ? `<div class="d-video" data-video="${esc(item.video)}"><img alt="" src="https://i.ytimg.com/vi/${encodeURIComponent(item.video)}/hqdefault.jpg">
+      <div class="dv-actions"><a class="btn" href="https://www.youtube.com/watch?v=${encodeURIComponent(item.video)}" target="_blank" rel="noopener">${t().watchYt} ↗</a><button class="btn ghost" data-play>${t().playHere}</button></div>
+</div><p class="dv-note">${t().videoNote}</p>` : ''}
+    <div class="d-cover"${item.video || (item.at && !item.approx && (kind === 'live' || kind === 'road')) ? ' hidden' : ''}>${cover(item, kind, true)}<span class="d-badge">${kind === 'media' ? t().srcMedia : kind === 'live' ? t().level[item.level] : kind === 'road' ? t().roadTypes[item.type] || '' : t().srcPolice}</span></div>
+    <dl class="d-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+    ${item.summary || item.status ? `<p class="d-text">${esc(item.summary || item.status.split(' · ').map(statusName).join(' · '))}</p>` : ''}
+    ${kind === 'road' && item.desc ? `<p class="d-desc">${esc(title({ title: item.desc.trim(), lang: 'en' }))}</p>` : ''}
+    ${kind === 'road' || kind === 'live' ? camBox(item) : ''}
+    ${alsoBox(item)}
+    ${kind === 'live' ? liveAround(item) : ''}
+    ${kind === 'news' || kind === 'media' ? placeBox(item) : ''}
+    ${around}
+    <div class="d-actions"${item.video ? ' hidden' : ''}><a class="btn" href="${esc(item.link)}" target="_blank" rel="noopener">${kind === 'media' ? t().story : kind === 'live' || kind === 'road' ? t().open : t().read} ↗</a>${trLink(item, 'btn ghost')}
+      ${item.at ? `<button class="btn ghost" data-zoom>${t().dZoom}</button>` : ''}</div>
+  </div></div>`;
+}
+
+// ---------- news ----------
+// Police releases and media headlines in one list; each item carries its kind.
+function newsFiltered(skipCat) {
+  const q = kw;
+  const st = $('state').value;
+  const since = range ? Date.now() - range * 864e5 : 0;
+  const ok = (i) => (!st || i.state === st) && inScope(i.at) && (skipCat || !cat || i.category === cat) &&
+    (!since || new Date(i.date) >= since) && (!q || hit(`${i.title} ${title(i)} ${i.summary || ''} ${i.place || ''} ${stName(i.state)} ${i.outlet || ''} ${typeLabel(i) || ''}`, q));
+  const police = src === 'media' || src === 'video' ? [] : news.items.filter(ok).map((x) => ({ kind: 'news', i: news.items.indexOf(x), x }));
+  spGroup = 'media';
+  const med = src === 'police' ? [] : media.items.filter((x) => (src !== 'video' || x.video) && (!mediaLang || x.lang === mediaLang) && ok(x)).map((x) => ({ kind: 'media', i: media.items.indexOf(x), x }));
+  return [...police, ...med].sort((a, b) => (b.x.date || '').localeCompare(a.x.date || ''));
+}
+
+function newsCard({ kind, i: id, x: i }) {
+  if (kind === 'media') return mediaCard(i, id);
+  const gt = LANGS[lang].gt;
+  const dist = here && i.at ? `<span class="dist">${t().km.replace('{d}', Math.round(km(here, i.at)))}</span>` : '';
+  const sel = selected?.kind === 'news' && selected.i === id;
+  return `<article tabindex="0" class="card has-cover${sel ? ' sel' : ''}" data-kind="news" data-i="${id}">${cover(i, 'news')}<div class="card-main">
+    <div class="card-top"><span class="dot" style="--c:var(--c-${i.category})"></span><b>${typeLabel(i)}</b>${statusTag(i)}
+      ${i.place ? `<span class="sep"></span><span>${esc(i.place)}</span>` : ''}<span class="sep"></span><span>${stName(i.state)}</span>
+      ${dist}<span class="src police">${t().srcPolice}</span><time title="${fmt(i.date, { hour: 'numeric', minute: '2-digit' })}">${rel(i.date)}</time></div>
+    <h3>${esc(title(i))}</h3>
+    <p>${esc(i.summary)}</p>
+    <div class="card-foot"><span>${esc(i.source)}</span>
+      <a href="${esc(i.link)}" target="_blank" rel="noopener">${t().read} ↗</a>
+      ${gt !== 'en' ? `<a href="https://translate.google.com/translate?sl=en&tl=${gt}&u=${encodeURIComponent(i.link)}" target="_blank" rel="noopener">${t().translate} ↗</a>` : ''}</div>
+  </div></article>`;
+}
+
+let newsLimit = 80, newsSig = '', nObs = null;
+document.addEventListener('click', (e) => { if (!e.target.closest('[data-nmore]')) return; newsLimit += 80; renderNews(); requestAnimationFrame(watchThumbs); });
+function renderNews() {
+  const langs = [...new Set(media.items.map((x) => x.lang))];
+  $('npills').innerHTML = pill('range', range, [1, 7, 30, 0].map((r) => [r, t().range[r]]), 0, t().pTime)
+    + pill('src', src, ['', 'police', 'media', 'video'].map((k) => [k, t().srcs[k]]), '', t().pSource)
+    + (src !== 'police' && langs.length > 1 ? pill('lang', mediaLang, ['', ...langs].map((l) => [l, l ? t().langNames[l] || l : t().allLangs]), '', t().pLang) : '');
+  const base = newsFiltered(true);
+  const counts = Object.fromEntries(CATS.map((c) => [c, base.filter((i) => i.x.category === c).length]));
+  $('cats').innerHTML = `<button class="chip ${!cat ? 'on' : ''}" data-c="">${t().all} <em>${base.length}</em></button>` +
+    CATS.filter((c) => counts[c] || c === cat).map((c) =>
+      `<button class="chip ${c === cat ? 'on' : ''}" data-c="${c}"><span class="dot" style="--c:var(--c-${c})"></span>${t().cat[c]} <em>${counts[c]}</em></button>`).join('');
+  let items = newsFiltered(false);
+  if (here) items = [...items].sort((a, b) => (a.x.at ? km(here, a.x.at) : 1e9) - (b.x.at ? km(here, b.x.at) : 1e9));
+  const today = dayKey(new Date()), yest = dayKey(new Date(Date.now() - 864e5));
+  // Draw 80 cards at a time (600+ cards at once froze the page after every map move); more load on scroll.
+  const sig = `${kw}|${cat}|${range}|${src}|${mediaLang}|${$('state').value}|${!!here}|${scope?.name || ''}`;
+  if (sig !== newsSig) { newsSig = sig; newsLimit = 80; }
+  let html = '', last = '';
+  for (const it of items.slice(0, newsLimit)) {
+    const i = it.x, k = dayKey(new Date(i.date));
+    if (!here && k !== last) {
+      html += `<h4 class="day">${k === today ? t().today : k === yest ? t().yesterday : fmt(i.date, { weekday: 'short', day: 'numeric', month: 'short' })}</h4>`;
+      last = k;
+    }
+    html += newsCard(it);
+  }
+  if (items.length > newsLimit) html += `<button class="more show-all" data-nmore>${t().showMore.replace('{n}', Math.min(80, items.length - newsLimit))}</button>`;
+  $('list').innerHTML = html || emptyMsg(t().noResults, () => newsFiltered(false).length);
+  const mb = $('list').querySelector('[data-nmore]');
+  if (mb) { nObs ??= new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { nObs.unobserve(e.target); e.target.click(); } }), { rootMargin: '400px' }); nObs.observe(mb); }
+  const active = [range !== 0, !!src, !!mediaLang, !!cat, !!here].filter(Boolean).length;
+  $('meta').innerHTML = `${t().count.replace('{n}', items.length)}${active ? ` · ${t().nFiltered.replace('{n}', active)} <button class="link" data-clear="news">${t().clear}</button>` : ''}${news.updated ? `<span class="upd">${t().updated.replace('{t}', fmt(news.updated, { hour: 'numeric', minute: '2-digit' }))}</span>` : ''}`;
+}
+
+// ---------- live ----------
+function liveSorted() {
+  const q = kw;
+  const st = $('state').value;
+  return news.live.filter((x) => (!st || x.state === st) && inScope(x.at) && (!liveLevel || x.level === liveLevel) && (!liveType || coverKey(x, 'live') === liveType) && (!q || hit(`${x.title} ${title(x)} ${x.kind} ${kindName(x.kind)} ${x.place || ''} ${stName(x.state)}`, q)))
+    .sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level) || (b.date || '').localeCompare(a.date || ''));
+}
+function liveCard(x) {
+  const id = news.live.indexOf(x);
+  const sel = selected?.kind === 'live' && selected.i === id;
+  return `<article tabindex="0" class="card has-cover${sel ? ' sel' : ''}" data-kind="live" data-i="${id}">${cover(x, 'live')}<div class="card-main">
+    <div class="card-top"><span class="lvl ${x.level}" style="--lc:var(--l-${x.level})">${t().level[x.level]}</span>
+      <b>${esc(kindName(x.kind))}</b><span class="sep"></span><span>${stName(x.state)}</span>
+      ${x.date ? `<time>${rel(x.date)}</time>` : ''}</div>
+    <h3>${esc(title(x))}</h3>
+    ${x.status ? `<p>${esc(statusName(x.status))}</p>` : ''}
+    <div class="card-foot"><span>${esc(x.source)}</span><a href="${esc(x.link)}" target="_blank" rel="noopener">${t().open} ↗</a></div>
+  </div></article>`;
+}
+let liveLevel = '', liveType = '';
+// Satellite hotspots (DEA). Shown on the live tab as a glow layer, with a summary card above the list.
+let hot = null, hotOn = true, hotHours = 24;
+// Map layers per section, switched from one floating panel (like the layer button on Google Maps / Windy).
+let air = null, cams = null;
+const lay = { air: true, crash: true, cam: true };
+const AIR_C = ['', '#2f9e44', '#e0a100', '#f76707', '#e03131', '#862e9c'];
+const LAYERS = { live: ['hot', 'air'], roads: ['crash', 'cam'] };
+const layOn = (k) => (k === 'hot' ? hotOn : lay[k]);
+// Which states each dataset covers; used to warn before and after a state is picked.
+// live: state emergency services we read; roads: live road and transit feeds.
+const COVER = { live: ['NSW', 'VIC', 'QLD', 'WA', 'TAS', 'ACT'], roads: ['QLD', 'SA'], schools: ['NSW', 'VIC', 'QLD'], safety: ['NSW', 'VIC', 'QLD', 'SA', 'ACT'], air: ['NSW', 'QLD', 'ACT'], cam: ['NSW'], crash: ['NSW', 'VIC', 'QLD', 'SA'] };
+const pickedState = () => $('state').value || scope?.state || '';
+const lacks = (k, st = pickedState()) => !!(st && COVER[k] && !COVER[k].includes(st));
+function gapNote(k) {
+  const st = pickedState(); if (!lacks(k, st)) return '';
+  const has = COVER[k].map(stName).join(t().listSep);
+  return `<div class="gap-card"><b>${t().gapTitle.replace('{s}', stName(st))}</b><p>${t().gapHas.replace('{l}', has)}</p>
+    <div class="gap-go">${COVER[k].map((x) => `<button class="chip" data-gap-st="${x}">${stName(x)}</button>`).join('')}</div></div>`;
+}
+function renderLayers() {
+  const ks = LAYERS[tab] || [];
+  $('layers').hidden = !ks.length;
+  const n = { hot: hot ? hotPoints().length : null, air: air ? airPoints().length : null, crash: crashes ? crashes.points.length : null, cam: cams ? camPoints().length : null };
+  $('layers').innerHTML = `<button class="lay-head" data-lay-open aria-expanded="${$('layers').classList.contains('open')}">${t().layersTitle} <em>${ks.filter(layOn).length}/${ks.length}</em></button>` + ks.map((k) => `<button class="lay ${layOn(k) ? 'on' : ''}" data-lay="${k}" aria-pressed="${layOn(k)}">
+    <span class="lsw lsw-${k}"></span><span class="lt">${t().lay[k]}</span>${lacks(k) ? `<em class="nd" title="${t().gapHas.replace('{l}', COVER[k].map(stName).join(t().listSep))}">${t().noDataShort}</em>` : n[k] != null ? `<em>${num(n[k])}</em>` : ''}<span class="tog"></span></button>`).join('');
+}
+const airPoints = () => (air?.points || []).filter((p) => (!$('state').value || p.state === $('state').value) && inScope(p.at));
+const camPoints = () => (cams?.points || []).filter((p) => (!$('state').value || $('state').value === 'NSW') && inScope(p.at));
+function geoOf(pts, props) { return { type: 'FeatureCollection', features: pts.map((p) => ({ type: 'Feature', properties: props(p), geometry: { type: 'Point', coordinates: [p.at[1], p.at[0]] } })) }; }
+function applyExtraLayers() {
+  if (!map?.getSource('air')) return;
+  map.getSource('air').setData(geoOf(airPoints(), (p) => ({ v: Math.round(p.pm25), c: p.cat, n: p.name, st: p.state, t: p.time })));
+  map.getSource('cams').setData(geoOf(camPoints(), (p) => ({ ty: p.type, n: p.road, pl: p.place, sz: p.school ? 1 : 0 })));
+  for (const id of ['air-pt', 'air-lb']) map.setLayoutProperty(id, 'visibility', tab === 'live' && lay.air ? 'visible' : 'none');
+  for (const id of ['cam-pt', 'cam-lb']) map.setLayoutProperty(id, 'visibility', tab === 'roads' && lay.cam ? 'visible' : 'none');
+  for (const id of ['crash-heat', 'crash-pt']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', tab === 'roads' && lay.crash ? 'visible' : 'none');
+}
+function airCard() {
+  if (!air) return '';
+  const pts = airPoints(); if (!pts.length) return '';
+  const by = [1, 2, 3, 4, 5].map((c) => [c, pts.filter((p) => p.cat === c).length]);
+  const worst = [...pts].sort((a, b) => b.pm25 - a.pm25).slice(0, 3);
+  const states = [...new Set(air.points.map((p) => p.state))].map(stName).join(t().listSep);
+  const worstCat = Math.max(...pts.map((p) => p.cat));
+  return `<details class="aircard glance${lay.air ? '' : ' off'}" data-g="air"${glanceOpen.air ? ' open' : ''}>
+    <summary class="g-sum"><i class="g-dot" style="background:${AIR_C[worstCat]}"></i><span class="g-lab">${t().airTitle}</span><b>${t().airCat[worstCat]}</b><small>${t().airSub.replace('{n}', pts.length)}</small></summary>
+    <div class="air-head"><div><small>${t().airTitle}</small><b>${t().airCat[Math.max(...pts.map((p) => p.cat))]}</b><span>${t().airSub.replace('{n}', pts.length)}</span></div>
+      <div class="air-scale">${by.map(([c, n]) => `<span style="--c:${AIR_C[c]};flex:${Math.max(n, 0.15)}" title="${t().airCat[c]} ${n}"></span>`).join('')}</div></div>
+    <div class="air-worst">${worst.map((p) => `<button class="aw" data-air="${p.at.join(',')}"><i style="background:${AIR_C[p.cat]}">${Math.round(p.pm25)}</i><span>${esc(p.name)}<small>${stName(p.state)} · ${rel(p.time)}</small></span><em>${t().airCat[p.cat]}</em></button>`).join('')}</div>
+    <p class="hot-note">${t().airNote.replace('{s}', states)}</p>
+  </details>`;
+}
+// Hotspot and air cards start folded to one line each, so live incidents stay at the top of the list.
+const glanceOpen = { hot: false, air: false };
+document.addEventListener('toggle', (e) => { const g = e.target.dataset?.g; if (g) glanceOpen[g] = e.target.open; }, true);
+const HOT_STATES = ['WA', 'NT', 'QLD', 'NSW', 'VIC', 'SA', 'TAS', 'ACT'];
+const hotPoints = () => (hot?.points || []).filter((p) => p[3] <= hotHours && (!$('state').value || p[4] === $('state').value) && inScope([p[0], p[1]]));
+function hotGeo() {
+  return { type: 'FeatureCollection', features: hotPoints().map(([la, lo, pw, age, st]) => ({ type: 'Feature', properties: { pw, age, st }, geometry: { type: 'Point', coordinates: [lo, la] } })) };
+}
+function applyHot() {
+  if (!map?.getSource('hot')) return;
+  map.getSource('hot').setData(hotGeo());
+  for (const id of ['hot-glow', 'hot-pt']) map.setLayoutProperty(id, 'visibility', tab === 'live' && hotOn ? 'visible' : 'none');
+}
+function hotCard() {
+  if (!hot) return '';
+  const pts = hotPoints(), all = (hot.points || []).filter((p) => p[3] <= hotHours);
+  const by = HOT_STATES.map((k) => [k, all.filter((p) => p[4] === k).length]).filter(([, n]) => n);
+  const max = Math.max(1, ...by.map(([, n]) => n)), st = $('state').value;
+  const fresh = pts.filter((p) => p[3] <= 3).length;
+  return `<details class="hotcard glance${hotOn ? '' : ' off'}" data-g="hot"${glanceOpen.hot ? ' open' : ''}>
+    <summary class="g-sum"><i class="g-dot hot"></i><span class="g-lab">${t().hot}</span><b>${num(pts.length)}</b><small>${t().hotSub.replace('{h}', hotHours)}${fresh ? ` · <em>${t().hotAgo.replace('{h}', '≤3')} ${num(fresh)}</em>` : ''}</small></summary>
+    <div class="hot-art">${scene('fire', 7, 'hotart')}</div>
+    <div class="hot-head"><div><small>${t().hot}</small><b>${num(pts.length)}</b><span>${t().hotSub.replace('{h}', hotHours)}</span></div>
+      <button class="hot-tog ${hotOn ? 'on' : ''}" data-hot="tog" aria-pressed="${hotOn}">${hotOn ? '●' : '○'} ${t().hotLayer}</button></div>
+    ${fresh ? `<p class="hot-fresh"><span class="pulse"></span>${t().hotAgo.replace('{h}', '≤3')} · ${num(fresh)}</p>` : ''}
+    <div class="hot-bars">${by.map(([k, n]) => `<button class="hsb${st === k ? ' on' : ''}${st && st !== k ? ' dim' : ''}" data-hst="${k}"><span>${stName(k)}</span><i style="--w:${Math.max(3, n / max * 100)}%"></i><em>${num(n)}</em></button>`).join('')}</div>
+    <div class="hot-foot"><span>${[6, 12, 24].map((h) => `<button class="seg ${h === hotHours ? 'on' : ''}" data-hh="${h}">${t().hotWithin.replace('{h}', h)}</button>`).join('')}</span></div>
+    <p class="hot-note">${t().hotNote} <span>${t().hotSrc}</span></p>
+  </details>`;
+}
+function renderLive() {
+  const st = $('state').value;
+  const base = news.live.filter((x) => !st || x.state === st);
+  const types = ['fire', 'flood', 'road', 'live'].filter((k) => base.some((x) => coverKey(x, 'live') === k));
+  $('livef').innerHTML = `<div class="chips">${['', ...LEVELS].filter((l) => !l || base.some((x) => x.level === l)).map((l) => `<button class="chip ${l === liveLevel ? 'on' : ''}" data-lv="${l}">${l ? `<span class="dot" style="--c:var(--l-${l})"></span>${t().level[l]} <em>${base.filter((x) => x.level === l).length}</em>` : `${t().all} <em>${base.length}</em>`}</button>`).join('')}</div>
+    <div class="pills">${pill('ltype', liveType, ['', ...types].map((k) => [k, k ? t().liveTypes[k] : t().allTypes]), '', t().pType)}</div>`;
+  const items = liveSorted();
+  const active = [!!liveLevel, !!liveType].filter(Boolean).length;
+  $('livef').innerHTML += `<p class="meta">${t().count.replace('{n}', items.length)}${active ? ` · ${t().nFiltered.replace('{n}', active)} <button class="link" data-clear="live">${t().clear}</button>` : ''}</p>`;
+  $('live').innerHTML = gapNote('live') + `<div class="glances">${hotCard()}${airCard()}</div>` + (items.map(liveCard).join('') || emptyMsg(t().liveNone, () => liveSorted().length));
+  applyHot();
+}
+
+// ---------- media ----------
+function mediaCard(x, i) {
+  const dist = here && x.at ? `<span class="dist">${t().km.replace('{d}', Math.round(km(here, x.at)))}</span>` : '';
+  const sel = selected?.kind === 'media' && selected.i === i;
+  return `<article tabindex="0" class="card has-cover${sel ? ' sel' : ''}" data-kind="media" data-i="${i}">${cover(x, 'media')}<div class="card-main">
+    <div class="card-top"><span class="dot" style="--c:var(--c-${x.category})"></span><b>${typeLabel(x)}</b>${statusTag(x)}
+      ${x.place ? `<span class="sep"></span><span>${esc(x.place)}</span>` : ''}${x.state ? `<span class="sep"></span><span>${stName(x.state)}</span>` : ''}
+      ${dist}<span class="src ${x.video ? 'video' : 'media'}">${x.video ? `${x.police ? t().srcPolice + ' · ' : ''}${t().srcs.video}` : t().srcMedia}</span><time>${rel(x.date)}</time></div>
+    <h3${x.lang !== 'en' ? ` lang="${x.lang}"` : ''}>${esc(title(x))}</h3>
+    <div class="card-foot"><span>${esc(x.outlet)}${x.lang !== 'en' ? ` · ${t().langNames[x.lang] || x.lang}` : ''}</span>${alsoTag(x)}
+      <a href="${esc(x.link)}" target="_blank" rel="noopener">${t().story} ↗</a>${trLink(x)}</div>
+  </div></article>`;
+}
+
+// ---------- roads & transport ----------
+// Road incidents from the live emergency feeds now; traffic and transit feeds join via /roads.json.
+const ROAD_KIND = /mva|transport|road|traffic|crash|accident|closure|tree down|hazard on road/i;
+let roads = { items: [] }, roadFilter = '';
+// Shown under "All": what affects a trip today. Planned roadworks and long-running hazards only when picked.
+const ROAD_DEFAULT = new Set(['incident', 'closure', 'flood', 'river', 'train', 'tram', 'bus', 'ferry', 'event']);
+const ROAD_ORDER = ['incident', 'closure', 'flood', 'river', 'hazard', 'roadworks', 'event', 'train', 'tram', 'ferry', 'bus'];
+const roadLive = () => news.live.filter((x) => ROAD_KIND.test(`${x.kind} ${x.title}`));
+function roadItems() {
+  const q = kw;
+  const fromLive = roadLive().map((x) => ({ kind: 'live', i: news.live.indexOf(x), x, type: 'incident' }));
+  const fromFeeds = roads.items.map((x, i) => ({ kind: 'road', i, x, type: x.type }));
+  const st = $('state').value;
+  return [...fromFeeds, ...fromLive].filter((o) => (!st || o.x.state === st) && inScope(o.x.at) && (roadFilter ? o.type === roadFilter : ROAD_DEFAULT.has(o.type)) && (!q || `${o.x.title} ${o.x.place || ''}`.toLowerCase().includes(q)))
+    .sort((a, b) => ROAD_ORDER.indexOf(a.type) - ROAD_ORDER.indexOf(b.type) || (b.x.date || '').localeCompare(a.x.date || ''));
+}
+// Roads list: grouped by what matters for a trip, compact rows, each group shows a few and expands.
+const ROAD_GROUPS = [['now', ['incident']], ['closed', ['closure', 'flood']], ['river', ['river']], ['transit', ['train', 'tram', 'ferry', 'bus']], ['slow', ['hazard', 'roadworks', 'event']]];
+let roadOpen = {};
+const TRANSIT = new Set(['train', 'tram', 'ferry', 'bus']);
+function roadRow({ kind, i, x, type }) {
+  const sel = selected?.kind === kind && selected.i === i;
+  const c = coverColor(x, kind === 'live' ? 'live' : 'road');
+  const impact = (x.status || '').split(' · ')[0];
+  const severe = /closed|all lanes|blocked/i.test(impact);
+  return `<article tabindex="0" class="card rrow2${sel ? ' sel' : ''}" data-kind="${kind}" data-i="${i}" style="--c:${c}">
+    <span class="rico">${icon(coverKey(x, kind === 'live' ? 'live' : 'road'), 16)}</span>
+    <div class="card-main">
+      <div class="rt"><b>${esc(title(x))}</b>${x.date ? `<time>${rel(x.date)}</time>` : ''}</div>
+      ${type === 'river' && x.status ? `<p class="rdesc">${esc(x.status.split('. ')[0])}.</p>` : ''}
+      <div class="rs">${x.kind ? `<span>${esc(kindName(x.kind))}</span>` : ''}${impact && !TRANSIT.has(type) && type !== 'river' ? `<span class="imp${severe ? ' sev' : ''}">${esc(statusName(impact))}</span>` : ''}<span class="muted">${stName(x.state)} · ${esc(x.source)}</span></div>
+    </div>
+  </article>`;
+}
+function renderRoads() {
+  const all = roadItems();
+  const present = new Set([...roads.items.map((x) => x.type), ...(roadLive().length ? ['incident'] : [])]);
+  const cnt = (k) => roads.items.filter((x) => x.type === k && (!$('state').value || x.state === $('state').value)).length + (k === 'incident' ? roadLive().length : 0);
+  const types = ['', ...ROAD_ORDER.filter((k) => present.has(k))];
+  const groups = roadFilter ? [['pick', [roadFilter]]] : ROAD_GROUPS.filter(([g]) => g !== 'slow');
+  const body = groups.map(([g, ks]) => {
+    const rows = all.filter((o) => ks.includes(o.type));
+    if (!rows.length) return '';
+    const open = roadOpen[g] || roadFilter, show = open ? rows : rows.slice(0, g === 'transit' ? 4 : 6);
+    return `<section class="rgroup"><h4 class="day">${roadFilter ? t().roadTypes[roadFilter] : t().roadGroups[g]} <em>${rows.length}</em></h4>
+      ${show.map(roadRow).join('')}
+      ${rows.length > show.length ? `<button class="more" data-more="${g}">${t().showAll.replace('{n}', rows.length)}</button>` : ''}</section>`;
+  }).join('');
+  const yearly = crashes ? Object.entries(crashes.sources).map(([st, y]) => {
+    const pts = crashes.points.filter((p) => p[4] === st);
+    const fatal = pts.filter((p) => p[2] === 1).length;
+    return `<div class="crow"><b>${stName(st)}</b><span class="bar"><i style="width:${Math.min(100, (pts.length / 35000) * 100)}%"></i></span><span>${num(pts.length)}</span><em>${num(fatal)} ${t().crashFatalShort}</em></div>`;
+  }).join('') : '…';
+  $('roads').innerHTML = gapNote('roads') + `
+    <div class="fbar"><div class="chips">${types.map((k) => `<button class="chip ${k === roadFilter ? 'on' : ''}" data-rt="${k}">${k ? `${icon(k === 'incident' ? 'road' : k, 13)} ${t().roadTypes[k] || k}` : t().roadAll} ${k ? `<em>${cnt(k)}</em>` : ''}</button>`).join('')}</div>
+    <p class="meta">${t().count.replace('{n}', all.length)}${roadFilter ? ` · <button class="link" data-clear="roads">${t().clear}</button>` : ` · ${t().roadHidden}`}</p></div>
+    ${body || emptyMsg(t().roadNone, () => roadItems().length)}
+    <section class="rgroup"><h4 class="day">${t().crashTitle}</h4>
+      <div class="box"><p class="s2">${t().roadCrashIntro}</p>${yearly}<p class="note">${t().roadSources}</p></div></section>`;
+}
+$('roads').addEventListener('click', (e) => { const m = e.target.closest('[data-more]'); if (m) { roadOpen[m.dataset.more] = true; renderRoads(); } });
+
+// ---------- schools ----------
+// Open government school data (NSW, VIC, QLD). Results are not shown: NAPLAN and Year 12 data are not open data.
+const LEVEL_C = { primary: '#7048e8', secondary: '#1c7ed6', combined: '#0ca678', special: '#f08c00', other: '#868e96' };
+let schoolLevel = '', schoolSector = '', schoolFlag = '', schoolMore = 0;
+function schoolsFiltered() {
+  if (!schools) return [];
+  const st = $('state').value, q = kw;
+  let list = schools.schools.map((x, i) => ({ x, i })).filter(({ x }) => (!st || x.st === st) && inScope(x.at) && (!schoolLevel || x.level === schoolLevel) && (!schoolSector || x.sector === schoolSector)
+    && (!schoolFlag || (schoolFlag === 'sel' ? x.sel || x.oc : x.gender === schoolFlag)) && (!q || hit(`${x.name} ${x.sub || ''} ${x.pc || ''}`, q)));
+  if (scope) list = list.map((o) => ({ ...o, d: km(scope.at, o.x.at) })).sort((a, b) => a.d - b.d);
+  else list.sort((a, b) => a.x.name.localeCompare(b.x.name));
+  return list;
+}
+function schoolRow({ x, i, d }) {
+  const sel = selected?.kind === 'school' && selected.i === i;
+  const tags = [t().sector[x.sector], x.sel ? t().selective : x.oc ? t().oppClass : '', x.gender ? t().gender[x.gender] : ''].filter(Boolean);
+  return `<article tabindex="0" class="card srow${sel ? ' sel' : ''}" data-kind="school" data-i="${i}" style="--c:${LEVEL_C[x.level]}">
+    <span class="sico">${icon('school', 16)}</span>
+    <div class="card-main"><div class="rt"><b>${esc(x.name)}</b>${d != null ? `<time>${t().km.replace('{d}', d < 10 ? d.toFixed(1) : Math.round(d))}</time>` : ''}</div>
+      <div class="rs"><span class="lvl">${t().level2[x.level]}</span>${tags.map((g) => `<span>${esc(g)}</span>`).join('')}<span class="muted">${esc(x.sub || '')} ${x.st}</span></div></div>
+    ${x.enrol ? `<div class="sn"><b>${num(Math.round(x.enrol))}</b><small>${t().students}</small></div>` : ''}
+  </article>`;
+}
+function renderSchools() {
+  if (tab !== 'schools') return;
+  if (!schools) { loadSchools(); $('schools').innerHTML = skeleton(6); return; }
+  const st = $('state').value;
+  const base = schools.schools.filter((x) => (!st || x.st === st) && inScope(x.at));
+  const cnt = (f) => base.filter(f).length;
+  $('schoolf').innerHTML = `<div class="chips">${['', 'primary', 'secondary', 'combined', 'special'].map((k) => `<button class="chip ${k === schoolLevel ? 'on' : ''}" data-sl="${k}">${k ? `<span class="dot" style="--c:${LEVEL_C[k]}"></span>${t().level2[k]}` : t().all} <em>${num(k ? cnt((x) => x.level === k) : base.length)}</em></button>`).join('')}</div>
+    <div class="pills">${pill('ssector', schoolSector, [['', t().allSectors], ['gov', t().sector.gov], ['catholic', t().sector.catholic], ['independent', t().sector.independent]], '', t().pSector)}
+      ${pill('sflag', schoolFlag, [['', t().anyType], ['sel', t().selective], ['boys', t().gender.boys], ['girls', t().gender.girls]], '', t().pSchoolType)}</div>`;
+  const list = schoolsFiltered(), show = list.slice(0, 40 + schoolMore);
+  const gap = gapNote('schools');
+  if (gap) { $('schools').innerHTML = gap; applySchoolLayer(); return; }
+  document.querySelector('#tab-schools .intro').hidden = !!scope;
+  $('schools').innerHTML = `<p class="meta">${t().count.replace('{n}', num(list.length))}</p>`
+    + (show.map(schoolRow).join('') || emptyMsg(t().noResults, () => schoolsFiltered().length))
+    + (list.length > show.length ? `<button class="more" data-smore>${t().showMore.replace('{n}', num(Math.min(40, list.length - show.length)))}</button>` : '')
+    + `<p class="note">${t().schoolNote}</p>`;
+  applySchoolLayer();
+}
+function applySchoolLayer() {
+  if (!map?.getSource('schools') || !schools) return;
+  const onTab = tab === 'schools';
+  const pts = onTab ? schoolsFiltered() : schools.schools.map((x, i) => ({ x, i }));
+  // Re-sending 6,000+ points makes the map re-index them; only do it when the set actually changed.
+  const key = `${pts.length}:${pts[0]?.i}:${pts.at(-1)?.i}:${pts[pts.length >> 1]?.i}`;
+  if (key !== applySchoolLayer.key) { applySchoolLayer.key = key; map.getSource('schools').setData({ type: 'FeatureCollection', features: pts.map(({ x, i }) => ({ type: 'Feature', properties: { n: x.name, l: x.level, i }, geometry: { type: 'Point', coordinates: [x.at[1], x.at[0]] } })) }); }
+  for (const id of ['school-pt', 'school-lb']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', onTab || (tab === 'safety' && hz.school) ? 'visible' : 'none');
+  map.setFilter('school-sel', ['==', ['get', 'i'], selected?.kind === 'school' ? selected.i : -1]);
+  map.setLayoutProperty('school-sel', 'visibility', onTab ? 'visible' : 'none');
+}
+function schoolDetail(x, i) {
+  const band = stats?.suburbs.find((s) => s.state === x.st && s.name.toLowerCase() === (x.sub || '').toLowerCase());
+  const newsNear = [...news.items, ...media.items].filter((n) => n.at && !n.approx && km(n.at, x.at) <= 5).length;
+  const icseaPct = x.icsea ? Math.max(0, Math.min(100, ((x.icsea - 700) / 600) * 100)) : null;
+  const facts = [
+    [t().sLevel, `${t().level2[x.level]}${x.years ? ` · ${esc(x.years)}` : ''}`],
+    [t().sSector, t().sector[x.sector]],
+    [t().students, x.enrol ? num(Math.round(x.enrol)) : ''],
+    [t().dWhere, [x.sub, x.pc, stName(x.st)].filter(Boolean).map(esc).join(', ')],
+    [t().sLbote, x.lbote != null ? `${x.lbote}%` : ''],
+    [t().sIndig, x.indig != null ? `${x.indig}%` : ''],
+    [t().sEntry, x.sel ? esc(x.sel) : x.oc ? t().oppClass : ''],
+    [t().sGender, x.gender ? t().gender[x.gender] : ''],
+  ].filter((f) => f[1]);
+  return `<div class="detail">
+    <header class="d-head"><button class="icon-btn" data-close aria-label="${t().close}">✕</button>
+      <span class="d-kind"><span class="dot" style="--c:${LEVEL_C[x.level]}"></span>${t().level2[x.level]}</span></header>
+    <div class="d-scroll">
+    <h2 class="d-title">${esc(x.name)}</h2>
+    ${x.icsea ? `<div class="icsea"><div class="ic-top"><span>${t().icsea}</span><b>${x.icsea}</b></div><i style="--p:${icseaPct}%"></i>
+      <div class="ic-lab"><span>${t().icseaLow}</span><span>1000 · ${t().icseaAvg}</span><span>${t().icseaHigh}</span></div><p>${t().icseaWhat}</p></div>` : ''}
+    <dl class="d-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+    <div class="box around"><h4>${t().sAround}</h4>
+      ${band?.band ? `<p><span class="dot" style="--c:var(${BAND_VARS[band.band - 1]})"></span> ${t().sCrime.replace('{s}', esc(band.name)).replace('{b}', t().band[band.band])} <button class="link" data-area="${esc(band.name)}|${band.state}">${t().sSeeArea}</button></p>` : ''}
+      <p>${t().sNews.replace('{n}', newsNear)}</p></div>
+    <p class="note">${t().schoolDataNote.replace('{y}', x.asOf || '')}</p>
+    <div class="d-actions">${x.web ? `<a class="btn" href="${esc(x.web)}" target="_blank" rel="noopener">${t().sWeb} ↗</a>` : ''}${x.phone ? `<a class="btn ghost" href="tel:${esc(x.phone.replace(/[^\d+]/g, ''))}">${esc(x.phone)}</a>` : ''}</div>
+  </div></div>`;
+}
+$('schoolf').addEventListener('click', (e) => { const b = e.target.closest('[data-sl]'); if (b) { schoolLevel = b.dataset.sl; schoolMore = 0; selected = null; renderDetail(); renderSchools(); } });
+$('schools').addEventListener('click', (e) => { if (e.target.closest('[data-smore]')) { schoolMore += 40; renderSchools(); } });
+
+// ---------- suburbs ----------
+function loadStats() {
+  statsLoading ??= fetch('/stats.json').then((r) => r.json()).then((d) => { stats = d; fillSuggestions(); render(); });
+  return statsLoading;
+}
+function fillSuggestions() {
+  if (!stats) return;
+  $('suburbs').innerHTML = stats.suburbs.map((s) => `<option value="${esc(s.name)}, ${s.state}">`).join('');
+}
+function change(s) {
+  if (!s.prev) return null;
+  const pct = Math.round(((s.total - s.prev) / s.prev) * 100);
+  if (Math.abs(pct) < 10) return { cls: '', text: t().steady };
+  return pct > 0 ? { cls: 'up', text: t().up.replace('{n}', pct) } : { cls: 'down', text: t().down.replace('{n}', -pct) };
+}
+function saferLine(s) {
+  if (s.rate == null) return '';
+  const pool = stats.suburbs.filter((x) => x.state === s.state && x.rate != null && x.pop >= 1000);
+  if (pool.length < 20) return '';
+  const pct = Math.round((pool.filter((x) => x.rate > s.rate).length / pool.length) * 100);
+  return `<div class="safer"><b>${pct}%</b><span>${t().saferThan.replace('{st}', stName(s.state))}</span><i style="--p:${pct}%"></i></div>`;
+}
+function renderArea() {
+  if (!stats || !areaName) {
+    const cover = stats ? Object.entries(stats.states).map(([st, m]) => `<div><b>${st}</b>${num(m.count)} · ${esc(m.period)}</div>`).join('') : '';
+    const pop = [['Sydney', 'NSW'], ['Parramatta', 'NSW'], ['Chatswood', 'NSW'], ['Melbourne', 'VIC'], ['Box Hill', 'VIC'], ['Clayton', 'VIC'], ['Adelaide', 'SA'], ['Glenelg', 'SA'], ['City', 'ACT'], ['Belconnen', 'ACT']]
+      .filter(([n, st]) => stats?.suburbs.some((x) => x.name === n && x.state === st));
+    $('area').innerHTML = `<p class="pick">${t().areaPick}</p>
+      ${pop.length ? `<h4 class="day">${t().popular}</h4><div class="chips">${pop.map(([n, st]) => `<button class="chip" data-n="${n}" data-st="${st}">${n} <em>${st}</em></button>`).join('')}</div>` : ''}
+      ${cover ? `<h4 class="day">${t().coverage}</h4><div class="cover">${cover}</div>` : ''}`;
+    return;
+  }
+  const s = stats.suburbs.find((x) => x.name === areaName && x.state === areaState);
+  if (!s) { $('area').innerHTML = `<p class="pick">${t().noResults}</p>`; return; }
+  const m = stats.states[s.state];
+  const c = change(s);
+  const groups = Object.entries(s.groups).sort((a, b) => b[1] - a[1]);
+  const maxG = groups[0]?.[1] || 1, maxT = Math.max(...s.trend, 1);
+  const label = (l) => m.unit === 'month' ? l.split(' ')[0].slice(0, 3) : m.unit === 'quarter' ? l.replace(/^\d{2}(\d{2}) /, "'$1 ") : l;
+  const note = t().areaNote.replace('{src}', m.source).replace('{p}', m.period).replace('{lic}', m.licence);
+  const on = watch.some((w) => w.n === s.name && w.st === s.state);
+  $('area').innerHTML = `
+    <div class="area-bar"><button class="ghost" data-back>← ${t().back}</button><button class="ghost${on ? ' on' : ''}" data-watch>${on ? '★ ' + t().watched : '☆ ' + t().watch}</button></div>
+    <h2 class="area-name">${esc(s.name)}</h2>
+    <div class="area-sub">${s.kind === 'lga' ? t().councilArea + ' · ' : s.kind === 'region' ? t().policeRegion + ' · ' : ''}${s.state}${s.postcode ? ' ' + esc(s.postcode) : ''}${s.pop ? ` · ${t().residents.replace('{n}', num(s.pop))}` : ''}</div>
+    ${saferLine(s)}
+    ${s.band ? `<div class="band-pill" style="--bc:var(${BAND_VARS[s.band - 1]})"><i></i>${t().band[s.band]}</div>` : s.kind === 'region' ? '<div style="height:10px"></div>' : `<div class="band-pill" style="--bc:#cbd2dc"><i></i>${t().noRate}</div>`}
+    <div class="stats">
+      ${s.rate != null ? `<div class="stat"><small>${t().perK}</small><b>${s.rate}</b><span class="s2">${t().stateMedian.replace('{m}', m.median)}</span></div>` : ''}
+      <div class="stat"><small>${t().total} · ${esc(m.period)}</small><b>${num(s.total)}</b>
+        ${c ? `<span class="s2 ${c.cls}">${c.text} · ${t().change.replace('{p}', esc(m.prevPeriod))}</span>` : ''}</div>
+    </div>
+    ${s.typeRate ? `<div class="box"><h4>${t().typeSafety.replace('{st}', s.state)}</h4>
+      ${Object.entries(s.typeRate).map(([g, v]) => `<div class="trow"><span class="dot" style="--c:var(${BAND_VARS[s.typeBand[g] - 1]})"></span><span>${t().groups[g]}</span><b>${v}<small>${t().perKShort}</small></b><em>${t().band[s.typeBand[g]]}</em></div>`).join('')}</div>` : ''}
+    <div class="box"><h4>${t().byType}</h4>
+      ${groups.map(([g, v]) => `<div class="hbar"><span>${t().groups[g]}</span><div><i style="width:${(v / maxG) * 100}%"></i></div><b>${num(v)}</b></div>`).join('')}</div>
+    <div class="box"><h4>${t().trend[m.unit]}</h4>
+      <div class="cols">${s.trend.map((v, i) => `<div class="col" title="${esc(m.labels[i])}: ${num(v)}"><i style="height:${(v / maxT) * 100}%"></i><span>${esc(label(m.labels[i]))}</span></div>`).join('')}</div></div>
+    <p class="note">${esc(note)} <a href="${esc(m.url)}" target="_blank" rel="noopener">↗</a></p>
+    ${crashBox(s)}
+    ${hazardBox(s)}
+    ${hazardHtml()}
+    ${nearbyHtml(s)}`;
+}
+
+function hazardBox(s) {
+  const c = areaCentre(s);
+  if (!c) return '';
+  if (s.state !== 'NSW' && s.state !== 'VIC') return `<div class="box"><h4>${t().hzFire}</h4><p class="s2">${t().hzNoData}</p></div>`;
+  const k = `${s.state}:${c[0]},${c[1]}`;
+  if (!(k in hzCache)) { fireAt(s.state, c).then(() => { if (areaName === s.name) renderArea(); }); return `<div class="box"><h4>${t().hzFire}</h4><p class="s2">…</p></div>`; }
+  const r = hzCache[k];
+  return `<div class="box"><h4>${t().hzFire}</h4><div class="trow"><span class="dot" style="--c:${r ? '#e8590c' : '#2b9a66'}"></span><span>${r == null ? t().hzNoData : r ? t().hzIn : t().hzOut}</span></div><p class="s2">${t().hzCentre}</p></div>`;
+}
+function hazardHtml() {
+  return `<div class="hz"><b>${t().hazards}</b>
+    <button class="chip ${hz.fire ? 'on' : ''}" data-hz="fire"><span class="dot" style="--c:#e8590c"></span>${t().hzFire}</button>
+    <button class="chip ${hz.flood ? 'on' : ''}" data-hz="flood"><span class="dot" style="--c:#1c7ed6"></span>${t().hzFlood}</button>
+    <button class="chip ${hz.school ? 'on' : ''}" data-hz="school"><span class="dot" style="--c:#7048e8"></span>${t().hzSchool}</button>
+    <small>${t().hzNote}</small></div>`;
+}
+// Nearby: police stations, current incidents and recent news around the area's centre.
+let places = null, placesLoading = null;
+let crashes = null, crashesLoading = null, schools = null, schoolsLoading = null;
+function loadCrashes() {
+  crashesLoading ??= fetch('/crashes.json').then((r) => (r.ok ? r.json() : null)).then((d) => {
+    crashes = d; if (!d) return;
+    if (map?.getSource('crashes')) map.getSource('crashes').setData(crashGeo());
+    if (areaName) renderArea(); if (selected) renderDetail(); if (tab === 'roads') renderRoads();
+  });
+  return crashesLoading;
+}
+function loadSchools() {
+  schoolsLoading ??= fetch('/schools.json').then((r) => (r.ok ? r.json() : null)).then((d) => {
+    schools = d; if (!d) return;
+    applySchoolLayer(); renderSchools(); if (areaName) renderArea(); if (selected?.kind === 'school') renderDetail();
+  });
+  return schoolsLoading;
+}
+const crashGeo = () => ({ type: 'FeatureCollection', features: (crashes?.points || []).map((p) => ({ type: 'Feature', properties: { s: p[2], y: p[3] }, geometry: { type: 'Point', coordinates: [p[1], p[0]] } })) });
+// Points inside the area polygon (ray casting over every ring).
+function inArea(f, lat, lon) {
+  const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
+  let inside = false;
+  for (const poly of polys) for (const ring of poly) for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((yi > lat) !== (yj > lat) && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+function crashBox(s) {
+  const f = areasGeo?.features.find((x) => x.properties.n === s.name && x.properties.st === s.state);
+  if (!f || !crashes?.sources?.[s.state] && crashes) return '';
+  if (!f || !['NSW', 'QLD', 'VIC', 'SA'].includes(s.state)) return '';
+  loadCrashes();
+  if (!crashes) return `<div class="box"><h4>${t().crashTitle}</h4><p class="s2">…</p></div>`;
+  const [[x0, y0], [x1, y1]] = bbox(f);
+  const pts = crashes.points.filter((p) => p[4] === s.state && p[1] >= x0 && p[1] <= x1 && p[0] >= y0 && p[0] <= y1 && inArea(f, p[0], p[1]));
+  const fatal = pts.filter((p) => p[2] === 1).length;
+  const per = s.pop ? Math.round((pts.length / s.pop) * 10000) / 10 : null;
+  return `<div class="box"><h4>${t().crashTitle}</h4>
+    <div class="stats"><div class="stat"><small>${t().crashSerious}</small><b>${num(pts.length)}</b><span class="s2">${t().crashYears.replace('{y}', crashes.sources[s.state])}</span></div>
+    <div class="stat"><small>${t().crashFatal}</small><b>${num(fatal)}</b>${per != null ? `<span class="s2">${t().crashPer.replace('{n}', per)}</span>` : ''}</div></div>
+    <p class="s2">${t().crashNote}</p></div>`;
+}
+function loadPlaces() {
+  placesLoading ??= fetch('/places.json').then((r) => (r.ok ? r.json() : { police: [] })).then((d) => { places = d; if (areaName) renderArea(); });
+  return placesLoading;
+}
+function nearbyHtml(s) {
+  const c = areaCentre(s);
+  if (!c) return '';
+  loadPlaces();
+  const near = (arr, maxKm) => arr.filter((x) => x.at).map((x) => ({ x, d: km(c, x.at) })).filter((o) => o.d <= maxKm).sort((a, b) => a.d - b.d);
+  const stations = places ? near(places.police, 30).slice(0, 3) : [];
+  loadSchools();
+  const sch = schools ? near(schools.schools, 3).slice(0, 4) : [];
+  const live = near(news.live, 25).slice(0, 4);
+  const items = [...near(news.items, 15).map((o) => ({ ...o, kind: 'news' })), ...near(media.items, 15).map((o) => ({ ...o, kind: 'media' }))]
+    .sort((a, b) => (b.x.date || '').localeCompare(a.x.date || '')).slice(0, 5);
+  const d = (v) => t().km.replace('{d}', v < 1 ? '<1' : Math.round(v));
+  return `<div class="box near"><h4>${t().nearby}</h4>
+    <h5>${t().nearPolice}</h5>
+    ${stations.length ? stations.map(({ x, d: v }) => `<div class="nrow"><span class="dot" style="--c:#2f4bd6"></span><span>${esc(x.name)}${x.phone ? ` · <a href="tel:${esc(x.phone)}">${esc(x.phone)}</a>` : ''}</span><em>${d(v)}</em></div>`).join('') : `<p class="s2">${places ? t().nearNone : '…'}</p>`}
+    <p class="s2">${t().policeLine}</p>
+    ${['NSW', 'VIC', 'QLD'].includes(s.state) ? `<h5>${t().nearSchools}</h5>
+    ${sch.length ? sch.map(({ x, d: v }) => `<div class="nrow"><span class="dot" style="--c:#7048e8"></span><span>${esc(x.name)} <small>${esc(x.type)} · ${esc(x.sector)}</small></span><em>${d(v)}</em></div>`).join('') : `<p class="s2">${schools ? t().nearNone : '…'}</p>`}` : ''}
+    <h5>${t().nearLive}</h5>
+    ${live.length ? live.map(({ x, d: v }) => `<div class="nrow"><span class="lvl ${x.level}" style="--lc:var(--l-${x.level})">${t().level[x.level]}</span><span>${esc(title(x))}</span><em>${d(v)}</em></div>`).join('') : `<p class="s2">${t().nearNone}</p>`}
+    <h5>${t().nearNews}</h5>
+    ${items.length ? items.map(({ x, d: v, kind }) => `<a class="nrow" href="${esc(x.link)}" target="_blank" rel="noopener"><span class="dot" style="--c:var(--c-${x.category})"></span><span>${esc(title(x))} <small>${kind === 'media' ? esc(x.outlet) : t().srcPolice} · ${fmt(x.date, { day: 'numeric', month: 'short' })}</small></span><em>${d(v)}</em></a>`).join('') : `<p class="s2">${t().nearNone}</p>`}
+  </div>`;
+}
+
+// ---------- statistics ----------
+// Area safety overview: pick a state (chips), then one summary card, then a ranked list with bars.
+let rankDir = 'high';
+function incBase() {
+  const since = Date.now() - incDays * 864e5;
+  return (inc?.items || []).map((x, i) => ({ x, i })).filter(({ x }) => +new Date(x.date) >= since && (x.category !== 'fire' || subOf(x) === 'arson') // bushfire news is not a crime report
+    && (scope ? x.at && inScope(x.at) : !rankState || x.state === rankState));
+}
+const incFiltered = () => incBase().filter(({ x }) => !incSub || (subOf(x) || x.category) === incSub);
+function incCard({ x, i }) {
+  const sel = selected?.kind === 'inc' && selected.i === i;
+  return `<article tabindex="0" class="card inc${sel ? ' sel' : ''}" data-kind="inc" data-i="${i}" style="--c:var(--c-${x.category})">
+    <div class="card-top"><span class="dot" style="--c:var(--c-${x.category})"></span><b>${typeLabel(x)}</b>${statusTag(x)}
+      ${x.place ? `<span class="sep"></span><span>${esc(x.place)}</span>` : ''}<time>${rel(x.date)}</time></div>
+    <h3${x.lang !== 'en' ? ` lang="${x.lang}"` : ''}>${esc(title(x))}</h3>
+    <div class="card-foot"><span>${x.src === 'police' ? t().srcPolice : esc(x.outlet)}</span>${alsoTag(x)}${x.approx || !x.at ? `<span class="muted">· ${t().incApprox}</span>` : ''}</div></article>`;
+}
+function incBlock() {
+  if (!inc) return '';
+  const base = incBase(), list = incFiltered(), show = list.slice(0, 6 + incMore);
+  const keys = [...new Set(base.map(({ x }) => subOf(x) || x.category))];
+  const cnt = (k) => base.filter(({ x }) => (subOf(x) || x.category) === k).length;
+  keys.sort((a, b) => cnt(b) - cnt(a));
+  return `<section class="incs"><div class="inc-head"><h4>${t().incTitle}</h4>
+      <span class="segs">${[7, 30, 90].map((d) => `<button class="seg ${d === incDays ? 'on' : ''}" data-incd="${d}">${t().incDays.replace('{d}', d)}</button>`).join('')}</span></div>
+    <p class="inc-note">${t().incNote.replace('{p}', scope ? esc(scope.name) : rankState ? stName(rankState) : t().allStates)}</p>
+    ${keys.length > 1 ? `<div class="chips">${['', ...keys].map((k) => `<button class="chip ${k === incSub ? 'on' : ''}" data-incs="${k}">${k ? t().sub[k] || t().cat[k] : t().all} <em>${k ? cnt(k) : base.length}</em></button>`).join('')}</div>` : ''}
+    ${show.map(incCard).join('') || `<p class="empty">${t().incNone}</p>`}
+    ${list.length > show.length ? `<button class="more" data-incmore>${t().showMore.replace('{n}', Math.min(10, list.length - show.length))}</button>` : ''}</section>`;
+}
+document.addEventListener('click', (e) => {
+  const d = e.target.closest('[data-incd]'), c = e.target.closest('[data-incs]'), m = e.target.closest('[data-incmore]');
+  if (d) { incDays = +d.dataset.incd; incMore = 0; } else if (c) { incSub = c.dataset.incs; incMore = 0; } else if (m) { incMore += 10; } else return;
+  renderStats(); applyInc();
+});
+function applyInc() {
+  if (!map?.getSource('inc')) return;
+  const pts = incFiltered().filter(({ x }) => x.at && !x.approx);
+  map.getSource('inc').setData({ type: 'FeatureCollection', features: pts.map(({ x, i }) => ({ type: 'Feature', properties: { i, c: x.category }, geometry: { type: 'Point', coordinates: [x.at[1], x.at[0]] } })) });
+  for (const id of ['inc-pt']) map.setLayoutProperty(id, 'visibility', tab === 'safety' && !areaName ? 'visible' : 'none');
+}
+function renderStats() {
+  if (!stats) { $('stats').innerHTML = skeleton(5); return; }
+  const states = Object.keys(stats.states);
+  const m = stats.states[rankState];
+  if (!m) return renderStatsAll(states);
+  const pct = m.prevTotal ? Math.round(((m.total - m.prevTotal) / m.prevTotal) * 100) : null;
+  const top = Object.entries(m.groups).filter(([g]) => g !== 'other').sort((a, b) => b[1] - a[1]).slice(0, 4);
+  const maxG = top[0]?.[1] || 1;
+  const types = ['', 'theft', 'breakin', 'assault', 'damage', 'robbery', 'fraud'];
+  const pop = [['Sydney', 'NSW'], ['Parramatta', 'NSW'], ['Chatswood', 'NSW'], ['Melbourne', 'VIC'], ['Box Hill', 'VIC'], ['Clayton', 'VIC'], ['Brisbane', 'QLD'], ['Adelaide', 'SA'], ['Glenelg', 'SA'], ['Belconnen', 'ACT']]
+    .filter(([n, st]) => stats.suburbs.some((x) => x.name === n && x.state === st));
+  const watched = watch.filter((w) => stats.suburbs.some((x) => x.name === w.n && x.state === w.st));
+  const quick = [...watched.map((w) => ({ n: w.n, st: w.st, star: true })), ...pop.filter(([n, st]) => !watched.some((w) => w.n === n && w.st === st)).map(([n, st]) => ({ n, st }))];
+
+  const fbar = `<div class="fbar">
+    <div class="chips"><span class="chips-lab">${t().rankIn}</span><button class="chip" data-st="">${t().allStates}</button>${states.map((st) => `<button class="chip ${st === rankState ? 'on' : ''}" data-st="${st}">${stName(st)}</button>`).join('')}</div>
+    <div class="pills">${pill('rtype', rankType, types.map((g) => [g, g ? t().groups[g] : t().rankAll]), '', t().pCrime)}
+      ${['fire', 'flood'].map((k) => `<button class="pill-btn ${hz[k] ? 'on' : ''}${HZ_STATES[k].includes(rankState) ? '' : ' nodata'}" data-hz="${k}" title="${HZ_STATES[k].map(stName).join(t().listSep)}">${icon(k, 13)} ${t()[{ fire: 'hzFire', flood: 'hzFlood', school: 'hzSchool' }[k]]}</button>`).join('')}</div>
+    ${['fire', 'flood', 'school'].some((k) => hz[k]) ? `<p class="hz-cover">${t().hzCover.replace('{fire}', HZ_STATES.fire.map(stName).join(t().listSep)).replace('{school}', HZ_STATES.school.map(stName).join(t().listSep))}</p>` : ''}
+  </div>`;
+  const summary = `<div class="ssum">
+    <div class="ssum-top"><div><small>${stName(rankState)} · ${esc(m.period)}</small><b>${num(m.total)}</b><span>${t().offences}</span></div>
+      ${pct != null ? `<span class="delta ${pct >= 5 ? 'up' : pct <= -5 ? 'down' : ''}">${pct > 0 ? '+' : ''}${pct}%<small>${t().vsPrev}</small></span>` : ''}</div>
+    ${top.map(([g, v]) => `<div class="hbar"><span>${t().groups[g]}</span><div><i style="width:${(v / maxG) * 100}%"></i></div><b>${num(v)}</b></div>`).join('')}
+  </div>`;
+  const quickHtml = `<h4 class="day">${watched.length ? t().watchPop : t().popular}</h4>
+    <div class="chips scroll">${quick.map((q) => `<button class="chip${q.star ? ' star' : ''}" data-n="${esc(q.n)}" data-st="${q.st}">${q.star ? '★ ' : ''}${esc(q.n)} <em>${stName(q.st)}</em></button>`).join('')}</div>`;
+
+  let list;
+  if (m.level === 'region') {
+    const regs = stats.suburbs.filter((x) => x.state === rankState).map((x) => ({ x, v: rankType ? x.groups[rankType] || 0 : x.total })).sort((a, b) => b.v - a.v);
+    const mx = regs[0]?.v || 1;
+    list = `<h4 class="day">${t().regionsTitle.replace('{st}', stName(rankState))}</h4><div class="rank">${regs.map(({ x, v }, i) => `<button class="rk" data-n="${esc(x.name)}" data-st="${x.state}"><span class="ri">${i + 1}</span><span class="rn">${esc(x.name)}</span><span class="rb"><i style="width:${(v / mx) * 100}%;background:var(--brand)"></i></span><b>${num(v)}</b></button>`).join('')}</div><p class="note">${t().regionNote}</p>`;
+  } else {
+    const rateOf = (x) => (rankType ? x.typeRate?.[rankType] : x.rate);
+    const bandOf = (x) => (rankType ? x.typeBand?.[rankType] : x.band);
+    const pool = stats.suburbs.filter((x) => (scope ? inScope(areaCentre(x)) : x.state === rankState) && x.pop >= 1000 && rateOf(x) != null).sort((a, b) => rateOf(b) - rateOf(a));
+    const rows = rankDir === 'high' ? pool.slice(0, 15) : pool.slice(-15).reverse();
+    const mx = rateOf(pool[0]) || 1;
+    list = `<div class="rank-head"><h4 class="day">${scope ? t().rankScope.replace('{p}', esc(scope.name)).replace('{r}', scope.r) : t().ranking}</h4>
+      <div class="seg"><button class="${rankDir === 'high' ? 'on' : ''}" data-dir="high">${t().highest}</button><button class="${rankDir === 'low' ? 'on' : ''}" data-dir="low">${t().lowest}</button></div></div>
+      <div class="rank">${rows.map((x, i) => `<button class="rk" data-n="${esc(x.name)}" data-st="${x.state}"><span class="ri">${i + 1}</span>
+        <span class="rn">${esc(x.name)}<small>${t().residents.replace('{n}', num(x.pop))}</small></span>
+        <span class="rb"><i style="width:${Math.max(3, (rateOf(x) / mx) * 100)}%;background:var(${BAND_VARS[(bandOf(x) || 3) - 1]})"></i></span>
+        <b>${rateOf(x)}<small>${t().perKShort}</small></b></button>`).join('')}</div>
+      <p class="note">${t().rankNote}</p><p class="context">${t().rankContext}</p>`;
+  }
+  $('stats').innerHTML = fbar + gapNote('safety') + quickHtml + summary + incBlock() + list;
+  applyInc();
+}
+// All of Australia: one row per state. States count offences differently, so suburbs are only ranked inside a state.
+function renderStatsAll(states) {
+  const rows = states.map((st) => { const m = stats.states[st]; const pct = m.prevTotal ? Math.round(((m.total - m.prevTotal) / m.prevTotal) * 100) : null;
+    const pop = stats.suburbs.filter((x) => x.state === st).reduce((a, x) => a + (x.pop || 0), 0);
+    return { st, m, pct, rate: pop ? Math.round((m.total / pop) * 1000) : null }; });
+  const mx = Math.max(...rows.map((r) => r.m.total));
+  $('stats').innerHTML = `<div class="fbar"><div class="chips"><span class="chips-lab">${t().rankIn}</span><button class="chip on" data-st="">${t().allStates}</button>${states.map((st) => `<button class="chip" data-st="${st}">${stName(st)}</button>`).join('')}</div></div>
+    ${gapNote('safety')}
+    <h4 class="day">${t().allTitle}</h4>
+    <div class="rank st-all">${rows.map((r) => `<button class="rk" data-st="${r.st}">
+      <span class="rn">${stName(r.st)}<small>${esc(r.m.period)}${r.rate ? ` · ${t().allRate.replace('{n}', r.rate)}` : ''}</small></span>
+      <span class="rb"><i style="width:${(r.m.total / mx) * 100}%;background:var(--brand)"></i></span>
+      <b>${num(r.m.total)}${r.pct != null ? `<small class="${r.pct >= 5 ? 'up' : r.pct <= -5 ? 'down' : ''}">${r.pct > 0 ? '+' : ''}${r.pct}%</small>` : ''}</b></button>`).join('')}</div>
+    <p class="note">${t().allNote}</p>${incBlock()}`;
+  applyInc();
+}
+$('stats').addEventListener('click', (e) => { const d = e.target.closest('[data-dir]'); if (d) { rankDir = d.dataset.dir; renderStats(); } });
+
+// ---------- map ----------
+let areasGeo = null;
+const centreCache = new Map();
+function areaCentre(s) {
+  const ck = s.name + '|' + s.state;
+  if (centreCache.has(ck)) return centreCache.get(ck);
+  const c = areaCentreRaw(s); if (areasGeo) centreCache.set(ck, c); return c;
+}
+function areaCentreRaw(s) {
+  const f = areasGeo?.features.find((x) => x.properties.n === s.name && x.properties.st === s.state);
+  if (!f) return null;
+  const pts = f.geometry.type === 'Polygon' ? f.geometry.coordinates[0] : f.geometry.coordinates.flat(1)[0] ? f.geometry.coordinates.map((p) => p[0]).flat() : [];
+  if (!pts.length) return null;
+  const lon = pts.reduce((a, p) => a + p[0], 0) / pts.length, lat = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+  return [lat, lon];
+}
+function bbox(f) {
+  const pts = f.geometry.type === 'Polygon' ? f.geometry.coordinates[0] : f.geometry.coordinates.map((p) => p[0]).flat();
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  return [[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]];
+}
+
+// Official hazard planning maps, drawn as raster tiles. NSW: ePlanning hazard service; VIC: Vicmap open data.
+const NSW_HZ = 'https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/ePlanning/Planning_Portal_Hazard/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image&layers=show:';
+const VIC_WMS = 'https://opendata.maps.vic.gov.au/geoserver/wms?service=WMS&version=1.1.1&request=GetMap&srs=EPSG:3857&bbox={bbox-epsg-3857}&width=256&height=256&format=image/png&transparent=true&layers=open-data-platform:';
+const HAZARDS = {
+  'hz-fire-nsw': [NSW_HZ + '229'], 'hz-fire-vic': [VIC_WMS + 'bushfire_prone_area'],
+  'hz-flood-nsw': [NSW_HZ + '230'], 'hz-flood-vic': [VIC_WMS + 'vic_flood_history_public'],
+};
+let hz = { fire: false, flood: false, crash: false, school: false };
+const HZ_MINZOOM = { 'hz-fire-nsw': 11, 'hz-flood-nsw': 13 };
+const HZ_STATES = { fire: ['NSW', 'VIC'], flood: ['NSW', 'VIC'], school: ['NSW', 'VIC', 'QLD'] };
+function applyHazards() {
+  if (!map?.getLayer('hz-fire-nsw')) return;
+  for (const id of Object.keys(HAZARDS)) map.setLayoutProperty(id, 'visibility', tab === 'safety' && hz[id.split('-')[1]] ? 'visible' : 'none');
+  // Hazard colours and crime colours would mix; show one at a time.
+  const vis = (on) => (tab === 'safety' && on ? 'visible' : 'none');
+    for (const id of ['crash-heat', 'crash-pt']) map.setLayoutProperty(id, 'visibility', tab === 'roads' && lay.crash ? 'visible' : 'none');
+  // School pins belong to the Schools tab (applySchoolLayer); here only the old safety overlay is handled.
+  for (const id of ['school-pt', 'school-lb']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', tab === 'schools' || (tab === 'safety' && hz.school) ? 'visible' : 'none');
+  const overlay = hz.fire || hz.flood;
+  map.setLayoutProperty('areas-fill', 'visibility', vis(!overlay));
+  $('legend').hidden = tab !== 'safety';
+  if (overlay) $('legend').innerHTML = hz.fire
+    ? `<h5>${t().hzFire}</h5><div class="hzl"><span style="background:#e8453c"></span>${t().hzFireCat[0]}</div><div class="hzl"><span style="background:#f2994a"></span>${t().hzFireCat[1]}</div><div class="hzl"><span style="background:#f5d547"></span>${t().hzFireCat[2]}</div>`
+    : `<h5>${t().hzFlood}</h5><div class="hzl"><span style="background:#4dabf7"></span>${t().hzFloodNote}</div>`;
+  else renderLegend();
+}
+// Is the point in bushfire prone land? Only NSW and VIC publish a queryable map.
+const hzCache = {};
+async function fireAt(st, [lat, lon]) {
+  const k = `${st}:${lat},${lon}`;
+  if (k in hzCache) return hzCache[k];
+  let r = null;
+  try {
+    if (st === 'NSW') {
+      const d = await (await fetch(`https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/ePlanning/Planning_Portal_Hazard/MapServer/229/query?geometry=${lon},${lat}&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=d_Category&returnGeometry=false&f=json`)).json();
+      r = !!d.features?.length;
+    } else if (st === 'VIC') {
+      const b = [lon - 0.0005, lat - 0.0005, lon + 0.0005, lat + 0.0005].join(',');
+      const d = await (await fetch(`https://opendata.maps.vic.gov.au/geoserver/wms?service=WMS&version=1.1.1&request=GetFeatureInfo&layers=open-data-platform:bushfire_prone_area&query_layers=open-data-platform:bushfire_prone_area&srs=EPSG:4326&bbox=${b}&width=11&height=11&x=5&y=5&info_format=application/json`)).json();
+      r = !!d.features?.length;
+    }
+  } catch { r = null; }
+  return (hzCache[k] = r);
+}
+// Positron is all grey, which made the page feel flat. Give water, parks and land real colour, kept light
+// so the crime colours and pins still stand out (as on Japanese and US property maps).
+function tintMap(m = map) {
+  const paint = (id, prop, v) => { try { m.setPaintProperty(id, prop, v); } catch {} };
+  for (const l of m.getStyle().layers) {
+    const id = l.id;
+    if (l.type === 'background') paint(id, 'background-color', '#f7f5ef');
+    else if (/^water/.test(id) && l.type === 'fill') paint(id, 'fill-color', '#bcd9f2');
+    else if (/waterway/.test(id) && l.type === 'line') paint(id, 'line-color', '#a9cdee');
+    else if (/park|wood|grass|landcover/.test(id) && l.type === 'fill') paint(id, 'fill-color', '#dcebd2');
+    else if (/landuse_residential|residential/.test(id) && l.type === 'fill') paint(id, 'fill-color', '#f1eee6');
+    else if (/building/.test(id) && l.type === 'fill') paint(id, 'fill-color', '#e8e4da');
+    else if (/highway_major|highway_motorway|trunk|primary/.test(id) && l.type === 'line' && !/casing|subtle/.test(id)) paint(id, 'line-color', '#ffffff');
+  }
+}
+function setMapLang() {
+  const field = lang === 'zh-Hans' ? ['coalesce', ['get', 'name:zh-Hans'], ['get', 'name:zh'], ['get', 'name_en'], ['get', 'name']] : ['coalesce', ['get', 'name_en'], ['get', 'name']];
+  // Only the base map's place and road labels; our own label layers (air readings, cameras, schools) keep their text.
+  // Road shields (A28, M4 ...) show the route number on a sign: they keep their own `ref` text, or the
+  // sign fills with a street name and turns into a white box over the road.
+  for (const l of map.getStyle().layers) {
+    if (l.type !== 'symbol' || l.source !== 'openmaptiles' || !l.layout?.['text-field']) continue;
+    if (/shield/.test(l.id) || JSON.stringify(l.layout['text-field']).includes('ref')) continue;
+    map.setLayoutProperty(l.id, 'text-field', field);
+  }
+}
+
+function initMap() {
+  if (map || !window.maplibregl) return;
+  map = new maplibregl.Map({
+    container: 'map', style: 'https://tiles.openfreemap.org/styles/positron',
+    bounds: [[112, -44], [154, -10]], fitBoundsOptions: { padding: 20 }, attributionControl: { compact: true },
+  });
+  window.__map = map; // handy for debugging in the console
+  const pad = () => {
+    const topH = document.querySelector('.top').getBoundingClientRect().bottom;
+    document.documentElement.style.setProperty('--mtop', `${Math.round(topH + 8)}px`);
+    map.setPadding(innerWidth > 900 ? { left: 452, top: topH, right: 0, bottom: 0 } : { left: 0, top: topH, right: 0, bottom: Math.round(innerHeight * 0.52) });
+  };
+  pad(); addEventListener('resize', pad);
+  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+  map.on('zoomend', layoutPins);
+  let vt = 0;
+  map.on('moveend', () => { clearTimeout(vt); vt = setTimeout(onView, 250); });
+  map.on('render', drawLink); map.on('moveend', () => requestAnimationFrame(drawLink)); map.on('idle', drawLink); // markers reposition during render; drawing on 'move' lagged behind them
+  map.on('load', async () => {
+    setMapLang();
+    map.once('idle', setMapLang); // late-loading label layers on slow phones
+    tintMap();
+    // Outline of the state being filtered; the other states get a light veil.
+    map.addSource('states', { type: 'geojson', data: '/states.geojson' });
+    map.addLayer({ id: 'state-veil', type: 'fill', source: 'states', filter: ['==', ['get', 'st'], ''], paint: { 'fill-color': '#ffffff', 'fill-opacity': 0.55 } });
+    map.addLayer({ id: 'state-glow', type: 'line', source: 'states', filter: ['==', ['get', 'st'], ''], paint: { 'line-color': '#2f4bd6', 'line-width': 8, 'line-opacity': 0.12, 'line-blur': 4 } });
+    map.addLayer({ id: 'state-line', type: 'line', source: 'states', filter: ['==', ['get', 'st'], ''], paint: { 'line-color': '#2f4bd6', 'line-width': 2, 'line-opacity': 0.85 } });
+    map.addSource('inc', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({ id: 'inc-pt', type: 'circle', source: 'inc', layout: { visibility: 'none' }, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 4, 12, 8], 'circle-color': ['match', ['get', 'c'], 'violence', '#e03131', 'property', '#f08c00', 'drugs', '#0c8599', 'fire', '#e8590c', '#7048e8'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
+    map.on('click', 'inc-pt', (e) => select('inc', e.features[0].properties.i, 'map'));
+    map.on('mouseenter', 'inc-pt', () => { map.getCanvas().style.cursor = 'pointer'; });
+    map.on('mouseleave', 'inc-pt', () => { map.getCanvas().style.cursor = ''; });
+    map.addSource('approx', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({ id: 'approx-fill', type: 'fill', source: 'approx', paint: { 'fill-color': '#f08c00', 'fill-opacity': 0.12 } });
+    map.addLayer({ id: 'approx-line', type: 'line', source: 'approx', paint: { 'line-color': '#e8590c', 'line-width': 2, 'line-dasharray': [2, 2] } });
+    map.addSource('scope', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({ id: 'scope-fill', type: 'fill', source: 'scope', paint: { 'fill-color': '#2f4bd6', 'fill-opacity': 0.05 } });
+    map.addLayer({ id: 'scope-line', type: 'line', source: 'scope', paint: { 'line-color': '#2f4bd6', 'line-width': 1.6, 'line-dasharray': [3, 2], 'line-opacity': 0.7 } });
+    drawScope();
+    map.addSource('air', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({ id: 'air-pt', type: 'circle', source: 'air', layout: { visibility: 'none' }, paint: {
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 5, 8, 11, 12, 14],
+      'circle-color': ['match', ['get', 'c'], 1, AIR_C[1], 2, AIR_C[2], 3, AIR_C[3], 4, AIR_C[4], 5, AIR_C[5], '#868e96'],
+      'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
+    map.addLayer({ id: 'air-lb', type: 'symbol', source: 'air', minzoom: 6.5, layout: { visibility: 'none', 'text-field': ['to-string', ['get', 'v']], 'text-size': 11, 'text-font': ['Noto Sans Bold'], 'text-allow-overlap': true }, paint: { 'text-color': '#fff' } });
+    map.addSource('cams', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({ id: 'cam-pt', type: 'circle', source: 'cams', layout: { visibility: 'none' }, paint: {
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 3.5, 12, 8], 'circle-color': ['match', ['get', 'ty'], 'redlight', '#5f3dc4', '#1971c2'],
+      'circle-stroke-color': ['case', ['==', ['get', 'sz'], 1], '#f59f00', '#fff'], 'circle-stroke-width': ['case', ['==', ['get', 'sz'], 1], 2.5, 1.5] } });
+    map.addLayer({ id: 'cam-lb', type: 'symbol', source: 'cams', minzoom: 13, layout: { visibility: 'none', 'text-field': ['get', 'n'], 'text-size': 10.5, 'text-offset': [0, 1.2], 'text-anchor': 'top', 'text-font': ['Noto Sans Regular'], 'text-max-width': 12 }, paint: { 'text-color': '#343a40', 'text-halo-color': '#fff', 'text-halo-width': 1.4 } });
+    for (const id of ['air-pt', 'cam-pt']) { map.on('mouseenter', id, () => { map.getCanvas().style.cursor = 'pointer'; }); map.on('mouseleave', id, () => { map.getCanvas().style.cursor = ''; }); }
+    map.addSource('hot', { type: 'geojson', data: hotGeo() });
+    map.addLayer({ id: 'hot-glow', type: 'circle', source: 'hot', layout: { visibility: 'none' }, paint: {
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, ['interpolate', ['linear'], ['get', 'pw'], 0, 4, 300, 10], 10, ['interpolate', ['linear'], ['get', 'pw'], 0, 14, 300, 30]],
+      'circle-color': ['interpolate', ['linear'], ['get', 'age'], 0, '#ff3b1f', 6, '#ff7a1a', 24, '#ffb23f'], 'circle-blur': 1,
+      'circle-opacity': ['interpolate', ['linear'], ['get', 'age'], 0, 0.55, 24, 0.18] } });
+    map.addLayer({ id: 'hot-pt', type: 'circle', source: 'hot', layout: { visibility: 'none' }, paint: {
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 1.6, 10, 4],
+      'circle-color': ['interpolate', ['linear'], ['get', 'age'], 0, '#d6230f', 6, '#f0590e', 24, '#f59f00'],
+      'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 6, 0, 10, 1] } });
+    map.on('click', 'hot-pt', (e) => {
+      const p = e.features[0].properties;
+      new maplibregl.Popup({ closeButton: false, className: 'hot-pop' }).setLngLat(e.lngLat)
+        .setHTML(`<b>${t().hot} · ${t().hotLevel[p.pw < 10 ? 0 : p.pw < 50 ? 1 : p.pw < 200 ? 2 : 3]}</b><span>${t().hotSeen.replace('{h}', Math.max(1, Math.round(p.age)))}</span><span>${t().hotPowerLong.replace('{p}', p.pw)}</span><span>${p.st ? stName(p.st) : t().hotOffshore}</span>`).addTo(map);
+    });
+    map.on('mouseenter', 'hot-pt', () => { map.getCanvas().style.cursor = 'pointer'; });
+    map.on('mouseleave', 'hot-pt', () => { map.getCanvas().style.cursor = ''; });
+    applyHot(); applyExtraLayers();
+    map.addSource('crashes', { type: 'geojson', data: crashGeo() });
+    map.addLayer({ id: 'crash-heat', type: 'heatmap', source: 'crashes', maxzoom: 13, layout: { visibility: 'none' }, paint: {
+      'heatmap-weight': ['match', ['get', 's'], 1, 0.5, 0.08], 'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 4, 0.6, 12, 1.2], 'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 4, 3, 12, 12],
+      'heatmap-opacity': ['interpolate', ['linear'], ['zoom'], 11, 0.8, 13, 0],
+      'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(62,139,255,0)', 0.15, 'rgba(156,195,255,.55)', 0.4, '#6ea8ff', 0.7, '#7048e8', 1, '#d6336c'] } });
+    map.addLayer({ id: 'crash-pt', type: 'circle', source: 'crashes', minzoom: 11, layout: { visibility: 'none' }, paint: {
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, ['match', ['get', 's'], 1, 2.5, 1.5], 16, ['match', ['get', 's'], 1, 6, 4]], 'circle-color': ['match', ['get', 's'], 1, '#d6336c', '#7c9fe0'],
+      'circle-stroke-color': '#fff', 'circle-stroke-width': ['match', ['get', 's'], 1, 1, 0], 'circle-opacity': ['interpolate', ['linear'], ['zoom'], 11, 0, 12, ['match', ['get', 's'], 1, 0.75, 0.4]] } });
+    map.addSource('schools', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({ id: 'school-pt', type: 'circle', source: 'schools', layout: { visibility: 'none' }, paint: {
+      // Visible at every zoom: tiny dots for the whole country, real pins when zoomed in.
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 3, 1.2, 5, 1.8, 10, 4, 16, 8], 'circle-opacity': ['interpolate', ['linear'], ['zoom'], 3, 0.7, 7, 1], 'circle-color': ['match', ['get', 'l'], 'primary', LEVEL_C.primary, 'secondary', LEVEL_C.secondary, 'combined', LEVEL_C.combined, 'special', LEVEL_C.special, LEVEL_C.other], 'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 7, 0, 10, 1.5] } });
+    map.addLayer({ id: 'school-sel', type: 'circle', source: 'schools', filter: ['==', ['get', 'i'], -1], layout: { visibility: 'none' }, paint: { 'circle-radius': 13, 'circle-color': 'rgba(112,72,232,.15)', 'circle-stroke-color': '#7048e8', 'circle-stroke-width': 2.5 } });
+    applySchoolLayer(); // schools may have loaded before the map did
+    map.on('click', 'school-pt', (e) => { if (tab !== 'schools') return; select('school', e.features[0].properties.i, 'pin'); });
+    map.on('mouseenter', 'school-pt', () => { if (tab === 'schools') map.getCanvas().style.cursor = 'pointer'; });
+    map.on('mouseleave', 'school-pt', () => { map.getCanvas().style.cursor = ''; });
+    map.addLayer({ id: 'school-lb', type: 'symbol', source: 'schools', minzoom: 14, layout: { visibility: 'none', 'text-field': ['get', 'n'], 'text-size': 11, 'text-offset': [0, 1.1], 'text-anchor': 'top', 'text-font': ['Noto Sans Regular'] }, paint: { 'text-color': '#5b3cc4', 'text-halo-color': '#fff', 'text-halo-width': 1.4 } });
+    for (const [id, tiles] of Object.entries(HAZARDS)) {
+      // NSW only draws these maps when zoomed in (the service's own scale limits); Vicmap draws at any zoom.
+      const mz = HZ_MINZOOM[id] || 5;
+      map.addSource(id, { type: 'raster', tiles, tileSize: 256, minzoom: mz, attribution: 'Hazard maps: NSW Planning, Vicmap (CC BY 4.0)' });
+      map.addLayer({ id, type: 'raster', source: id, minzoom: mz, layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.55 } });
+    }
+    areasGeo = await (await fetch('/areas.geojson')).json();
+    map.addSource('areas', { type: 'geojson', data: areasGeo });
+    const firstLabel = map.getStyle().layers.find((l) => l.type === 'symbol')?.id;
+    map.addLayer({ id: 'areas-fill', type: 'fill', source: 'areas', paint: {
+      'fill-color': ['match', ['get', 'b'], 1, css('--b1'), 2, css('--b2'), 3, css('--b3'), 4, css('--b4'), 5, css('--b5'), '#ccc'],
+      'fill-opacity': ['interpolate', ['linear'], ['zoom'], 4, 0.55, 10, 0.4, 14, 0.25] } }, firstLabel);
+    map.addLayer({ id: 'areas-line', type: 'line', source: 'areas', minzoom: 8,
+      paint: { 'line-color': '#ffffff', 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 0.3, 13, 1.2] } }, firstLabel);
+    map.addLayer({ id: 'areas-sel', type: 'line', source: 'areas', filter: ['==', ['get', 'n'], ''],
+      paint: { 'line-color': '#161c2d', 'line-width': 2.5 } }, firstLabel);
+    const tip = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 8 });
+    map.on('mousemove', 'areas-fill', (e) => {
+      const p = e.features[0].properties;
+      map.getCanvas().style.cursor = 'pointer';
+      tip.setLngLat(e.lngLat).setHTML(`<div class="tip"><b>${esc(p.n)}</b> <span>${p.st}</span><br>${t().band[p.b]} · ${p.r} ${t().perK}</div>`).addTo(map);
+    });
+    map.on('mouseleave', 'areas-fill', () => { map.getCanvas().style.cursor = ''; tip.remove(); });
+    map.on('click', 'areas-fill', (e) => {
+      if (e.originalEvent.target.closest?.('.pin')) return;
+      const p = e.features[0].properties;
+      openArea(p.n, p.st, false);
+    });
+    applyLayers();
+    if (areaName) highlightArea();
+  });
+}
+
+// Each section owns the map: news -> news dots, live -> incident squares,
+// suburbs/statistics -> the coloured suburbs. Nothing from one section shows in another.
+const showsAreas = () => tab === 'safety';
+let lastFit = '', lastFillKey = null;
+function applyStateOutline() {
+  if (!map?.getLayer('state-line')) return;
+  const st = tab === 'safety' ? (areaName ? areaState : rankState) : $('state').value;
+  const c = SECTIONS[tab].accent;
+  map.setFilter('state-line', ['==', ['get', 'st'], st || '']);
+  map.setFilter('state-glow', ['==', ['get', 'st'], st || '']);
+  // On the safety tab the choropleth already fades other states; a veil on top would double it.
+  map.setFilter('state-veil', st && tab !== 'safety' ? ['!=', ['get', 'st'], st] : ['==', ['get', 'st'], '__none']);
+  map.setPaintProperty('state-line', 'line-color', c);
+  map.setPaintProperty('state-glow', 'line-color', c);
+}
+function applyLayers() {
+  applyStateOutline();
+  applyInc();
+  $('legend').hidden = !showsAreas();
+  if (!map?.getLayer('areas-fill')) return;
+  for (const id of ['areas-fill', 'areas-line', 'areas-sel']) map.setLayoutProperty(id, 'visibility', showsAreas() ? 'visible' : 'none');
+  // Focus the picked state: other states fade so the colours being compared are only this state's.
+  const focusSt = areaName ? areaState : rankState;
+  // Colour by the picked crime type (its own band per suburb), or by all crime.
+  let fillKey = ['get', 'b'];
+  if (rankType && stats) {
+    const m = ['match', ['concat', ['get', 'n'], '|', ['get', 'st']]];
+    for (const x of stats.suburbs) if (x.typeBand?.[rankType]) m.push(`${x.name}|${x.state}`, x.typeBand[rankType]);
+    fillKey = m.length > 2 ? [...m, 0] : 0;
+  }
+  if (fillKey !== lastFillKey) { lastFillKey = fillKey; map.setPaintProperty('areas-fill', 'fill-color', ['match', fillKey, 1, css('--b1'), 2, css('--b2'), 3, css('--b3'), 4, css('--b4'), 5, css('--b5'), '#d9dde4']); }
+  const on = focusSt ? ['==', ['get', 'st'], focusSt] : true;
+  map.setPaintProperty('areas-fill', 'fill-opacity', ['interpolate', ['linear'], ['zoom'], 4, ['case', on, 0.62, 0.12], 10, ['case', on, 0.42, 0.1], 14, ['case', on, 0.25, 0.06]]);
+  const key = tab === 'safety' && !areaName && !scope ? rankState : '';
+  if (key && key !== lastFit) fitState(key);
+  lastFit = key;
+}
+
+// Pins are grouped into numbered bubbles when they would overlap on screen (re-done on every zoom);
+// the selected item always stays its own pin. From zoom 13 everything is shown, fanned out.
+let pinData = [];
+function drawMarkers() {
+  if (!map) return;
+  pinData = [];
+  const add = (kind, i, item, color) => { if (item.at) pinData.push({ kind, i, item, color }); };
+  if (tab === 'live') liveSorted().forEach((x) => add('live', news.live.indexOf(x), x, css(`--l-${x.level}`)));
+  if (tab === 'roads') roadItems().forEach(({ kind, i, x }) => add(kind, i, x, coverColor(x, kind)));
+  if (tab === 'news') newsFiltered(false).forEach(({ kind, i, x }) => add(kind, i, x, css(`--c-${x.category}`)));
+  layoutPins();
+}
+function pinEl(d) {
+  const el = document.createElement('button');
+  el.className = `pin${d.item.approx ? ' approx' : ''}${d.kind === 'live' ? ' live' : d.kind === 'media' ? ' media' : ''}${selected?.kind === d.kind && selected.i === d.i ? ' sel' : ''}`;
+  el.style.setProperty('--c', d.color);
+  el.innerHTML = icon(coverKey(d.item, d.kind), 13);
+  el.title = d.item.title;
+  el.onclick = (e) => { e.stopPropagation(); select(d.kind, d.i, 'map'); };
+  return el;
+}
+function layoutPins() {
+  markers.forEach((m) => m.remove());
+  markers = [];
+  if (!map) return;
+  const z = map.getZoom(), R = 30;
+  const isSel = (d) => selected?.kind === d.kind && selected.i === d.i;
+  const pts = pinData.map((d) => ({ d, p: map.project([d.item.at[1], d.item.at[0]]) }));
+  const groups = [];
+  for (const o of pts) {
+    const g = z < 13 && !isSel(o.d) && groups.find((g) => !g.sel && Math.abs(g.p.x - o.p.x) < R && Math.abs(g.p.y - o.p.y) < R);
+    if (g) g.items.push(o); else groups.push({ p: o.p, items: [o], sel: isSel(o.d) });
+  }
+  const seen = {};
+  for (const g of groups) {
+    if (g.items.length === 1) {
+      const { d } = g.items[0];
+      const key = d.item.at.join(), n = (seen[key] = (seen[key] || 0) + 1) - 1;
+      const ang = n * 2.4, rad = n ? 10 + n * 2.5 : 0;
+      const m = new maplibregl.Marker({ element: pinEl(d), offset: [Math.cos(ang) * rad, Math.sin(ang) * rad] }).setLngLat([d.item.at[1], d.item.at[0]]).addTo(map);
+      m._k = `${d.kind}:${d.i}`;
+      markers.push(m);
+      continue;
+    }
+    // Bubble: count, ring split by the colours inside (most common first).
+    const tally = {};
+    g.items.forEach(({ d }) => { tally[d.color] = (tally[d.color] || 0) + 1; });
+    let acc = 0;
+    const stops = Object.entries(tally).sort((a, b) => b[1] - a[1]).map(([c, n]) => { const from = acc; acc += (n / g.items.length) * 360; return `${c} ${from}deg ${acc}deg`; }).join(',');
+    const el = document.createElement('button');
+    el.className = 'cluster';
+    el.style.setProperty('--ring', `conic-gradient(${stops})`);
+    el.style.setProperty('--s', `${Math.min(52, 30 + Math.sqrt(g.items.length) * 4)}px`);
+    el.innerHTML = `<span>${g.items.length}</span>`;
+    el.title = t().clusterTip.replace('{n}', g.items.length);
+    const lons = g.items.map((o) => o.d.item.at[1]), lats = g.items.map((o) => o.d.item.at[0]);
+    el.onclick = (e) => {
+      e.stopPropagation();
+      const bb = [[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]];
+      if (bb[1][0] - bb[0][0] < 0.002 && bb[1][1] - bb[0][1] < 0.002) map.easeTo({ center: bb[0], zoom: 14 });
+      else map.fitBounds(bb, { padding: 80, maxZoom: 14 });
+    };
+    const c = g.items.reduce((a, o) => [a[0] + o.d.item.at[1] / g.items.length, a[1] + o.d.item.at[0] / g.items.length], [0, 0]);
+    markers.push(new maplibregl.Marker({ element: el }).setLngLat(c).addTo(map));
+  }
+}
+
+function select(kind, i, from) {
+  const same = selected?.kind === kind && selected.i === i;
+  selected = same ? null : { kind, i };
+  document.querySelectorAll('.card').forEach((c) => c.classList.toggle('sel', !!selected && c.dataset.kind === kind && +c.dataset.i === i));
+  if (selected) {
+    loadPlaces();
+    const it = listOf(kind)[i]; // crash data (2.6 MB) only matters for road-related items
+    if (kind === 'road' || it?.category === 'road' || /crash|accident|mva|transport/i.test(it?.kind || '')) loadCrashes();
+    if (!stats) loadStats().then(() => selected && renderDetail()); }
+  renderDetail();
+  layoutPins();
+  if (!selected && map) setTimeout(onView, 300);
+  const item = selected && listOf(kind)[i];
+  if (item) {
+    const card = document.querySelector(`.card[data-kind="${kind}"][data-i="${i}"]`);
+    if (card) card.scrollIntoView({ block: 'nearest' });
+    if (kind === 'school') { if (from === 'card') map.flyTo({ center: [item.at[1], item.at[0]], zoom: Math.max(map.getZoom(), 14), duration: 900 }); }
+    else if ((from === 'card' || from === 'step') && item.at && !item.approx) map.flyTo({ center: [item.at[1], item.at[0]], zoom: Math.max(map.getZoom(), 12), duration: 900 });
+    else if (!item.at || item.approx) approxFocus(item, from === 'card' || from === 'step');
+  }
+  if (!selected || (item?.at && !item.approx)) approxFocus(null);
+  drawLink();
+}
+
+// No exact point: outline the suburb named in the item (if we know its boundary), else frame the state.
+function approxFocus(item, fly = true) {
+  const src = map?.getSource('approx'); if (!src) return;
+  const name = item?.place?.split(',')[0].trim().toLowerCase();
+  let f = !item?.approx && name && areasGeo?.features.find((x) => x.properties.st === item.state && x.properties.n.toLowerCase() === name);
+  // A city name only: a ~15 km ring around the city centre says "somewhere around here".
+  if (!f && item?.approx && item.at) f = { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ringAround(item.at, 15)] } };
+  // A national story (no state): frame the whole country and outline every state.
+  const national = item && !item.at && !item.state;
+  if (map?.getLayer('state-line')) {
+    if (national) { for (const id of ['state-line', 'state-glow']) map.setFilter(id, ['has', 'st']); map.setFilter('state-veil', ['==', ['get', 'st'], '__none']); }
+    // Only a state is known: outline that whole state so the rough area is still circled.
+    else if (item && !item.at && item.state) { for (const id of ['state-line', 'state-glow']) map.setFilter(id, ['==', ['get', 'st'], item.state]); map.setFilter('state-veil', ['==', ['get', 'st'], '__none']); }
+    else applyStateOutline();
+  }
+  if (national && fly) { map.fitBounds([[112, -44], [154, -10]], { padding: 30, duration: 900 }); return; }
+  src.setData({ type: 'FeatureCollection', features: f ? [f] : [] });
+  if (!item || !fly) return;
+  if (f) map.fitBounds(bbox(f), { padding: 80, maxZoom: 12, duration: 900 });
+  else if (item.state) fitState(item.state);
+}
+function ringAround([la, lo], r) {
+  const ring = [];
+  for (let i = 0; i <= 64; i++) { const a = i / 64 * 2 * Math.PI; ring.push([lo + r / (111 * Math.cos(la * Math.PI / 180)) * Math.cos(a), la + r / 111 * Math.sin(a)]); }
+  return ring;
+}
+function drawLink() {
+  const svg = $('link'); if (!svg || innerWidth <= 900) return; // the card-to-pin line is desktop only
+  const m = selected && markers.find((x) => x._k === `${selected.kind}:${selected.i}`);
+  const card = selected && $('detail').querySelector('.d-head');
+  if (!m || !card || card.offsetParent === null || innerWidth <= 900) { svg.classList.remove('on'); return; }
+  const p = m.getElement().getBoundingClientRect(), c = card.getBoundingClientRect();
+  const mapR = $('map').getBoundingClientRect(), bodyR = $('detail').getBoundingClientRect();
+  const x1 = p.left + p.width / 2, y1 = p.top + p.height / 2;
+  const inMap = x1 >= mapR.left && x1 <= mapR.right && y1 >= mapR.top && y1 <= mapR.bottom;
+  const inPanel = c.bottom > bodyR.top + 10 && c.top < bodyR.bottom - 10;
+  if (!inMap || !inPanel) { svg.classList.remove('on'); return; }
+  const x2 = c.right, y2 = Math.min(Math.max(y1, c.top + 18, bodyR.top + 10), c.bottom - 18, bodyR.bottom - 10);
+  const line = svg.querySelector('line'), dot = svg.querySelector('circle');
+  line.setAttribute('x1', x1); line.setAttribute('y1', y1); line.setAttribute('x2', x2); line.setAttribute('y2', y2);
+  dot.setAttribute('cx', x2); dot.setAttribute('cy', y2);
+  svg.style.setProperty('--c', m.getElement().style.getPropertyValue('--c'));
+  svg.classList.add('on');
+}
+
+function highlightArea() {
+  if (!map?.getLayer('areas-sel')) return;
+  map.setFilter('areas-sel', ['all', ['==', ['get', 'n'], areaName || ''], ['==', ['get', 'st'], areaState || '']]);
+}
+// Statistics: fit the map to the chosen state.
+const STATE_BOUNDS = { WA: [[112.9, -35.2], [129, -13.7]], TAS: [[143.8, -43.7], [148.5, -39.5]], NT: [[129, -26], [138, -10.9]], QLD: [[138, -29.2], [153.6, -10]], NSW: [[141, -37.6], [153.7, -28.1]], VIC: [[140.9, -39.2], [150, -34]], SA: [[129, -38.1], [141, -26]], ACT: [[148.7, -35.95], [149.4, -35.1]] };
+function fitState(st) { if (map && STATE_BOUNDS[st]) map.fitBounds(STATE_BOUNDS[st], { padding: 30 }); }
+
+async function openArea(name, state, fly = true) {
+  areaName = name; areaState = state; tab = 'safety'; history.pushState(null, '', '/safety');
+  await loadStats();
+  render();
+  highlightArea();
+  if (fly && areasGeo) {
+    const f = areasGeo.features.find((x) => x.properties.n === name && x.properties.st === state);
+    if (f) map.fitBounds(bbox(f), { padding: 80, maxZoom: 13 });
+    else {
+      const s = stats.suburbs.find((x) => x.name === name && x.state === state);
+      const c = s && areaCentre(s);
+      if (c) map.flyTo({ center: [c[1], c[0]], zoom: 12 });
+    }
+  }
+  $('body').scrollTop = 0;
+}
+
+// ---------- shell ----------
+function renderLegend() {
+  $('legend').innerHTML = `<h5>${rankType ? t().legendType.replace('{type}', t().groups[rankType]) : t().legendTitle}</h5>
+    <div class="row">${BAND_VARS.map((v) => `<span style="background:var(${v})"></span>`).join('')}</div>
+    <div class="lab"><span>${t().band[1]}</span><span>${t().band[3]}</span><span>${t().band[5]}</span></div>
+    <p class="nodata"><span></span>${t().noData}</p>`;
+}
+
+function tabCount(k) {
+  if (k === 'news') return news.items.length + media.items.length;
+  if (k === 'live') return news.live.length;
+  if (k === 'roads') return roads.items.filter((x) => ROAD_DEFAULT.has(x.type)).length + roadLive().length;
+  return 0;
+}
+
+// Empty list inside a scope: say how many there are with a wider radius, one tap to widen.
+function emptyMsg(base, countAt) {
+  if (!scope) return `<p class="empty">${base}</p>`;
+  const r0 = scope.r, wider = RADII.filter((r) => r > r0).map((r) => { scope.r = r; const n = countAt(); return [r, n]; }).find(([, n]) => n);
+  scope.r = r0;
+  return `<div class="empty scoped"><p>${t().scopeNone.replace('{r}', r0).replace('{p}', esc(scope.name))}</p>
+    ${wider ? `<button class="btn" data-r="${wider[0]}">${t().scopeWiden.replace('{r}', wider[0]).replace('{n}', wider[1])}</button>` : `<button class="btn ghost" data-scope="clear">${t().scopeAll}</button>`}</div>`;
+}
+function kSearch() {
+  return `<div class="ksearch"><label>${icon('search', 15)}<input id="kq" type="search" value="${esc(kws[tab] || '')}" placeholder="${t().kSearch[tab] || t().kSearch.news}" autocomplete="off"></label>
+</div>`;
+}
+document.addEventListener('input', (e) => {
+  if (e.target.id !== 'kq') return;
+  kw = kws[tab] = e.target.value.trim().toLowerCase(); selected = null; renderDetail();
+  renderNews(); renderLive(); renderRoads(); renderSchools(); drawMarkers();
+});
+function scopeBar() {
+  if (!scope) return `<div class="scope"><button class="scope-pick" data-scope="pick">${icon('pin', 14)} ${t().scopePick}</button><button class="scope-me" data-scope="me">${t().near}</button></div>`;
+  return `<div class="scope on"><span class="scope-name">${icon('pin', 14)} <b>${esc(scope.name)}</b>${scope.state ? ` <em>${stName(scope.state)}</em>` : ''}</span>
+    <span class="segs">${RADII.map((r) => `<button class="seg ${r === scope.r ? 'on' : ''}" data-r="${r}">${t().kmShort.replace('{d}', r)}</button>`).join('')}</span>
+    <button class="scope-x" data-scope="clear" aria-label="${t().clear}">×</button></div>`;
+}
+function setScope(next) {
+  scope = next; selected = null; renderDetail();
+  drawScope();
+  if (scope && map) { const d = scope.r / 111, w = d / Math.cos(scope.at[0] * Math.PI / 180); map.fitBounds([[scope.at[1] - w, scope.at[0] - d], [scope.at[1] + w, scope.at[0] + d]], { padding: 40, duration: 600 }); }
+  render();
+}
+// A dashed ring on the map for the current scope.
+function drawScope() {
+  if (!map?.getSource('scope')) return;
+  const f = [];
+  if (scope) {
+    const ring = ringAround(scope.at, scope.r);
+    f.push({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [ring] }, properties: {} });
+  }
+  map.getSource('scope').setData({ type: 'FeatureCollection', features: f });
+}
+// A row of the newest news videos under the section title (News),
+// plus a one-line digest of where things are happening. Generated scenes fill in when there is no picture.
+function heroStrip() {
+  let tiles = [], cap = '';
+  if (tab === 'news') {
+    const v = media.items.filter((x) => x.video).sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 8);
+    tiles = v.map((x) => `<a class="hs-t is-video" href="${esc(x.link)}" target="_blank" rel="noopener" title="${esc(x.title)}"><img alt="" loading="lazy" src="https://i.ytimg.com/vi/${encodeURIComponent(x.video)}/mqdefault.jpg"><span class="play" aria-hidden="true"></span><i>${esc(x.outlet || '')}</i></a>`);
+    cap = t().hsVideos;
+  }
+  const dg = digest();
+  return `<div class="hstrip"><p class="hs-dg"><span>${dg}</span><span class="vbar" id="vbar" hidden></span></p>${tiles.length ? `<div class="hs-row" title="${cap}">${tiles.join('')}</div>` : ''}</div>`;
+}
+// "7 days: 412 reports · busiest: Melbourne 31, Sydney 24, Brisbane 18"
+function digest() {
+  let list = [];
+  if (tab === 'news') list = newsFiltered(false).map(({ kind, i }) => listOf(kind)[i]);
+  else if (tab === 'live') list = news.live;
+  else if (tab === 'roads') list = roadItems().map(({ kind, i }) => listOf(kind)[i]);
+  else return '';
+  list = list.filter(Boolean);
+  if (!list.length) return '';
+  const by = new Map();
+  for (const x of list) { const k = x.place; if (k) by.set(k, (by.get(k) || 0) + 1); }
+  const top = [...by].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => `${esc(k)} <b>${n}</b>`).join(' · ');
+  return `${t().hsTotal.replace('{n}', `<b>${num(list.length)}</b>`)}${top ? ` — ${t().hsTop} ${top}` : ''}`;
+}
+
+function onView() {
+  if (selected) return; // moves made by opening or stepping through details must not shrink the list being stepped through
+  const next = map.getZoom() >= 7 && !scope && tab !== 'safety' ? map.getBounds() : null;
+  const key = (b) => (b ? b.toArray().flat().map((v) => v.toFixed(3)).join() : '');
+  if (key(next) === key(view)) return;
+  view = next;
+  if (!follow) return vbar();
+  renderNews(); renderLive(); renderRoads(); renderSchools(); drawMarkers(); vbar(); requestAnimationFrame(watchThumbs);
+}
+// Small bar under the title while the list follows the map, with a way out.
+function vbar() {
+  const el = $('vbar'); if (!el) return;
+  el.hidden = !view;
+  el.innerHTML = view ? (follow ? `${t().vOn} · <button data-vfollow="0">${t().vAll}</button>` : `<button data-vfollow="1">${t().vOnly}</button>`) : '';
+}
+// Cards open with Enter or Space as well as a click, so the lists work from the keyboard.
+document.addEventListener('keydown', (e) => {
+  if ((e.key !== 'Enter' && e.key !== ' ') || !e.target.matches?.('article.card[tabindex]')) return;
+  e.preventDefault(); e.target.click();
+});
+// Wide list: the panel takes the whole screen and cards flow in columns, to read more at once.
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('[data-wide]')) return;
+  const on = document.body.classList.toggle('wide'); localStorage.setItem('wide', on ? '1' : '');
+  render();
+});
+if (localStorage.getItem('wide') && innerWidth > 900) document.body.classList.add('wide');
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-vfollow]'); if (!b) return;
+  follow = b.dataset.vfollow === '1';
+  renderNews(); renderLive(); renderRoads(); renderSchools(); drawMarkers(); vbar();
+});
+function render() {
+  kw = kws[tab] || '';
+  const root = document.documentElement;
+  root.lang = lang;
+  setMeta();
+  const sec = SECTIONS[tab];
+  root.style.setProperty('--brand', sec.accent);
+  root.style.setProperty('--brand-soft', sec.soft);
+  document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t()[el.dataset.t]; });
+  $('q').placeholder = t().search;
+  $('lang').innerHTML = Object.entries(LANGS).map(([k, v]) => `<button data-lang="${k}" class="${k === lang ? 'on' : ''}">${v.label}</button>`).join('');
+  const urgent = news.live.filter((x) => x.level === 'emergency' || x.level === 'watch').length;
+  $('tabs').innerHTML = Object.keys(SECTIONS).map((k) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}" style="--a:${SECTIONS[k].accent}">
+    ${k === 'live' && urgent ? '<span class="live-dot"></span>' : ''}${t().tabs[k]}${tabCount(k) ? `<em>${num(tabCount(k))}</em>` : ''}</button>`).join('');
+  const rated = stats ? stats.suburbs.filter((x) => x.band).length : '…';
+  const [h1, h2] = t().hero[tab];
+  $('hero').innerHTML = `<button class="wide-btn" data-wide aria-pressed="${document.body.classList.contains('wide')}">${document.body.classList.contains('wide') ? t().wideOff : t().wideOn}</button><h2>${h1}</h2>${tab === 'safety' ? scopeBar() : `${kSearch()}${scope ? scopeBar() : ''}`}${heroStrip()}`; vbar();
+  const st = $('state').value;
+  $('state').innerHTML = `<option value="">${t().allStates}</option>` + ['NSW', 'VIC', 'QLD', 'SA', 'WA', 'TAS', 'ACT', 'NT'].map((s) => `<option value="${s}">${stName(s)}${lacks(tab, s) ? ` · ${t().noDataShort}` : ''}</option>`).join('');
+  $('state').value = st;
+  $('near').classList.toggle('on', !!here);
+  $('tabs').querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  for (const k of Object.keys(SECTIONS)) $(`tab-${k}`).hidden = k !== tab;
+  $('area').hidden = !areaName; $('stats').hidden = !!areaName; $('statsIntro').hidden = !!areaName;
+  $('srcs').innerHTML = sourcesHtml();
+  requestAnimationFrame(watchThumbs);
+  renderLegend(); renderNews(); renderLive(); renderRoads(); renderSchools(); renderArea(); renderStats(); drawMarkers(); applyLayers(); applyHazards(); applyExtraLayers(); renderLayers(); drawLink();
+}
+
+// Where every layer comes from and what it covers, grouped; feeds that failed on the last run are named.
+// ---------- sources page (/sources) ----------
+// Every source with what we take, its licence and how the last update went: shows where each item comes from.
+const LIC = { cc: 'CC BY 4.0', gov: 'gov', link: 'link', yt: 'yt', odbl: 'ODbL' };
+// A source card. The tile is our own monogram (initials + group colour), not the organisation's logo:
+// their logos and coats of arms are trademarks and could suggest an endorsement we do not have.
+const SP_C = { police: '#2f4bd6', emergency: '#e8590c', media: '#c2255c', video: '#e03131', roads: '#0c8599', env: '#2b8a3e', crime: '#5f3dc4', school: '#7048e8', map: '#495057' };
+let spGroup = 'police';
+const mono = (name) => name.replace(/\(.*?\)|·.*$/g, '').split(/[\s/-]+/).filter((w) => /^[A-Z0-9]/.test(w) && !/^(of|and|the|via)$/i.test(w)).slice(0, 3).map((w) => /^[A-Z]{2,5}$/.test(w) ? w : w[0]).join('').slice(0, 4) || name.slice(0, 2);
+function srcRow(name, what, lic, st, href) {
+  const ok = st == null ? null : st.ok;
+  const status = ok == null ? '' : ok ? `<span class="sr-st ok" title="${t().srcOk}"><i></i>${st.n != null ? num(st.n) : t().srcOk}</span>` : `<span class="sr-st bad"${st.last ? ` title="${esc(t().srcLast.replace('{t}', rel(st.last)))}"` : ''}><i></i>${t().srcFail}${st.n ? ` · ${num(st.n)}` : ''}</span>`;
+  return `<a class="sr" ${href ? `href="${esc(href)}" target="_blank" rel="noopener"` : ''}>
+    <span class="sr-mono" aria-hidden="true">${esc(mono(name))}</span>
+    <span class="sr-main"><b>${esc(name)}</b><small>${what}</small></span>
+    <span class="sr-side"><em>${t().lic[lic] || lic}</em>${status}</span></a>`;
+}
+function renderSourcesPage() {
+  const g = t().srcGroups, W = t().srcWhat;
+  spGroup = 'police';
+  const pol = news.sources.map((x) => { const st = news.status.find((s) => s.state === x.state && !s.live); return srcRow(x.name, x.feed ? W.police : W.policeLink, x.feed ? 'gov' : 'linkonly', x.feed ? (st && { ok: st.ok, n: st.count }) : null, x.news); }).join('');
+  const LIVE_SRC = { NSW: ['NSW Rural Fire Service', 'https://www.rfs.nsw.gov.au'], VIC: ['VicEmergency', 'https://emergency.vic.gov.au'], QLD: ['Queensland Fire Department', 'https://www.fire.qld.gov.au'], WA: ['Emergency WA (DFES)', 'https://www.emergency.wa.gov.au'], TAS: ['TasALERT', 'https://alert.tas.gov.au'], ACT: ['ACT Emergency Services Agency', 'https://esa.act.gov.au'] };
+  spGroup = 'emergency';
+  const emg = Object.entries(LIVE_SRC).map(([st, [n, h]]) => { const s = news.status.find((x) => x.state === st && x.live); return srcRow(n, W.live, 'gov', s && { ok: s.ok, n: s.count }, h); }).join('');
+  const feeds = media.feeds || [], mst = media.status || [];
+  const one = (f) => { const ss = mst.filter((x) => x.outlet === f.outlet); return ss.length ? { ok: ss.some((x) => x.ok), n: ss.reduce((a, x) => a + (x.kept || 0), 0) } : null; };
+  const uniq = (arr) => [...new Map(arr.map((f) => [f.outlet, f])).values()];
+  const med = uniq(feeds.filter((f) => !/youtube/.test(f.home || ''))).map((f) => srcRow(f.outlet + (f.lang !== 'en' ? ` · ${t().langNames[f.lang] || f.lang}` : ''), W.media, 'link', one(f), f.home)).join('');
+  spGroup = 'video';
+  const vid = uniq(feeds.filter((f) => /youtube/.test(f.home || ''))).map((f) => srcRow(f.outlet, W.video, 'yt', one(f), f.home)).join('');
+  const rs = (n) => { const s = (roads.status || []).find((x) => x.name === n); return s && { ok: s.ok, n: s.n, last: s.last }; };
+  spGroup = 'roads';
+  const road = [['QLDTraffic', W.roads, 'cc', rs('QLDTraffic'), 'https://qldtraffic.qld.gov.au'], ['TransLink', W.transit, 'cc', rs('TransLink'), 'https://translink.com.au'],
+    ['Adelaide Metro', W.transit, 'cc', rs('Adelaide Metro'), 'https://www.adelaidemetro.com.au'], ['Bureau of Meteorology', W.flood, 'gov', rs('BoM flood warnings'), 'http://www.bom.gov.au'],
+    ['Transport for NSW', W.cams, 'cc', null, 'https://opendata.transport.nsw.gov.au']].map((r) => srcRow(...r)).join('');
+  const as = (n) => { const s = (air?.status || []).find((x) => x.name === n); return s && { ok: s.ok, n: s.n }; };
+  spGroup = 'env';
+  const env = [['Digital Earth Australia Hotspots', W.hot, 'cc', hot ? { ok: true, n: hot.points?.length } : null, 'https://hotspots.dea.ga.gov.au'], ['NSW Air Quality', W.air, 'cc', as('NSW'), 'https://www.airquality.nsw.gov.au'],
+    ['Queensland air monitoring', W.air, 'cc', as('QLD'), 'https://www.data.qld.gov.au'], ['ACT Health air quality', W.air, 'cc', as('ACT'), 'https://www.data.act.gov.au'],
+    ['NSW Planning (bushfire & flood maps)', W.hz, 'cc', null, 'https://www.planning.nsw.gov.au'], ['Vicmap (bushfire & flood maps)', W.hz, 'cc', null, 'https://www.land.vic.gov.au']].map((r) => srcRow(...r)).join('');
+  const crime = [['BOCSAR (NSW)', 'https://www.bocsar.nsw.gov.au'], ['Crime Statistics Agency (VIC)', 'https://www.crimestatistics.vic.gov.au'], ['Queensland Police Service', 'https://www.police.qld.gov.au/maps-and-statistics'],
+    ['SA Police via data.sa.gov.au', 'https://data.sa.gov.au'], ['ACT Policing', 'https://www.police.act.gov.au'], ['ABS (population)', 'https://www.abs.gov.au']].map(([n, h]) => srcRow(n, W.crime, 'cc', null, h)).join('');
+  spGroup = 'school';
+  const school = [['NSW Department of Education', 'https://data.nsw.gov.au'], ['Victorian Department of Education', 'https://www.education.vic.gov.au'], ['Queensland Department of Education', 'https://www.data.qld.gov.au']].map(([n, h]) => srcRow(n, W.school, 'cc', null, h)).join('');
+  spGroup = 'map';
+  const mapS = [['OpenStreetMap', W.map, 'odbl', null, 'https://www.openstreetmap.org/copyright'], ['OpenFreeMap', W.tiles, 'odbl', null, 'https://openfreemap.org'], ['Natural Earth', W.outline, 'gov', null, 'https://www.naturalearthdata.com']].map((r) => srcRow(...r)).join('');
+  const groups = [['police', g.police, pol, t().srcPoliceNote], ['emergency', g.emergency, emg], ['media', g.media, med, t().srcMediaNote], ['video', g.video, vid, t().srcVideoNote],
+    ['roads', g.roads, road, t().srcRoadsNote], ['env', g.env, env], ['crime', g.crime, crime], ['school', t().spSchools, school, t().schoolNote], ['map', g.map, mapS]];
+  const count = (html) => (html.match(/class="sr"/g) || []).length;
+  const total = groups.reduce((n, x) => n + count(x[2]), 0);
+  const open = groups.reduce((n, x) => n + (x[2].match(/CC BY|ODbL|官方公开|开放数据|Official public|Open data/g) || []).length, 0);
+  // Which state each group of sources actually covers, from the data we hold now.
+  const ALL = ['NSW', 'VIC', 'QLD', 'SA', 'WA', 'TAS', 'ACT', 'NT'];
+  const sts = (arr) => new Set(arr.map((x) => x?.state).filter(Boolean));
+  const cover = {
+    police: new Set(news.sources.filter((x) => x.feed).map((x) => x.state)),
+    emergency: new Set(Object.keys(LIVE_SRC)),
+    media: sts(media.items.filter((x) => !x.video)),
+    video: sts(media.items.filter((x) => x.video)),
+    roads: roads.items?.length ? sts(roads.items) : new Set(['QLD', 'SA']),
+    env: new Set(ALL),
+    crime: stats ? sts(stats.suburbs) : new Set(['NSW', 'VIC', 'QLD', 'SA', 'ACT']),
+    school: new Set(['NSW', 'VIC', 'QLD']),
+    map: new Set(ALL),
+  };
+  const states = new Set(Object.values(cover).flatMap((x) => [...x])).size;
+  const matrix = `<figure class="sp-mx" aria-label="${t().spMx}"><figcaption>${t().spMx}</figcaption>
+    <div class="mx-row mx-head"><span></span>${ALL.map((x) => `<b>${x}</b>`).join('')}</div>
+    ${groups.map(([k, h]) => `<a class="mx-row" href="#sp-${k}" style="--sc:${SP_C[k]}"><span>${h}</span>${ALL.map((x) => `<i class="${cover[k]?.has(x) ? 'on' : ''}" title="${stName(x)}"></i>`).join('')}</a>`).join('')}
+  </figure>`;
+  // The hero: every group of sources wired into the map in the middle, each tile showing how many sources it has.
+  const GICON = { police: 'violence', emergency: 'fire', media: 'notice', video: 'live', roads: 'road', env: 'flood', crime: 'property', school: 'school', map: 'pin' };
+  const ANG = [180, 208, 152, 236, 124, -15, 15, -45, 45]; // five on the left, four on the right, evenly spread
+  const nodes = groups.map(([k, h, rows], i) => { const a = ANG[i] * Math.PI / 180; return { k, h, n: count(rows), x: 50 + Math.cos(a) * 40, y: 50 - Math.sin(a) * 38 }; });
+  const hub = `<div class="hub" aria-hidden="true">
+    <svg class="hub-lines" viewBox="0 0 100 100" preserveAspectRatio="none">${nodes.map((o) => `<path d="M50 50 C ${(50 + o.x) / 2} 50, ${(50 + o.x) / 2} ${o.y}, ${o.x} ${o.y}" style="--sc:${SP_C[o.k]}"/>`).join('')}</svg>
+    ${nodes.map((o, i) => `<a class="hub-t" href="#sp-${o.k}" style="left:${o.x}%;top:${o.y}%;--sc:${SP_C[o.k]};--d:${i * 60}ms" title="${esc(o.h)}">${icon(GICON[o.k], 20)}<em>${o.n}</em></a>`).join('')}
+    <span class="hub-c"><img src="/logo.svg" alt=""></span>
+  </div>`;
+  $('srcpage').innerHTML = `<div class="sp-in">
+    <button class="sp-close icon-btn" data-sp-close aria-label="${t().close}">✕</button>
+    <header class="sp-hero2">
+      ${hub}
+      <p class="sp-eyebrow">${t().title}</p>
+      <h2 id="srcpage-h">${t().spTitle}</h2>
+      <p class="sp-lead">${t().spLead}</p>
+      <dl class="sp-stats">
+        <div><dt>${t().spStatSrc}</dt><dd>${total}</dd></div>
+        <div><dt>${t().spStatStates}</dt><dd>${states}<small>/8</small></dd></div>
+        <div><dt>${t().spStatOpen}</dt><dd>${Math.round(open / Math.max(1, total) * 100)}<small>%</small></dd></div>
+        <div><dt>${t().spStatUpd}</dt><dd class="sm">${rel(media.updated || news.updated)}</dd></div>
+      </dl>
+    </header>
+    ${matrix}
+    <ul class="sp-princ">${t().spRules.map((r) => `<li>${r}</li>`).join('')}</ul>
+    <div class="sp-body">
+      <nav class="sp-nav">${groups.map(([k, h, rows]) => `<a href="#sp-${k}" style="--sc:${SP_C[k]}"><i></i>${h}<em>${count(rows)}</em></a>`).join('')}</nav>
+      <div class="sp-groups">${groups.map(([k, h, rows, note]) => `<section class="sp-group" id="sp-${k}" style="--sc:${SP_C[k]}">
+        <header><h3>${h}</h3><em>${count(rows)}</em></header>${note ? `<p class="sp-note">${note}</p>` : ''}<div class="sr-list">${rows}</div></section>`).join('')}</div>
+    </div>
+    <section class="sp-partner"><div><h3>${t().spPartnerH}</h3><p>${t().spPartnerP}</p></div>
+      ${SP_CONTACT ? `<a class="btn" href="${esc(SP_CONTACT)}">${t().spPartnerBtn}</a>` : ''}</section>
+    <p class="sp-foot">${t().spFoot}</p>
+  </div>`;
+}
+// Where partners reach us: a mailto: or form URL. Empty hides the button until the owner sets one.
+const SP_CONTACT = '';
+// ---------- about page (/about) ----------
+// Where partners and readers reach us. Fill in when ready; an empty value hides that option.
+// Contact goes straight into a Google Form (responses stay private to the owner), the same way
+// PickMySubjects does it. Entry ids come from the form's public page. issues: GitHub repo "owner/name".
+const CONTACT = {
+  formId: '1FAIpQLSe3cV6if2IeZnvlli1Uhzl6OECVQVdKoR5TdqePOyuV6tNDlg',
+  entry: { topic: 'entry.383287165', message: 'entry.60749707', email: 'entry.1787078175' },
+  topics: ['Something is wrong / 报错', 'Suggest a data source / 推荐数据来源', 'Data partnership or logo permission / 数据合作或标志授权', 'Other / 其他'],
+  issues: 'safemapaustralia/safemapaustralia.github.io',
+  liveHost: 'safemapaustralia.github.io',
+};
+const contactUrl = () => `https://docs.google.com/forms/d/e/${CONTACT.formId}/viewform`;
+async function sendContact(form) {
+  const body = new URLSearchParams();
+  const topic = form.querySelector('[name=topic]:checked');
+  if (topic) body.append(CONTACT.entry.topic, CONTACT.topics[+topic.value]);
+  body.append(CONTACT.entry.message, form.message.value.trim());
+  if (form.email.value.trim()) body.append(CONTACT.entry.email, form.email.value.trim());
+  // Only the deployed site writes to the real form; local and preview runs just pretend.
+  if (location.hostname !== CONTACT.liveHost) { console.info('[contact] not the live site: skipped', [...body]); return; }
+  await fetch(`https://docs.google.com/forms/d/e/${CONTACT.formId}/formResponse`, { method: 'POST', mode: 'no-cors', keepalive: true, body });
+}
+document.addEventListener('submit', async (e) => {
+  const f = e.target;
+  if (f.id !== 'abForm') return;
+  e.preventDefault();
+  const A = t().ab, out = f.querySelector('.ab-sent'), btn = f.querySelector('button[type=submit]');
+  if (!f.message.value.trim()) { f.message.focus(); return; }
+  btn.disabled = true;
+  try {
+    await sendContact(f);
+    f.reset(); out.textContent = A.fSent; out.className = 'ab-sent';
+  } catch {
+    out.innerHTML = `${A.fFail} <a href="${contactUrl()}" target="_blank" rel="noopener">${A.fOpen}</a>`; out.className = 'ab-sent err';
+  }
+  out.hidden = false; btn.disabled = false;
+});
+function renderAbout() {
+  const A = t().ab;
+  const issue = CONTACT.issues && `<a class="ab-alt" href="https://github.com/${esc(CONTACT.issues)}/issues/new" target="_blank" rel="noopener">${A.issueBtn}</a>`;
+  const cform = `<form class="ab-form" id="abForm">
+      <fieldset><legend>${A.fTopic}</legend>${A.fTopics.map((x, i) => `<label class="ab-chip"><input type="radio" name="topic" value="${i}"${i ? '' : ' checked'}><span>${x}</span></label>`).join('')}</fieldset>
+      <label>${A.fMsg}<textarea name="message" required maxlength="4000" rows="5"></textarea></label>
+      <label>${A.fEmail}<input type="email" name="email" maxlength="200" autocomplete="email"></label>
+      <p class="ab-fine">${A.fPrivacy}</p>
+      <div class="ab-ways"><button class="btn" type="submit">${A.formBtn}</button>${issue || ''}<a class="ab-alt" href="${contactUrl()}" target="_blank" rel="noopener">${A.fOpen}</a></div>
+      <p class="ab-sent" role="status" hidden></p></form>`;
+  // Floating cards around the title: real items from the site right now (a story, a warning, an area, a road).
+  const card = (dot, label, text, sub) => `<span class="abf-l"><i style="background:${dot}"></i>${label}</span><b>${esc(text)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}`;
+  const n0 = media.items.find((x) => x.place && x.lang === 'en' && !x.video);
+  const l0 = news.live.find((x) => x.level === 'watch' || x.level === 'emergency') || news.live[0];
+  // Re-render for the stats card, but never wipe a message someone is typing.
+  if (!stats) loadStats().then(() => page === 'about' && !$('abForm')?.message.value && renderAbout());
+  const a0 = stats?.suburbs.filter((x) => x.band && x.pop > 20000).sort((x, y) => y.pop - x.pop)[0];
+  const r0 = roads.items.find((x) => x.type === 'incident' || x.type === 'closure') || roads.items[0];
+  const floats = [
+    n0 && card('var(--c-violence)', t().tabs.news, title(n0), [n0.place, stName(n0.state)].filter(Boolean).join(', ')),
+    a0 && card('var(--b3)', t().tabs.safety, a0.name, `${stName(a0.state)} · ${t().residents.replace('{n}', num(a0.pop))}`),
+    l0 && card('#e8590c', t().tabs.live, l0.title, `${kindName(l0.kind)} · ${t().level[l0.level] || ''}`),
+    r0 && card('#0c8599', t().tabs.roads, r0.title, r0.place || ''),
+  ].filter(Boolean);
+  $('aboutpage').innerHTML = `<div class="sp-in ab-in">
+    <button class="sp-close icon-btn" data-ab-close aria-label="${t().close}">✕</button>
+    <header class="ab-hero2">
+      ${floats.slice(0, 2).map((f, i) => `<div class="ab-f l${i}" style="--d:${i * 120}ms">${f}</div>`).join('')}
+      ${floats.slice(2).map((f, i) => `<div class="ab-f r${i}" style="--d:${(i + 2) * 120}ms">${f}</div>`).join('')}
+      <div class="ab-mid"><p class="sp-eyebrow">${t().title}</p><h2 id="aboutpage-h">${A.title}</h2><p class="sp-lead">${A.lead}</p>
+        <div class="ab-cta"><a class="btn" href="/news" data-ab-close>${A.open}</a><a class="btn ghost2" href="/sources" data-sp-open>${t().spTitle}</a></div></div>
+    </header>
+    <section class="ab-why"><h3>${A.why[0]}</h3>${A.why[1].map((x) => `<p>${x}</p>`).join('')}</section>
+    <div class="ab-grid">${A.blocks.map(([h, p]) => `<section><h3>${h}</h3><p>${p}</p></section>`).join('')}</div>
+    <a class="srcbtn ab-src" href="/sources" data-sp-open><b>${t().spTitle}</b><span>${t().spOpen} →</span></a>
+    <section class="sp-partner" id="contact"><div><h3>${A.contactH}</h3><p>${A.contactP}</p></div>
+      ${cform}</section>
+    <p class="sp-foot">${t().spFoot}</p>
+  </div>`;
+}
+// Full-screen pages over the map: 'sources' or 'about' (null closes them).
+let page = null;
+function showPage(p) {
+  document.documentElement.style.setProperty('--toph', `${Math.round(document.querySelector('.top').getBoundingClientRect().bottom)}px`);
+  page = p;
+  $('srcpage').hidden = p !== 'sources'; $('aboutpage').hidden = p !== 'about';
+  document.body.classList.toggle('sp-open', !!p);
+  document.querySelectorAll('.toplink').forEach((a) => a.classList.toggle('on', a.getAttribute('href') === `/${p}`));
+  if (p === 'sources') { renderSourcesPage(); $('srcpage').scrollTop = 0; document.title = `${t().spTitle} · ${t().title}`; }
+  else if (p === 'about') { renderAbout(); $('aboutpage').scrollTop = 0; document.title = `${t().ab.title} · ${t().title}`; }
+  if (p) setMeta();
+  else setMeta();
+}
+const showSources = (on) => showPage(on ? 'sources' : null);
+const pageFromUrl = () => ({ '/sources': 'sources', '/about': 'about' })[location.pathname.replace(/\/$/, '')] || null;
+document.addEventListener('click', (e) => {
+  const o = e.target.closest('[data-sp-open], [data-ab-open]');
+  if (o) { e.preventDefault(); const p = o.matches('[data-ab-open]') ? 'about' : 'sources'; history.pushState(null, '', `/${p}`); showPage(p); return; }
+  if (e.target.closest('[data-sp-close], [data-ab-close]')) { history.pushState(null, '', `/${tab}`); showPage(null); }
+});
+addEventListener('popstate', () => showPage(pageFromUrl()));
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && page) { history.pushState(null, '', `/${tab}`); showPage(null); } });
+function sourcesHtml() {
+  const feeds = media.feeds || [];
+  const down = [...(media.status || []).filter((x) => !x.ok).map((x) => x.outlet), ...(roads.status || []).filter((x) => !x.ok).map((x) => x.name), ...(air?.status || []).filter((x) => !x.ok).map((x) => `${t().lay.air} ${x.name}`)];
+  return `<a class="srcbtn" href="/sources" data-sp-open><b>${t().srcSummary.replace('{n}', feeds.length + news.sources.filter((x) => x.feed).length)}</b><span>${t().spOpen} →</span></a>
+    ${down.length ? `<p class="src-down">${t().srcDown.replace('{s}', [...new Set(down)].map(esc).join(t().listSep))}</p>` : ''}`;
+}
+
+// ---------- events ----------
+$('lang').onclick = (e) => { const l = e.target.dataset.lang; if (l) { lang = l; localStorage.setItem('lang', l); primeTr(); render(); setMeta(); if (page) showPage(page); if (map?.getStyle()) setMapLang(); } };
+const onScope = (e) => {
+  const b = e.target.closest('[data-scope],[data-r]'); if (!b) return;
+  if (b.dataset.r) return setScope({ ...scope, r: +b.dataset.r });
+  if (b.dataset.scope === 'clear') return setScope(null);
+  if (b.dataset.scope === 'pick') { loadStats(); $('q').focus(); $('q').placeholder = t().scopeHint; return; }
+  navigator.geolocation?.getCurrentPosition((p) => { here = [p.coords.latitude, p.coords.longitude]; setScope({ name: t().myPlace, at: here, r: 10 }); },
+    () => { $('hero').querySelector('.scope').insertAdjacentHTML('beforeend', `<small class="scope-err">${t().noLoc}</small>`); }, { timeout: 10000 });
+};
+$('hero').addEventListener('click', onScope);
+$('body').addEventListener('click', (e) => { if (e.target.closest('.empty.scoped')) onScope(e); });
+$('layers').addEventListener('click', (e) => {
+  if (e.target.closest('[data-lay-open]')) { $('layers').classList.toggle('open'); renderLayers(); return; }
+  const b = e.target.closest('[data-lay]'); if (!b) return;
+  const k = b.dataset.lay;
+  if (k === 'hot') hotOn = !hotOn; else lay[k] = !lay[k];
+  if (k === 'crash' && lay.crash) loadCrashes();
+  render();
+});
+$('tabs').onclick = (e) => {
+  const k = e.target.closest('[data-tab]')?.dataset.tab; if (!k) return;
+  if (page) showPage(null); // the header stays on the sources and about pages: a tab goes back to the map
+  tab = k; selected = null; renderDetail(); if (location.pathname.replace(/\/$/, '') !== `/${k}`) history.pushState(null, '', `/${k}`); setMeta();
+  if (k === 'safety') loadStats();
+  if (k === 'roads') loadCrashes();
+  if (k === 'schools') { loadSchools(); loadStats(); }
+  render(); $('body').scrollTop = 0;
+};
+$('body').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-hz]'); if (!b) return;
+  const k = b.dataset.hz;
+  hz[k] = !hz[k];
+  if (k === 'crash') loadCrashes();
+  if (k === 'school') loadSchools();
+  // Only some states publish these maps: if the state in view has none, go to one that does.
+  const st = areaName ? areaState : rankState;
+  if (hz[k] && !areaName && HZ_STATES[k] && !HZ_STATES[k].includes(st)) setState(HZ_STATES[k][0]);
+  render();
+  // In NSW the map only appears close up: go somewhere it can be seen instead of showing nothing.
+  const need = { fire: 11, flood: 13 }[k], now = areaName ? areaState : rankState;
+  if (hz[k] && need && now === 'NSW' && map.getZoom() < need - 0.5) {
+    const c = map.getCenter(), inNsw = c.lng > 141 && c.lng < 153.7 && c.lat < -28.2 && c.lat > -37.5 && map.getZoom() > 8;
+    map.flyTo({ center: inNsw ? c : [151.0, -33.78], zoom: need, duration: 1200 });
+  }
+});
+$('detail').addEventListener('click', (e) => {
+  const ar = e.target.closest('[data-area]');
+  if (ar) { const [n, st] = ar.dataset.area.split('|'); selected = null; renderDetail(); openArea(n, st); return; }
+  const io = e.target.closest('[data-inc-open]');
+  if (io) { selected = null; select('inc', +io.dataset.incOpen, 'detail'); return; }
+  const pl = e.target.closest('[data-play]');
+  if (pl) { const v = pl.closest('[data-video]'); v.classList.add('playing'); v.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.dataset.video)}?autoplay=1&rel=0" title="video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`; return; }
+  if (e.target.closest('[data-close]')) { select(selected.kind, selected.i); return; }
+  const st = e.target.closest('[data-step]');
+  if (st) { const p = detailPos(), nx = p.list[p.at + +st.dataset.step]; if (nx) { selected = null; select(nx.kind, nx.i, 'step'); } return; }
+});
+addEventListener('keydown', (e) => {
+  if (!selected || e.target.matches('input, select')) return;
+  if (e.key === 'Escape') select(selected.kind, selected.i);
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); $('detail').querySelector(`[data-step="${e.key === 'ArrowDown' ? 1 : -1}"]`)?.click(); }
+});
+$('stats').onclick = (e) => {
+  const c = e.target.closest('[data-st]');
+  const g = e.target.closest('[data-g]');
+  if (g) { rankType = g.dataset.g; renderStats(); applyLayers(); renderLegend(); return; }
+  if (c?.dataset.n) { openArea(c.dataset.n, c.dataset.st); return; }
+  if (c) setState(c.dataset.st);
+};
+// One state filter for the whole site: the header select. Section chips just set it.
+function setState(st) { const el = $('state'); el.value = st; el.dispatchEvent(new Event('input')); }
+// Filter pills are native selects (keyboard and screen-reader friendly), styled as pills.
+// Shows its name ("Time") until something other than the default is picked, then the choice.
+function pill(name, value, opts, empty, label) {
+  const cur = opts.find(([v]) => String(v) === String(value)), on = String(value) !== String(empty);
+  return `<label class="pill${on ? ' on' : ''}"><span>${esc(on || !label ? cur?.[1] ?? '' : label)}</span>
+    <select data-f="${name}" aria-label="${name}">${opts.map(([v, l]) => `<option value="${v}"${String(v) === String(value) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+}
+$('body').addEventListener('change', (e) => {
+  const f = e.target.dataset?.f; if (!f) return;
+  const v = e.target.value;
+  if (f === 'range') range = +v; else if (f === 'src') { src = v; if (v === 'police') mediaLang = ''; } else if (f === 'lang') mediaLang = v;
+  else if (f === 'ltype') liveType = v;
+  else if (f === 'ssector' || f === 'sflag') { if (f === 'ssector') schoolSector = v; else schoolFlag = v; schoolMore = 0; selected = null; renderDetail(); renderSchools(); return; }
+  else if (f === 'rtype') { rankType = v; renderStats(); applyLayers(); renderLegend(); return; }
+  selected = null; renderDetail();
+  if (f === 'ltype') renderLive(); else renderNews();
+  drawMarkers();
+});
+$('body').addEventListener('click', (e) => {
+  const c = e.target.closest('[data-clear]'); if (!c) return;
+  if (c.dataset.clear === 'news') { range = 0; src = ''; mediaLang = ''; cat = ''; here = null; }
+  if (c.dataset.clear === 'live') { liveLevel = ''; liveType = ''; }
+  if (c.dataset.clear === 'roads') roadFilter = '';
+  selected = null; renderDetail(); render();
+});
+$('roads').addEventListener('click', (e) => { const b = e.target.closest('[data-rt]'); if (b) { roadFilter = b.dataset.rt; selected = null; renderDetail(); renderRoads(); drawMarkers(); } });
+$('live').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-hot],[data-hst],[data-hh],[data-air]');
+  if (!b) return;
+  e.stopPropagation();
+  if (b.dataset.hot) hotOn = !hotOn;
+  else if (b.dataset.air) { const [la, lo] = b.dataset.air.split(',').map(Number); map.flyTo({ center: [lo, la], zoom: 11 }); return; }
+  else if (b.dataset.hh) hotHours = +b.dataset.hh;
+  else { const v = $('state').value === b.dataset.hst ? '' : b.dataset.hst; $('state').value = v; $('state').dispatchEvent(new Event('input')); return; }
+  renderLive(); render();
+});
+$('livef').addEventListener('click', (e) => {
+  const lv = e.target.closest('[data-lv]'), lt = e.target.closest('[data-lt]');
+  if (lv) liveLevel = lv.dataset.lv; else if (lt) liveType = lt.dataset.lt; else return;
+  selected = null; renderDetail(); renderLive(); drawMarkers();
+});
+$('area').onclick = (e) => {
+  if (e.target.closest('[data-watch]')) {
+    const has = watch.some((w) => w.n === areaName && w.st === areaState);
+    watch = has ? watch.filter((w) => !(w.n === areaName && w.st === areaState)) : [...watch, { n: areaName, st: areaState }];
+    localStorage.setItem('watch', JSON.stringify(watch)); renderArea(); return;
+  }
+  if (e.target.closest('[data-back]')) { areaName = areaState = null; highlightArea(); render(); $('body').scrollTop = 0; return; }
+  const c = e.target.closest('[data-n]'); if (c) openArea(c.dataset.n, c.dataset.st);
+};
+$('cats').onclick = (e) => { const b = e.target.closest('[data-c]'); if (b) { cat = b.dataset.c; renderNews(); drawMarkers(); } };
+$('state').oninput = () => {
+  const st = $('state').value;
+  if (scope && st && scope.state && scope.state !== st) { scope = null; drawScope?.(); }
+  selected = null; renderDetail();
+  if (st) { if (COVER.safety.includes(st)) rankState = st; fitState(st); } else if (rankState) { rankState = ''; map?.fitBounds([[112, -44], [154, -10]]); } else map?.fitBounds([[112, -44], [154, -10]]);
+  render();
+};
+$('q').addEventListener('focus', loadStats, { once: true });
+// Searching a suburb: on the safety tab it opens that area; elsewhere it narrows every list to around it.
+async function pickPlace(name, state) {
+  if (tab === 'safety') return openArea(name, state);
+  await loadStats();
+  const s = stats.suburbs.find((x) => x.name === name && x.state === state);
+  const at = s && areaCentre(s);
+  if (at) setScope({ name, state, at, r: scope?.r || 10 }); else openArea(name, state);
+}
+$('q').addEventListener('input', () => {
+  const v = $('q').value.trim();
+  const m = v.match(/^(.+),\s*(NSW|VIC|SA|ACT|QLD|WA|TAS|NT)$/);
+  if (m && stats?.suburbs.some((s) => s.name === m[1] && s.state === m[2])) { $('q').value = ''; pickPlace(m[1], m[2]); }
+});
+$('q').addEventListener('keydown', async (e) => {
+  if (e.key !== 'Enter') return;
+  await loadStats();
+  const v = $('q').value.trim().toLowerCase();
+  // Same name in several states (Box Hill NSW / VIC): the picked state first, then the bigger place.
+  const st = $('state').value;
+  const s = stats.suburbs.filter((x) => x.name.toLowerCase() === v).sort((a, b) => (b.state === st) - (a.state === st) || (b.pop || 0) - (a.pop || 0))[0];
+  if (s) { $('q').value = ''; pickPlace(s.name, s.state); }
+});
+$('body').addEventListener('click', (e) => {
+  if (e.target.closest('[data-zoom]')) {
+    const it = selected && listOf(selected.kind)[selected.i]; if (!it?.at) return;
+    // The wide list covers the map: go back to the map view first, so the zoom is visible.
+    if (document.body.classList.contains('wide')) { document.body.classList.remove('wide'); localStorage.setItem('wide', ''); render(); map.resize(); }
+    map.flyTo({ center: [it.at[1], it.at[0]], zoom: 15 }); return;
+  }
+  const c = e.target.closest('.card'); if (!c || e.target.closest('a') || e.target.closest('.detail')) return;
+  select(c.dataset.kind, +c.dataset.i, 'card');
+});
+let hoverSchool = -2;
+$('body').addEventListener('mouseover', (e) => {
+  const c = e.target.closest('.card');
+  markers.forEach((m) => m.getElement().classList.toggle('hot', !!c && m._k === `${c.dataset.kind}:${c.dataset.i}`));
+  // School rows: ring the matching dot (falls back to the selected school when not hovering a row).
+  if (tab === 'schools' && map?.getLayer('school-sel')) {
+    const i = c?.dataset.kind === 'school' ? +c.dataset.i : selected?.kind === 'school' ? selected.i : -1;
+    if (i !== hoverSchool) { hoverSchool = i; map.setFilter('school-sel', ['==', ['get', 'i'], i]); } // only when the row changes
+  }
+});
+$('body').addEventListener('scroll', drawLink, { passive: true });
+$('near').onclick = () => {
+  if (here) { here = null; render(); return; }
+  navigator.geolocation?.getCurrentPosition(
+    (p) => { here = [p.coords.latitude, p.coords.longitude]; map?.flyTo({ center: [here[1], here[0]], zoom: 10 }); render(); },
+    () => { $('meta').textContent = t().noLoc; }, { timeout: 10000 });
+};
+addEventListener('resize', drawLink);
+addEventListener('scroll', drawLink, { passive: true });
+
+render();
+initMap();
+// Headlines translated on the server (scripts/translate.mjs) work in every browser; the browser's own
+// translator only fills the gaps. File keys are "zh|title" / "en|title", the cache uses trKey's format.
+fetch('/translations.json').then((r) => r.ok ? r.json() : null).then((d) => {
+  if (!d) return;
+  for (const [k, v] of Object.entries(d)) trCache.set(k.startsWith('zh|') ? k.slice(3) : k, v);
+  render(); if (selected) renderDetail();
+}).catch(() => {});
+news = await (await fetch('/news.json')).json();
+news.live ??= [];
+render();
+fetch('/media.json').then((r) => r.ok ? r.json() : null).then((d) => { if (d) { media = d; render(); if (pageFromUrl()) showPage(pageFromUrl()); } });
+if (tab === 'safety') loadStats();
+if (tab === 'roads') loadCrashes();
+fetch('/incidents.json').then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) { inc = d; render(); } });
+fetch('/air.json').then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) { air = d; render(); } });
+fetch('/cameras.json').then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) { cams = d; render(); } });
+fetch('/hotspots.json').then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) { hot = d; render(); } });
+fetch('/roads.json').then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) { roads = d; render(); } });
+const onUrl = () => {
+  const h = tabFromUrl();
+  if (SECTIONS[h] && h !== tab) document.querySelector(`#tabs [data-tab="${h}"]`)?.click();
+};
+addEventListener('hashchange', onUrl);
+addEventListener('popstate', onUrl);
+// Per-section title and description, for tabs, shares and search results.
+function setMeta() {
+  const [h, sub] = t().hero?.[tab] || [];
+  document.title = page ? (page === 'about' ? t().ab.title : `${t().spTitle} · ${t().title}`) : `${h ? h.replace('{n}', '').trim() + ' · ' : ''}${t().title}`;
+  document.documentElement.lang = lang;
+  let m = document.querySelector('meta[name=description]');
+  if (!m) { m = document.createElement('meta'); m.name = 'description'; document.head.append(m); }
+  m.content = `${t().tagline}. ${(sub || '').replace(/\{n\}\s*/, '')}`.trim();
+  let c = document.querySelector('link[rel=canonical]');
+  if (!c) { c = document.createElement('link'); c.rel = 'canonical'; document.head.append(c); }
+  c.href = `${location.origin}/${page || tab}`;
+  if (page) m.content = page === 'about' ? t().ab.lead : t().spLead;
+}
+setMeta();
+// Lists re-render from many places; pick up new covers whenever the panel's content changes.
+let thumbTick = 0;
+new MutationObserver(() => { cancelAnimationFrame(thumbTick); thumbTick = requestAnimationFrame(watchThumbs); }).observe($('body'), { childList: true, subtree: true });
+
+// Phones: the list is a bottom sheet with three heights (folded, half, full). Drag the handle or the
+// header to resize; it snaps to the nearest height. A tap on the handle steps through them.
+{
+  const panel = document.querySelector('.panel');
+  const snaps = () => { const top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--mtop')) || 160; return [118, Math.round(innerHeight * 0.52), Math.round(innerHeight - top - 14)]; };
+  let level = 1;
+  const apply = (h, animate = true) => {
+    panel.style.transition = animate ? 'height .28s cubic-bezier(.2,.8,.2,1)' : 'none';
+    panel.style.height = `${h}px`;
+    panel.classList.toggle('folded', h <= snaps()[0] + 4);
+    document.documentElement.style.setProperty('--sheet', `${h}px`);
+    // Map padding only when the sheet settles: changing it every drag frame re-rendered the map and felt laggy.
+    if (map && animate) { const p = map.getPadding(); map.setPadding({ ...p, bottom: Math.min(h, innerHeight * 0.6) }); }
+    $('grip').setAttribute('aria-label', t().sheetLevels[level]); $('grip').setAttribute('aria-expanded', level > 0);
+  };
+  const snapTo = (i) => { level = Math.max(0, Math.min(2, i)); apply(snaps()[level]); };
+  let start = null, moved = false;
+  const onDown = (e) => {
+    if (innerWidth > 900 || e.target.closest('button:not(#grip), a, input, select')) return;
+    start = { y: e.clientY, h: panel.getBoundingClientRect().height, grip: !!e.target.closest('#grip') }; moved = false;
+    panel.setPointerCapture?.(e.pointerId);
+  };
+  panel.addEventListener('pointerdown', (e) => { if (e.target.closest('#grip, .hero')) onDown(e); });
+  panel.addEventListener('pointermove', (e) => {
+    if (!start) return;
+    const dy = start.y - e.clientY;
+    if (Math.abs(dy) > 6) moved = true;
+    if (moved) { const [lo, , hi] = snaps(); apply(Math.max(lo, Math.min(hi, start.h + dy)), false); }
+  });
+  // A cancelled gesture (browser took over scrolling, call came in) must not leave the sheet stuck mid-drag.
+  panel.addEventListener('pointercancel', () => { if (start) { start = null; snapTo(level); } });
+  panel.addEventListener('pointerup', (e) => {
+    if (!start) return;
+    const h = panel.getBoundingClientRect().height, s = snaps();
+    if (moved) { const v = start.y - e.clientY; level = v > 350 ? 2 : v < -350 ? 0 : v > 60 ? s.findIndex((x) => x > start.h + 10) : v < -60 ? s.findLastIndex((x) => x < start.h - 10) : s.reduce((b, x, i) => (Math.abs(x - h) < Math.abs(s[b] - h) ? i : b), 0); snapTo(level < 0 ? (v > 0 ? 2 : 0) : level); }
+    else if (start.grip) snapTo(level === 2 ? 0 : level + 1);
+    start = null;
+  });
+  // Picking a card on a folded sheet opens it to half so the detail is visible.
+  $('body').addEventListener('click', () => { if (innerWidth <= 900 && level === 0) snapTo(1); });
+  addEventListener('resize', () => { if (innerWidth <= 900) apply(snaps()[level], false); else { panel.style.height = ''; panel.classList.remove('folded'); } });
+  if (innerWidth <= 900) requestAnimationFrame(() => apply(snaps()[1], false));
+}
+// "No data here" card: jump to a state that has it (drops a suburb scope from another state).
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-gap-st]'); if (!b) return;
+  if (scope && scope.state !== b.dataset.gapSt) { scope = null; drawScope?.(); }
+  setState(b.dataset.gapSt);
+});
+// If the translation model still needs downloading, the first tap anywhere starts it.
+addEventListener('pointerdown', function once() { removeEventListener('pointerdown', once); for (const k in translators) if (!translators[k]) delete translators[k]; primeTr(); if (trQueue.size && !trBusy) runTr(); });

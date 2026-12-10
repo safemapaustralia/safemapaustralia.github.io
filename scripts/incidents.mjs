@@ -1,0 +1,27 @@
+// Keeps a rolling 90-day archive of crime-related stories from police and media feeds.
+// The feeds themselves only reach back about a week, so "last 30 / 90 days" needs this store.
+import { readFile, writeFile } from 'node:fs/promises';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const data = join(dirname(fileURLToPath(import.meta.url)), '..', 'data');
+const CRIME = new Set(['violence', 'property', 'drugs', 'scam', 'cyber', 'fire']);
+const KEEP_DAYS = 90;
+const read = async (f, d) => { try { return JSON.parse(await readFile(join(data, f), 'utf8')); } catch { return d; } };
+
+const store = await read('incidents.json', { items: [] });
+const byLink = new Map(store.items.map((x) => [x.link, x]));
+const add = (x, src) => {
+  if (x.link && !CRIME.has(x.category)) byLink.delete(x.link); // re-classified since it was archived
+  if (!x.link || !x.date || !CRIME.has(x.category) || x.video) return;
+  // Only the fields the page needs; summaries are trimmed to a short excerpt.
+  byLink.set(x.link, { title: x.title, link: x.link, date: x.date, category: x.category, place: x.place || '', state: x.state || '',
+    at: x.at || null, approx: !!x.approx, lang: x.lang || 'en', src, outlet: x.outlet || x.source || '', summary: (x.summary || '').slice(0, 280), ...(x.also ? { also: x.also } : {}) });
+};
+for (const x of (await read('news.json', { items: [] })).items) add(x, 'police');
+for (const x of (await read('media.json', { items: [] })).items) add(x, x.police ? 'police' : 'media');
+
+const cutoff = Date.now() - KEEP_DAYS * 864e5;
+const items = [...byLink.values()].filter((x) => +new Date(x.date) >= cutoff).sort((a, b) => b.date.localeCompare(a.date));
+await writeFile(join(data, 'incidents.json'), JSON.stringify({ updated: new Date().toISOString(), days: KEEP_DAYS, items }));
+console.log(`incidents: ${items.length} kept (${KEEP_DAYS} days)`);

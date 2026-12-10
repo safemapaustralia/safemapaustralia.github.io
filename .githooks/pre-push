@@ -1,0 +1,10 @@
+#!/bin/sh
+# Blocks a push if any new commit uses an email other than the GitHub noreply address.
+allowed='@users.noreply.github.com'
+while read local_ref local_sha remote_ref remote_sha; do
+  [ "$local_sha" = 0000000000000000000000000000000000000000 ] && continue
+  if [ "$remote_sha" = 0000000000000000000000000000000000000000 ]; then range="$local_sha"; else range="$remote_sha..$local_sha"; fi
+  bad=$(git log --format='%ae %ce' $range | tr ' ' '\n' | grep -v "$allowed" | sort -u)
+  if [ -n "$bad" ]; then echo "pre-push: commits use a non-noreply email; fix the author before pushing." >&2; exit 1; fi
+done
+exit 0

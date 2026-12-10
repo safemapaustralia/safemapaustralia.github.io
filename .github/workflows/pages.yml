@@ -1,0 +1,71 @@
+# Updates the data and publishes the site to GitHub Pages every 15 minutes.
+# Set the repository variable SITE_URL (Settings > Secrets and variables > Actions > Variables),
+# e.g. https://safemapaustralia.github.io or the custom domain once bought.
+name: Update and deploy
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Rebuild every dataset (slow)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1' # browser checks run locally, not here
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Pushes are checked before they go live; the 15-minute data runs skip this (code hasn't changed).
+      - name: Check code
+        if: github.event_name != 'schedule'
+        run: npm run check
+      - name: Update data
+        run: node scripts/update.mjs
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          FORCE: ${{ inputs.force && 'all' || '' }}
+          # API keys live only in repository secrets (see docs/data-sources.md); all optional.
+          QLDTRAFFIC_KEY: ${{ secrets.QLDTRAFFIC_KEY }}
+          AZURE_TRANSLATOR_KEY: ${{ secrets.AZURE_TRANSLATOR_KEY }}
+          AZURE_TRANSLATOR_REGION: ${{ secrets.AZURE_TRANSLATOR_REGION }}
+          DEEPL_KEY: ${{ secrets.DEEPL_KEY }}
+          GOOGLE_TRANSLATE_KEY: ${{ secrets.GOOGLE_TRANSLATE_KEY }}
+          MYMEMORY_EMAIL: ${{ secrets.MYMEMORY_EMAIL }}
+      - name: Build site
+        run: node scripts/build.mjs
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

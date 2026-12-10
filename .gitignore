@@ -1,0 +1,9 @@
+node_modules/
+data/
+dist/
+.DS_Store
+*.png
+!public/apple-touch-icon.png
+!public/icon-*.png
+!public/og.png
+docs/*.pdf
