@@ -68,7 +68,9 @@ Add it to `CATS` in `scripts/lib/classify.mjs` (order matters: the first match w
 - `tests/translate.test.mjs`: which titles get translated into which language.
 - `tests/site.test.mjs`: the server's routes, types and path safety; the build's pages, SEO tags, sitemap and icons.
 
-Run related tests while working (`npx vitest run tests/classify.test.mjs`), and `npm run check` once before pushing. Browser checks (`npm run test:e2e`) need Playwright and a running server; run them for UI changes.
+Run related tests while working (`npx vitest run tests/classify.test.mjs`), and `npm run check` once before pushing. Browser checks (`npm run test:e2e`) need Playwright and a running server; run them for UI changes. `tests/e2e/smoke.mjs` loads every page in both languages; `tests/e2e/flows.mjs` clicks through what a visitor does and tries broken data, odd input and small screens (`npm run test:flows` runs it alone).
+
+Page addresses: `/news/` and the other sections are English, `/zh/news/` and so on are Chinese. Use `urlFor(section)` in `app.js` for any new link or `history.pushState`, never a hard-coded path.
 
 ## Git
 
