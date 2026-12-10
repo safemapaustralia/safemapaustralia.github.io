@@ -144,6 +144,8 @@ const gcUrl = new URL('../data/geocache.json', import.meta.url);
 const gc = JSON.parse(await readFile(gcUrl, 'utf8').catch(() => '{}'));
 const ST_ABBR = { 'New South Wales': 'NSW', Victoria: 'VIC', Queensland: 'QLD', 'South Australia': 'SA', 'Western Australia': 'WA', Tasmania: 'TAS', 'Australian Capital Territory': 'ACT', 'Northern Territory': 'NT' };
 const NOT_PLACE = /^(New South Wales|Victoria|Queensland|South Australia|Western Australia|Tasmania|Northern Territory|(North|South|East|West)(ern)?(\s(West|East|Coast|Side))?$|Court|Australia|Christmas|January|February|March|April|May|June|July|August|September|October|November|December|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Police|Parliament|Hospital|Custody|Jail|Prison|Labor|Liberal|Greens|The|A|His|Her|Their|Our|Home|Supreme|District|Magistrates|County|Federal|High|Woolworths|Coles|NAB|ANZ|Westpac|Optus|Telstra)\b/;
+// Big cities and regions that aren't in CITIES: an item naming only these is shown as an area, not a point.
+const BIG_AREAS = /^(Gold Coast|Sunshine Coast|Central Coast|Hunter|Illawarra|Newcastle|Wollongong|Geelong|Townsville|Cairns|Toowoomba|Ballarat|Bendigo|Launceston|Mackay|Rockhampton|Bundaberg|Logan|Ipswich|Moreton Bay|Western Sydney|South East Queensland|Far North Queensland|Top End|Kimberley|Pilbara|Riverina|Gippsland)$/;
 let lookups = 0;
 async function findPlace(title, state) {
   for (const m of title.matchAll(/\b(?:in|at|near|from|off|outside)\s+((?:[A-Z][a-z'’]+)(?:\s(?:[A-Z][a-z'’]+)){0,2})/g)) {
@@ -158,19 +160,21 @@ async function findPlace(title, state) {
       try {
         const r = await fetch(`https://nominatim.openstreetmap.org/search?${q}`, { headers: { 'User-Agent': 'SafeMapAustralia/1.0 (open-data news map)' } });
         const [h] = r.ok ? await r.json() : [];
-        gc[key] = h ? { at: [Number((+h.lat).toFixed(4)), Number((+h.lon).toFixed(4))], state: ST_ABBR[h.address?.state] || state || '' } : null;
+        gc[key] = h ? { at: [Number((+h.lat).toFixed(4)), Number((+h.lon).toFixed(4))], state: ST_ABBR[h.address?.state] || state || '', type: h.addresstype || '' } : null;
       } catch { continue; }
     }
     const v = gc[key];
-    if (v) return { ...v, name };
+    // A whole city or region ("in Gold Coast") is only an area: its centre point is not where it happened.
+    if (v) return { ...v, name, approx: /^(city|municipality|county|region|state_district)$/.test(v.type || '') || BIG_AREAS.test(name) };
   }
   return null;
 }
 for (const x of out) {
   if (x.place || x.lang !== 'en') continue;
   const f = await findPlace(x.title, x.state);
-  if (f?.state) Object.assign(x, { place: f.name, state: f.state, at: f.at, national: undefined });
+  if (f?.state) Object.assign(x, { place: f.name, state: f.state, at: f.at, national: undefined, ...(f.approx && { approx: true }) });
 }
+for (const x of out) if (x.at && BIG_AREAS.test(x.place || '')) x.approx = true; // also items carried from earlier runs
 await writeFile(gcUrl, JSON.stringify(gc));
 if (process.env.MEDIA_DEBUG) { console.log(drop, 'carried', carried); console.log(dropped.slice(0, 400).join('\n')); }
 out.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
