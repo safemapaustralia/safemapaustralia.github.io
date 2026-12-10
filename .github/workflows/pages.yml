@@ -5,7 +5,8 @@ name: Update and deploy
 
 on:
   schedule:
-    - cron: '*/15 * * * *'
+    # Off the quarter hours: GitHub delays or drops schedules at :00/:15/:30/:45 when busy.
+    - cron: '7,22,37,52 * * * *'
   push:
     branches: [main]
   workflow_dispatch:
