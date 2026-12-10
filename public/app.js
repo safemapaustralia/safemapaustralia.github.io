@@ -908,7 +908,7 @@ let rankDir = 'high';
 function incBase() {
   const since = Date.now() - incDays * 864e5;
   return (inc?.items || []).map((x, i) => ({ x, i })).filter(({ x }) => +new Date(x.date) >= since && (x.category !== 'fire' || subOf(x) === 'arson') // bushfire news is not a crime report
-    && (scope ? x.at && inScope(x.at) : !rankState || x.state === rankState));
+    && (scope ? x.at && inScope(x.at) : (!rankState || x.state === rankState) && inScope(x.at)));
 }
 const incFiltered = () => incBase().filter(({ x }) => !incSub || (subOf(x) || x.category) === incSub);
 function incCard({ x, i }) {
@@ -979,7 +979,7 @@ function renderStats() {
   } else {
     const rateOf = (x) => (rankType ? x.typeRate?.[rankType] : x.rate);
     const bandOf = (x) => (rankType ? x.typeBand?.[rankType] : x.band);
-    const pool = stats.suburbs.filter((x) => (scope ? inScope(areaCentre(x)) : x.state === rankState) && x.pop >= 1000 && rateOf(x) != null).sort((a, b) => rateOf(b) - rateOf(a));
+    const pool = stats.suburbs.filter((x) => (scope ? inScope(areaCentre(x)) : x.state === rankState && inScope(areaCentre(x))) && x.pop >= 1000 && rateOf(x) != null).sort((a, b) => rateOf(b) - rateOf(a));
     const rows = rankDir === 'high' ? pool.slice(0, 15) : pool.slice(-15).reverse();
     const mx = rateOf(pool[0]) || 1;
     list = `<div class="rank-head"><h4 class="day">${scope ? t().rankScope.replace('{p}', esc(scope.name)).replace('{r}', scope.r) : t().ranking}</h4>
@@ -1496,7 +1496,7 @@ function kSearch() {
 document.addEventListener('input', (e) => {
   if (e.target.id !== 'kq') return;
   kw = kws[tab] = e.target.value.trim().toLowerCase(); selected = null; renderDetail();
-  renderNews(); renderLive(); renderRoads(); renderSchools(); drawMarkers();
+  renderNews(); renderLive(); renderRoads(); renderSchools(); if (tab === 'safety' && !areaName) renderStats(); drawMarkers();
 });
 function scopeBar() {
   if (!scope) return `<div class="scope"><button class="scope-pick" data-scope="pick">${icon('pin', 14)} ${t().scopePick}</button><button class="scope-me" data-scope="me">${t().near}</button></div>`;
@@ -1536,7 +1536,7 @@ function heroStrip() {
 function digest() {
   let list = [];
   if (tab === 'news') list = newsFiltered(false).map(({ kind, i }) => listOf(kind)[i]);
-  else if (tab === 'live') list = news.live;
+  else if (tab === 'live') list = liveSorted();
   else if (tab === 'roads') list = roadItems().map(({ kind, i }) => listOf(kind)[i]);
   else return '';
   list = list.filter(Boolean);
@@ -1549,12 +1549,19 @@ function digest() {
 
 function onView() {
   if (selected) return; // moves made by opening or stepping through details must not shrink the list being stepped through
-  const next = map.getZoom() >= 7 && !scope && tab !== 'safety' ? map.getBounds() : null;
+  const next = map.getZoom() >= 7 && !scope && !areaName ? map.getBounds() : null;
   const key = (b) => (b ? b.toArray().flat().map((v) => v.toFixed(3)).join() : '');
   if (key(next) === key(view)) return;
   view = next;
+  // Area safety ranks one state at a time: when the map moves into another state, rank that one.
+  if (view && follow && tab === 'safety' && stats?.suburbs) {
+    const c = view.getCenter(), at = [c.lat, c.lng];
+    let best = null, bd = Infinity;
+    for (const x of stats.suburbs) { const p = areaCentre(x); if (!p) continue; const d = km(at, p); if (d < bd) { bd = d; best = x; } }
+    if (best && stats.states[best.state] && best.state !== rankState) rankState = best.state;
+  }
   if (!follow) return vbar();
-  renderNews(); renderLive(); renderRoads(); renderSchools(); drawMarkers(); vbar(); requestAnimationFrame(watchThumbs);
+  renderNews(); renderLive(); renderRoads(); renderSchools(); if (tab === 'safety' && !areaName) renderStats(); drawMarkers(); vbar(); requestAnimationFrame(watchThumbs);
 }
 // Small bar under the title while the list follows the map, with a way out.
 function vbar() {
@@ -1577,7 +1584,7 @@ if (localStorage.getItem('wide') && innerWidth > 900) document.body.classList.ad
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-vfollow]'); if (!b) return;
   follow = b.dataset.vfollow === '1';
-  renderNews(); renderLive(); renderRoads(); renderSchools(); drawMarkers(); vbar();
+  renderNews(); renderLive(); renderRoads(); renderSchools(); if (tab === 'safety' && !areaName) renderStats(); drawMarkers(); vbar();
 });
 function render() {
   kw = kws[tab] || '';

@@ -103,7 +103,10 @@ async function gtfsAlerts(url, state, source, home, headers = {}) {
     if (!title) continue;
     const route = a.informedEntity?.[0]?.routeId || '';
     const routeType = a.informedEntity?.find((x) => x.routeType != null)?.routeType;
-    const start = per.find((p) => +p.start)?.start;
+    // The window that is on now (an alert can list later windows too, e.g. a parade on the 23rd);
+    // never a date in the future.
+    const nowWin = per.find((p) => (!+p.start || +p.start <= now) && (!+p.end || +p.end >= now));
+    const start = nowWin && +nowWin.start ? nowWin.start : null;
     if (n >= ALERTS_MAX) break;
     items.push({
       type: MODE(title, route, routeType), kind: '', title, status: '', place: '', state, at: null,
