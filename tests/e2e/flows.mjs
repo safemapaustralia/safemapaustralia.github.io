@@ -65,6 +65,15 @@ console.log('Visitor flow (desktop)');
   await close();
 }
 
+console.log('Page weight');
+{
+  const ctx = await browser.newContext(); const page = await ctx.newPage(); const got = [];
+  page.on('request', (r) => got.push(new URL(r.url()).pathname));
+  await page.goto(`${BASE}/news/`); await page.waitForTimeout(3000);
+  ok(!got.includes('/areas.geojson') && !got.includes('/crashes.json') && !got.includes('/schools.json'), 'the news page does not download suburb boundaries, crashes or schools');
+  await ctx.close();
+}
+
 console.log('Area safety: open and close a suburb');
 {
   const { page, errors, close } = await open('/safety/');

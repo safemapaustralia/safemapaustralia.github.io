@@ -977,7 +977,20 @@ function renderStatsAll(states) {
 $('stats').addEventListener('click', (e) => { const d = e.target.closest('[data-dir]'); if (d) { rankDir = d.dataset.dir; renderStats(); } });
 
 // ---------- map ----------
-let areasGeo = null;
+let areasGeo = null, areasLoading = null;
+// Load suburb boundaries once; afterwards redraw whatever was waiting for them.
+function ensureAreas() {
+  areasLoading ??= getData('/areas.geojson', ['features']).then((d) => {
+    areasGeo = d || { type: 'FeatureCollection', features: [] };
+    centreCache.clear();
+    map?.getSource('areas')?.setData(areasGeo);
+    if (areaName) { renderArea(); highlightArea(); }
+    const it = selected && listOf(selected.kind)[selected.i];
+    if (it && (!it.at || it.approx)) approxFocus(it, false);
+    return areasGeo;
+  });
+  return areasLoading;
+}
 const centreCache = new Map();
 function areaCentre(s) {
   const ck = s.name + '|' + s.state;
@@ -1170,8 +1183,9 @@ function initMap() {
       map.addSource(id, { type: 'raster', tiles, tileSize: 256, minzoom: mz, attribution: 'Hazard maps: NSW Planning, Vicmap (CC BY 4.0)' });
       map.addLayer({ id, type: 'raster', source: id, minzoom: mz, layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.55 } });
     }
-    areasGeo = (await getData('/areas.geojson', ['features'])) || { type: 'FeatureCollection', features: [] };
-    map.addSource('areas', { type: 'geojson', data: areasGeo });
+    // Suburb boundaries (~0.8 MB) load the first time something needs them, not on every visit.
+    map.addSource('areas', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    if (showsAreas()) ensureAreas();
     const firstLabel = map.getStyle().layers.find((l) => l.type === 'symbol')?.id;
     map.addLayer({ id: 'areas-fill', type: 'fill', source: 'areas', paint: {
       'fill-color': ['match', ['get', 'b'], 1, css('--b1'), 2, css('--b2'), 3, css('--b3'), 4, css('--b4'), 5, css('--b5'), '#ccc'],
@@ -1219,6 +1233,7 @@ function applyLayers() {
   applyInc();
   $('legend').hidden = !showsAreas();
   if (!map?.getLayer('areas-fill')) return;
+  if (showsAreas()) ensureAreas();
   for (const id of ['areas-fill', 'areas-line', 'areas-sel']) map.setLayoutProperty(id, 'visibility', showsAreas() ? 'visible' : 'none');
   // Focus the picked state: other states fade so the colours being compared are only this state's.
   const focusSt = areaName ? areaState : rankState;
@@ -1344,6 +1359,7 @@ function select(kind, i, from) {
 function approxFocus(item, fly = true) {
   const src = map?.getSource('approx'); if (!src) return;
   const name = item?.place?.split(',')[0].trim().toLowerCase();
+  if (name && !item?.approx && !areasGeo) ensureAreas(); // outlines the suburb once loaded
   let f = !item?.approx && name && areasGeo?.features.find((x) => x.properties.st === item.state && x.properties.n.toLowerCase() === name);
   // A city name only: a ~15 km ring around the city centre says "somewhere around here".
   if (!f && item?.approx && item.at) f = { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ringAround(item.at, 15)] } };
@@ -1395,7 +1411,7 @@ function fitState(st) { if (map && STATE_BOUNDS[st]) map.fitBounds(STATE_BOUNDS[
 
 async function openArea(name, state, fly = true) {
   areaName = name; areaState = state; tab = 'safety'; history.pushState(null, '', '/safety/');
-  await loadStats();
+  await Promise.all([loadStats(), ensureAreas()]);
   render();
   highlightArea();
   if (fly && areasGeo) {
