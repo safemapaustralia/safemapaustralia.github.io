@@ -248,8 +248,34 @@ function cover(item, kind, big = false) {
   </div>`;
 }
 
-// One hidden map renders the thumbnails, one at a time, cached for the session.
-const thumbCache = new Map(), thumbQueue = [];
+// One hidden map renders the thumbnails, one at a time. Finished thumbnails are kept in localStorage
+// (newest 120, about 1-2 MB) so the next visit shows them at once instead of drawing them again.
+const THUMB_PREFIX = 'th1:', THUMB_MAX = 120;
+const thumbCache = {
+  mem: new Map(),
+  get(k) {
+    if (this.mem.has(k)) return this.mem.get(k);
+    let v = null; try { v = localStorage.getItem(THUMB_PREFIX + k); } catch {}
+    if (v) this.mem.set(k, v);
+    return v;
+  },
+  has(k) { return !!this.get(k); },
+  set(k, v) {
+    this.mem.set(k, v);
+    try {
+      const idx = JSON.parse(localStorage.getItem('th1') || '[]').filter((x) => x !== k);
+      idx.push(k);
+      while (idx.length > THUMB_MAX) localStorage.removeItem(THUMB_PREFIX + idx.shift());
+      for (;;) {
+        try { localStorage.setItem(THUMB_PREFIX + k, v); break; } catch { // storage full: drop the oldest half and retry once
+          if (idx.length < 4) return; idx.splice(0, idx.length >> 1).forEach((x) => localStorage.removeItem(THUMB_PREFIX + x));
+        }
+      }
+      localStorage.setItem('th1', JSON.stringify(idx));
+    } catch {}
+  },
+};
+const thumbQueue = [];
 let thumbMaps = {}, thumbBusy = false;
 function thumbMap(big) {
   const k = big ? 'big' : 'sm';
