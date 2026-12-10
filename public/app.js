@@ -1,6 +1,7 @@
 import { LANGS, T } from './i18n.js';
 import { scene } from './scenes.js';
-import { km, zhKind, zhStatus, zhImpact, zhYears } from './lib/labels.js';
+import { km, zhKind, zhStatus, zhImpact, zhYears, zhPeriod } from './lib/labels.js';
+const per = (p) => (lang === 'zh-Hans' ? zhPeriod(p) : p);
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -743,7 +744,7 @@ function saferLine(s) {
 }
 function renderArea() {
   if (!stats || !areaName) {
-    const cover = stats ? Object.entries(stats.states).map(([st, m]) => `<div><b>${st}</b>${num(m.count)} · ${esc(m.period)}</div>`).join('') : '';
+    const cover = stats ? Object.entries(stats.states).map(([st, m]) => `<div><b>${st}</b>${num(m.count)} · ${esc(per(m.period))}</div>`).join('') : '';
     const pop = [['Sydney', 'NSW'], ['Parramatta', 'NSW'], ['Chatswood', 'NSW'], ['Melbourne', 'VIC'], ['Box Hill', 'VIC'], ['Clayton', 'VIC'], ['Adelaide', 'SA'], ['Glenelg', 'SA'], ['City', 'ACT'], ['Belconnen', 'ACT']]
       .filter(([n, st]) => stats?.suburbs.some((x) => x.name === n && x.state === st));
     $('area').innerHTML = `<p class="pick">${t().areaPick}</p>
@@ -758,7 +759,7 @@ function renderArea() {
   const groups = Object.entries(s.groups).sort((a, b) => b[1] - a[1]);
   const maxG = groups[0]?.[1] || 1, maxT = Math.max(...s.trend, 1);
   const label = (l) => m.unit === 'month' ? l.split(' ')[0].slice(0, 3) : m.unit === 'quarter' ? l.replace(/^\d{2}(\d{2}) /, "'$1 ") : l;
-  const note = t().areaNote.replace('{src}', m.source).replace('{p}', m.period).replace('{lic}', m.licence);
+  const note = t().areaNote.replace('{src}', m.source).replace('{p}', per(m.period)).replace('{lic}', m.licence);
   const on = watch.some((w) => w.n === s.name && w.st === s.state);
   $('area').innerHTML = `
     <div class="area-bar"><button class="ghost" data-back>← ${t().back}</button><button class="ghost${on ? ' on' : ''}" data-watch>${on ? '★ ' + t().watched : '☆ ' + t().watch}</button></div>
@@ -768,8 +769,8 @@ function renderArea() {
     ${s.band ? `<div class="band-pill" style="--bc:var(${BAND_VARS[s.band - 1]})"><i></i>${t().band[s.band]}</div>` : s.kind === 'region' ? '<div style="height:10px"></div>' : `<div class="band-pill" style="--bc:#cbd2dc"><i></i>${t().noRate}</div>`}
     <div class="stats">
       ${s.rate != null ? `<div class="stat"><small>${t().perK}</small><b>${s.rate}</b><span class="s2">${t().stateMedian.replace('{m}', m.median)}</span></div>` : ''}
-      <div class="stat"><small>${t().total} · ${esc(m.period)}</small><b>${num(s.total)}</b>
-        ${c ? `<span class="s2 ${c.cls}">${c.text} · ${t().change.replace('{p}', esc(m.prevPeriod))}</span>` : ''}</div>
+      <div class="stat"><small>${t().total} · ${esc(per(m.period))}</small><b>${num(s.total)}</b>
+        ${c ? `<span class="s2 ${c.cls}">${c.text} · ${t().change.replace('{p}', esc(per(m.prevPeriod)))}</span>` : ''}</div>
     </div>
     ${s.typeRate ? `<div class="box"><h4>${t().typeSafety.replace('{st}', s.state)}</h4>
       ${Object.entries(s.typeRate).map(([g, v]) => `<div class="trow"><span class="dot" style="--c:var(${BAND_VARS[s.typeBand[g] - 1]})"></span><span>${t().groups[g]}</span><b>${v}<small>${t().perKShort}</small></b><em>${t().band[s.typeBand[g]]}</em></div>`).join('')}</div>` : ''}
@@ -935,7 +936,7 @@ function renderStats() {
     ${['fire', 'flood', 'school'].some((k) => hz[k]) ? `<p class="hz-cover">${t().hzCover.replace('{fire}', HZ_STATES.fire.map(stName).join(t().listSep)).replace('{school}', HZ_STATES.school.map(stName).join(t().listSep))}</p>` : ''}
   </div>`;
   const summary = `<div class="ssum">
-    <div class="ssum-top"><div><small>${stName(rankState)} · ${esc(m.period)}</small><b>${num(m.total)}</b><span>${t().offences}</span></div>
+    <div class="ssum-top"><div><small>${stName(rankState)} · ${esc(per(m.period))}</small><b>${num(m.total)}</b><span>${t().offences}</span></div>
       ${pct != null ? `<span class="delta ${pct >= 5 ? 'up' : pct <= -5 ? 'down' : ''}">${pct > 0 ? '+' : ''}${pct}%<small>${t().vsPrev}</small></span>` : ''}</div>
     ${top.map(([g, v]) => `<div class="hbar"><span>${t().groups[g]}</span><div><i style="width:${(v / maxG) * 100}%"></i></div><b>${num(v)}</b></div>`).join('')}
   </div>`;
@@ -974,7 +975,7 @@ function renderStatsAll(states) {
     ${gapNote('safety')}
     <h4 class="day">${t().allTitle}</h4>
     <div class="rank st-all">${rows.map((r) => `<button class="rk" data-st="${r.st}">
-      <span class="rn">${stName(r.st)}<small>${esc(r.m.period)}${r.rate ? ` · ${t().allRate.replace('{n}', r.rate)}` : ''}</small></span>
+      <span class="rn">${stName(r.st)}<small>${esc(per(r.m.period))}${r.rate ? ` · ${t().allRate.replace('{n}', r.rate)}` : ''}</small></span>
       <span class="rb"><i style="width:${(r.m.total / mx) * 100}%;background:var(--brand)"></i></span>
       <b>${num(r.m.total)}${r.pct != null ? `<small class="${r.pct >= 5 ? 'up' : r.pct <= -5 ? 'down' : ''}">${r.pct > 0 ? '+' : ''}${r.pct}%</small>` : ''}</b></button>`).join('')}</div>
     <p class="note">${t().allNote}</p>${incBlock()}`;

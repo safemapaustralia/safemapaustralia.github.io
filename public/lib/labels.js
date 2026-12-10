@@ -66,3 +66,15 @@ export function zhYears(y) {
   if (typeof a === 'number' && typeof b === 'number') return `${a}–${b} 年级`;
   return `${typeof a === 'number' ? `${a} 年级` : a}到 ${typeof b === 'number' ? `${b} 年级` : b}`;
 }
+
+// Statistics periods as the states write them ("Jul 2025 – Jun 2026", "June 2026", "FY 2025-26",
+// "2024 Q3 – 2025 Q2") in Chinese. Anything it doesn't recognise is left as it is.
+const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12 };
+export function zhPeriod(p) {
+  if (!p) return p;
+  return p
+    .replace(/\bFY\s*(\d{4})\s*[-–]\s*(\d{2,4})\b/g, '$1–$2 财年')
+    .replace(/\b(\d{4})\s*Q([1-4])\b/g, '$1 年第 $2 季度')
+    .replace(/\b([A-Z][a-z]{2,8})\s+(\d{4})\b/g, (m, mon, y) => { const n = MONTHS[mon.slice(0, 4).toLowerCase()] || MONTHS[mon.slice(0, 3).toLowerCase()]; return n ? `${y} 年 ${n} 月` : m; })
+    .replace(/\s+[–-]\s+/g, ' 至 '); // ranges have spaces round the dash; "2025–26 财年" doesn't
+}

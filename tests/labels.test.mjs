@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { km, zhKind, zhStatus, zhImpact } from '../public/lib/labels.js';
-import { zhYears } from '../public/lib/labels.js';
+import { zhYears, zhPeriod } from '../public/lib/labels.js';
 
 describe('zhStatus', () => {
   it.each([
@@ -49,4 +49,14 @@ describe('zhYears', () => {
     expect(zhYears('Diagnostic remedial reading assesment')).toBeNull();
     expect(zhYears(undefined)).toBeNull();
   });
+});
+
+describe('zhPeriod', () => {
+  it.each([
+    ['Jul 2025 – Jun 2026', '2025 年 7 月 至 2026 年 6 月'],
+    ['June 2026', '2026 年 6 月'],
+    ['FY 2025-26', '2025–26 财年'],
+    ['2024 Q3 – 2025 Q2', '2024 年第 3 季度 至 2025 年第 2 季度'],
+    ['Oct 2025 – Sept 2026', '2025 年 10 月 至 2026 年 9 月'],
+  ])('%s', (a, b) => expect(zhPeriod(a)).toBe(b));
 });
