@@ -69,8 +69,10 @@ console.log('Page weight');
 {
   const ctx = await browser.newContext(); const page = await ctx.newPage(); const got = [];
   page.on('request', (r) => got.push(new URL(r.url()).pathname));
-  await page.goto(`${BASE}/news/`); await page.waitForTimeout(3000);
-  ok(!got.includes('/areas.geojson') && !got.includes('/crashes.json') && !got.includes('/schools.json'), 'the news page does not download suburb boundaries, crashes or schools');
+  await page.goto(`${BASE}/news/`); await page.waitForTimeout(1500);
+  ok(!got.includes('/areas.geojson') && !got.includes('/crashes.json') && !got.includes('/schools.json'), 'the first view of the news page does not wait on suburb boundaries, crashes or schools');
+  await page.waitForTimeout(9000);
+  ok(got.includes('/stats.json') && got.includes('/areas.geojson'), 'Area safety data is fetched in the background once the page settles');
   await ctx.close();
 }
 

@@ -61,6 +61,13 @@ describe('build', () => {
     expect(page('robots.txt')).toContain('Sitemap: https://example.test/sitemap.xml');
     for (const s of SECTIONS) expect(page('sitemap.xml')).toContain(`https://example.test/${s}/<`);
   });
+  it.each(['', ...SECTIONS])('/zh/%s is the Chinese page with hreflang twins', (s) => {
+    const html = page(`zh/${s ? s + '/' : ''}index.html`);
+    expect(html).toContain('<html lang="zh-Hans"');
+    expect(html).toContain(`<link rel="canonical" href="https://example.test/zh/${s}${s ? '/' : ''}">`);
+    expect(html).toContain(`hreflang="en" href="https://example.test/${s}${s ? '/' : ''}"`);
+    expect(html).toMatch(/<title>[^<]*[一-鿿]/);
+  });
   it('writes llms.txt with every main section', () => {
     for (const s of ['news', 'live', 'roads', 'safety', 'schools']) expect(page('llms.txt')).toContain(`https://example.test/${s}/`);
   });

@@ -68,11 +68,17 @@ const BAND_VARS = ['--b1', '--b2', '--b3', '--b4', '--b5'];
 const LEVELS = ['emergency', 'watch', 'advice', 'info'];
 const tz = 'Australia/Sydney';
 
+// Chinese pages live under /zh/ (/zh/news/, ...) so search engines index both languages. The address
+// decides the language when it says; otherwise the saved choice, then the browser's language.
+const ZH_PATH = /^\/zh(\/|$)/;
+const pathNoLang = () => location.pathname.replace(ZH_PATH, '/');
 const saved = localStorage.getItem('lang');
-let lang = LANGS[saved] ? saved : navigator.language.startsWith('zh') ? 'zh-Hans' : 'en';
+let lang = ZH_PATH.test(location.pathname) ? 'zh-Hans' : LANGS[saved] ? saved : navigator.language.startsWith('zh') ? 'zh-Hans' : 'en';
+// The address of a section or page in the current language.
+const urlFor = (k) => `${lang === 'zh-Hans' ? '/zh' : ''}/${k}/`;
 const OLD_TABS = { area: 'safety', stats: 'safety', media: 'news' };
 // Each section has its own address (/schools) so search engines can index it; old #hash links still work.
-const tabFromUrl = () => { const h = location.pathname.slice(1).replace(/\/$/, '') || location.hash.slice(1); return OLD_TABS[h] || h; };
+const tabFromUrl = () => { const h = pathNoLang().slice(1).replace(/\/$/, '') || location.hash.slice(1); return OLD_TABS[h] || h; };
 const h0 = tabFromUrl();
 let tab = Object.keys(SECTIONS).includes(h0) ? h0 : 'news';
 let src = '';
@@ -1184,7 +1190,7 @@ function initMap() {
       map.addLayer({ id, type: 'raster', source: id, minzoom: mz, layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.55 } });
     }
     // Suburb boundaries (~0.8 MB) load the first time something needs them, not on every visit.
-    map.addSource('areas', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addSource('areas', { type: 'geojson', data: areasGeo || { type: 'FeatureCollection', features: [] } });
     if (showsAreas()) ensureAreas();
     const firstLabel = map.getStyle().layers.find((l) => l.type === 'symbol')?.id;
     map.addLayer({ id: 'areas-fill', type: 'fill', source: 'areas', paint: {
@@ -1410,7 +1416,7 @@ const STATE_BOUNDS = { WA: [[112.9, -35.2], [129, -13.7]], TAS: [[143.8, -43.7],
 function fitState(st) { if (map && STATE_BOUNDS[st]) map.fitBounds(STATE_BOUNDS[st], { padding: 30 }); }
 
 async function openArea(name, state, fly = true) {
-  areaName = name; areaState = state; tab = 'safety'; history.pushState(null, '', '/safety/');
+  areaName = name; areaState = state; tab = 'safety'; history.pushState(null, '', urlFor('safety'));
   await Promise.all([loadStats(), ensureAreas()]);
   render();
   highlightArea();
@@ -1771,14 +1777,14 @@ function showPage(p) {
   else setMeta();
 }
 const showSources = (on) => showPage(on ? 'sources' : null);
-const pageFromUrl = () => ({ '/sources': 'sources', '/about': 'about' })[location.pathname.replace(/\/$/, '')] || null;
+const pageFromUrl = () => ({ '/sources': 'sources', '/about': 'about' })[pathNoLang().replace(/\/$/, '')] || null;
 document.addEventListener('click', (e) => {
   const o = e.target.closest('[data-sp-open], [data-ab-open]');
-  if (o) { e.preventDefault(); const p = o.matches('[data-ab-open]') ? 'about' : 'sources'; history.pushState(null, '', `/${p}/`); showPage(p); return; }
-  if (e.target.closest('[data-sp-close], [data-ab-close]')) { history.pushState(null, '', `/${tab}/`); showPage(null); }
+  if (o) { e.preventDefault(); const p = o.matches('[data-ab-open]') ? 'about' : 'sources'; history.pushState(null, '', urlFor(p)); showPage(p); return; }
+  if (e.target.closest('[data-sp-close], [data-ab-close]')) { history.pushState(null, '', urlFor(tab)); showPage(null); }
 });
 addEventListener('popstate', () => showPage(pageFromUrl()));
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && page) { history.pushState(null, '', `/${tab}/`); showPage(null); } });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && page) { history.pushState(null, '', urlFor(tab)); showPage(null); } });
 function sourcesHtml() {
   const feeds = media.feeds || [];
   const down = [...(media.status || []).filter((x) => !x.ok).map((x) => x.outlet), ...(roads.status || []).filter((x) => !x.ok).map((x) => x.name), ...(air?.status || []).filter((x) => !x.ok).map((x) => `${t().lay.air} ${x.name}`)];
@@ -1787,7 +1793,7 @@ function sourcesHtml() {
 }
 
 // ---------- events ----------
-$('lang').onclick = (e) => { const l = e.target.dataset.lang; if (l) { lang = l; localStorage.setItem('lang', l); primeTr(); render(); if (selected) renderDetail(); setMeta(); if (page) showPage(page); if (map?.getStyle()) setMapLang(); } };
+$('lang').onclick = (e) => { const l = e.target.dataset.lang; if (l) { lang = l; localStorage.setItem('lang', l); history.replaceState(null, '', urlFor(page || tab)); primeTr(); render(); if (selected) renderDetail(); setMeta(); if (page) showPage(page); if (map?.getStyle()) setMapLang(); } };
 const onScope = (e) => {
   const b = e.target.closest('[data-scope],[data-r]'); if (!b) return;
   if (b.dataset.r) return setScope({ ...scope, r: +b.dataset.r });
@@ -1809,7 +1815,7 @@ $('layers').addEventListener('click', (e) => {
 $('tabs').onclick = (e) => {
   const k = e.target.closest('[data-tab]')?.dataset.tab; if (!k) return;
   if (page) showPage(null); // the header stays on the sources and about pages: a tab goes back to the map
-  tab = k; selected = null; renderDetail(); if (location.pathname.replace(/\/$/, '') !== `/${k}`) history.pushState(null, '', `/${k}/`); setMeta();
+  tab = k; selected = null; renderDetail(); if (location.pathname !== urlFor(k)) history.pushState(null, '', urlFor(k)); setMeta();
   if (k === 'safety') loadStats();
   if (k === 'roads') loadCrashes();
   if (k === 'schools') { loadSchools(); loadStats(); }
@@ -1973,6 +1979,7 @@ addEventListener('scroll', drawLink, { passive: true });
 
 render();
 initMap();
+if (!map) document.getElementById('maplibre')?.addEventListener('load', () => { initMap(); requestAnimationFrame(watchThumbs); }, { once: true });
 // Headlines translated on the server (scripts/translate.mjs) work in every browser; the browser's own
 // translator only fills the gaps. File keys are "zh|title" / "en|title", the cache uses trKey's format.
 getData('/translations.json').then((d) => {
@@ -1983,6 +1990,14 @@ getData('/translations.json').then((d) => {
 news = { ...news, ...(await getData('/news.json', ['items'])) };
 for (const k of ['live', 'sources', 'status']) if (!Array.isArray(news[k])) news[k] = [];
 render();
+// Once the first view has settled, fetch what the other tabs need in the background, so switching to
+// Area safety or Schools doesn't wait on a download. Skipped on data saver and slow connections.
+const idle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 8000 }) : setTimeout(fn, 4000));
+setTimeout(() => idle(() => {
+  const c = navigator.connection;
+  if (c?.saveData || /(^|-)2g$/.test(c?.effectiveType || '')) return;
+  loadStats(); ensureAreas(); loadSchools();
+}), 3000);
 getData('/media.json', ['items']).then((d) => { if (d) { media = d; render(); if (pageFromUrl()) showPage(pageFromUrl()); } });
 if (tab === 'safety') loadStats();
 if (tab === 'roads') loadCrashes();
@@ -2007,7 +2022,9 @@ function setMeta() {
   m.content = `${t().tagline}. ${(sub || '').replace(/\{n\}\s*/, '')}`.trim();
   let c = document.querySelector('link[rel=canonical]');
   if (!c) { c = document.createElement('link'); c.rel = 'canonical'; document.head.append(c); }
-  c.href = `${location.origin}/${page || tab}/`;
+  c.href = `${location.origin}${urlFor(page || tab)}`;
+  // Keep the address in the page's language (a saved Chinese choice on an English link moves to /zh/).
+  if (ZH_PATH.test(location.pathname) !== (lang === 'zh-Hans')) history.replaceState(null, '', urlFor(page || tab) + location.hash);
   if (page) m.content = page === 'about' ? t().ab.lead : t().spLead;
 }
 setMeta();

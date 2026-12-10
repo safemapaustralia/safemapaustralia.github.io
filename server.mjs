@@ -31,7 +31,7 @@ createServer(async (req, res) => {
   // Generated data lives in data/; a few fixed files (state outlines) ship in public/.
   const inData = /^\/[\w-]+\.(geo)?json$/.test(url) && (await stat(join(root, 'data', url)).then(() => true, () => false));
   const file = inData ? join(root, 'data', url)
-    : join(root, 'public', normalize(url === '/' || /^\/(news|live|roads|safety|schools|sources|about)\/?$/.test(url) ? '/index.html' : url).replace(/^(\.\.[/\\])+/, ''));
+    : join(root, 'public', normalize(url === '/' || /^(\/zh)?\/(news|live|roads|safety|schools|sources|about)?\/?$/.test(url) ? '/index.html' : url).replace(/^(\.\.[/\\])+/, ''));
   try {
     // ETag from size + mtime: unchanged files answer 304 with no body, so big map data downloads once.
     const st = await stat(file);

@@ -23,38 +23,59 @@ const META = {
   sources: [`${E.spTitle} · ${E.title}`, E.spLead],
   about: [E.ab.title, E.ab.lead],
 };
+// The Chinese pages (/zh/...) carry Chinese titles and descriptions, so Chinese searches can find them.
+const Z = T['zh-Hans'];
+const META_ZH = {
+  '': [`${Z.title} · ${Z.tagline}`, `${Z.ab.lead}`],
+  news: [`${Z.hero.news[0]} · ${Z.title}`, '全澳警方消息和新闻报道：犯罪、车祸、火灾、失踪人员，标在地图上，一天里随时更新。'],
+  live: [`${Z.hero.live[0]} · ${Z.title}`, '各州应急部门发布的山火、洪水、风暴等实时事件和警告级别，集中在一张地图上。'],
+  roads: [`${Z.hero.roads[0]} · ${Z.title}`, '现在的封路、车祸、修路和路面隐患，还有严重车祸记录和测速摄像头位置。'],
+  safety: [`${Z.hero.safety[0]} · ${Z.title}`, '新州、维州、昆州、南澳和首都领地各区的官方犯罪率，和本州其他区比较，看看这个区安不安全。'],
+  schools: [`${Z.hero.schools[0]} · ${Z.title}`, '新州、维州和昆州的公立、天主教和私立学校，以及学校附近的犯罪率和新闻。'],
+  sources: [`${Z.spTitle} · ${Z.title}`, Z.spLead],
+  about: [Z.ab.title, Z.ab.lead],
+};
 const page = readFileSync(new URL('index.html', pub), 'utf8');
+const pathOf = (key, zh) => `${zh ? '/zh' : ''}/${key}${key ? '/' : ''}`;
 const attr = (x) => x.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-function jsonLd(key, title, desc, url) {
+function jsonLd(key, title, desc, url, zh) {
   const org = { '@type': 'Organization', '@id': `${SITE}/#org`, name: E.title, url: `${SITE}/`, logo: `${SITE}/icon-512.png`,
     sameAs: ['https://github.com/safemapaustralia/safemapaustralia.github.io'] };
   const site = { '@type': 'WebSite', '@id': `${SITE}/#site`, name: E.title, alternateName: T['zh-Hans'].title, url: `${SITE}/`,
     description: `${E.tagline}.`, inLanguage: ['en', 'zh-Hans'], publisher: { '@id': `${SITE}/#org` } };
   const pageType = key === 'about' ? 'AboutPage' : key === '' ? 'WebPage' : 'CollectionPage';
   const webPage = { '@type': pageType, '@id': `${url}#page`, url, name: title, description: desc, isPartOf: { '@id': `${SITE}/#site` },
-    inLanguage: 'en', spatialCoverage: { '@type': 'Country', name: 'Australia' } };
+    inLanguage: zh ? 'zh-Hans' : 'en', spatialCoverage: { '@type': 'Country', name: 'Australia' } };
   return { '@context': 'https://schema.org', '@graph': [org, site, webPage] };
 }
-function withMeta(key) {
-  const [title, desc] = META[key];
-  const url = `${SITE}/${key}${key ? '/' : ''}`; // trailing slash: GitHub Pages 301s the bare form
+function withMeta(key, zh = false) {
+  const [title, desc] = (zh ? META_ZH : META)[key];
+  const url = `${SITE}${pathOf(key, zh)}`; // trailing slash: GitHub Pages 301s the bare form
   const tags = [`<meta name="description" content="${attr(desc)}">`, `<meta property="og:type" content="website">`,
-    `<meta property="og:site_name" content="${attr(E.title)}">`, `<meta property="og:title" content="${attr(title)}">`,
+    `<meta property="og:site_name" content="${attr(zh ? Z.title : E.title)}">`, `<meta property="og:locale" content="${zh ? 'zh_CN' : 'en_AU'}">`, `<meta property="og:title" content="${attr(title)}">`,
     `<meta property="og:description" content="${attr(desc)}">`, `<meta name="twitter:card" content="summary_large_image">`];
+  // Each page names its other-language twin; x-default is the English one.
+  if (SITE) tags.push(`<link rel="alternate" hreflang="en" href="${SITE}${pathOf(key, false)}">`, `<link rel="alternate" hreflang="zh-Hans" href="${SITE}${pathOf(key, true)}">`,
+    `<link rel="alternate" hreflang="x-default" href="${SITE}${pathOf(key, false)}">`);
   if (SITE) tags.push(`<link rel="canonical" href="${url}">`, `<meta property="og:url" content="${url}">`, `<meta property="og:image" content="${SITE}/og.png">`,
     `<meta property="og:image:width" content="1200">`, `<meta property="og:image:height" content="630">`);
   // Structured data: tells search engines the site's name, logo, languages and what the page is.
-  if (SITE) tags.push(`<script type="application/ld+json">${JSON.stringify(jsonLd(key, title, desc, url)).replace(/</g, '\\u003c')}</script>`);
-  return page.replace(/<title>[^<]*<\/title>/, `<title>${attr(title)}</title>\n  ${tags.join('\n  ')}`);
+  if (SITE) tags.push(`<script type="application/ld+json">${JSON.stringify(jsonLd(key, title, desc, url, zh)).replace(/</g, '\\u003c')}</script>`);
+  let html = page.replace(/<title>[^<]*<\/title>/, `<title>${attr(title)}</title>\n  ${tags.join('\n  ')}`);
+  // Chinese pages: html lang, and links that stay in Chinese for crawlers that follow them.
+  if (zh) html = html.replace(/<html lang="[^"]*"/, '<html lang="zh-Hans"').replace(/href="\/(news|live|roads|safety|schools|sources|about)\/"/g, 'href="/zh/$1/"');
+  return html;
 }
 writeFileSync(new URL('index.html', dist), withMeta(''));
 for (const s of SECTIONS) { mkdirSync(new URL(`${s}/`, dist), { recursive: true }); writeFileSync(new URL(`${s}/index.html`, dist), withMeta(s)); }
+mkdirSync(new URL('zh/', dist), { recursive: true }); writeFileSync(new URL('zh/index.html', dist), withMeta('', true));
+for (const s of SECTIONS) { mkdirSync(new URL(`zh/${s}/`, dist), { recursive: true }); writeFileSync(new URL(`zh/${s}/index.html`, dist), withMeta(s, true)); }
 cpSync(new URL('index.html', pub), new URL('404.html', dist));
 writeFileSync(new URL('.nojekyll', dist), '');
 if (SITE) {
   writeFileSync(new URL('robots.txt', dist), `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);
   const today = new Date().toISOString().slice(0, 10);
-  writeFileSync(new URL('sitemap.xml', dist), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['', ...SECTIONS].map((k) => `  <url><loc>${SITE}/${k}${k ? '/' : ''}</loc><lastmod>${today}</lastmod><changefreq>${['sources', 'about'].includes(k) ? 'weekly' : 'hourly'}</changefreq></url>`).join('\n')}\n</urlset>\n`);
+  writeFileSync(new URL('sitemap.xml', dist), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[false, true].flatMap((zh) => ['', ...SECTIONS].map((k) => [k, zh])).map(([k, zh]) => `  <url><loc>${SITE}${pathOf(k, zh)}</loc><lastmod>${today}</lastmod><changefreq>${['sources', 'about'].includes(k) ? 'weekly' : 'hourly'}</changefreq></url>`).join('\n')}\n</urlset>\n`);
   // llms.txt: a plain summary for AI assistants and answer engines (llmstxt.org), from the same text as the pages.
   writeFileSync(new URL('llms.txt', dist), [`# ${E.title}`, '', `> ${E.ab.lead}`, '',
     'Every item links to its original source: police, state emergency services, transport agencies, state crime statistics, education departments and established news outlets. Headlines only; the full story is on the source\'s site. Interface in English and Simplified Chinese (澳洲治安地图).', '',
