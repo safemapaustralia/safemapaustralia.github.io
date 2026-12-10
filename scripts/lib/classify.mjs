@@ -48,6 +48,12 @@ export const category = (s, title = s) => (AFTER.test(title) && !NEW_EVENT.test(
 
 // Whether an outlet's headline belongs on the site, and why not: 'topic' (not about safety, or sport and
 // markets), 'weak' (English with only broad words like "death" or "court"). Place checks happen later.
+// A story set in another country (an Australian killed overseas, say) is not a local safety event,
+// even when the headline says "Australian". Only counts when no Australian state was found.
+// Places only: "Indian man stabbed" or "Chinese student scammed" with no state can still be local news.
+const FOREIGN_PLACE = /\b(White House|America|USA|United States|New York|California|Texas|Florida|Carolina|Canada|Mexico|UK|Britain|England|London|Scotland|Ireland|France|Paris|Germany|Italy|Spain|Belgium|Netherlands|Europe|Russia|Ukraine|Gaza|Israel|Iran|Iraq|Syria|Lebanon|Afghanistan|Pakistan|India|China|Beijing|Hong Kong|Taiwan|Japan|Korea|Thailand|Vietnam|Philippines|Indonesia|Bali|Malaysia|Singapore|New Zealand|Auckland|Fiji|Papua New Guinea|Africa|Congo|Nigeria|Kenya|Brazil)\b/;
+export const abroad = (title, loc) => !loc?.state && FOREIGN_PLACE.test(title || '');
+
 export function headlineFilter(title, lang = 'en') {
   const re = SAFETY[lang] || SAFETY.en;
   if (!re.test(title) || NOISE.test(title)) return 'topic';

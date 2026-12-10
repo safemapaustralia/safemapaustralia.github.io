@@ -41,3 +41,28 @@ export function zhStatus(st, other = () => null) {
   });
   return parts.every(Boolean) ? parts.join(' · ') : null;
 }
+
+// School year ranges as the state data writes them ("Kindergarten to Year 6", "Prep Year–12", "7–10")
+// in Chinese. Returns null when the text is something else, so the page can leave it out.
+const YEAR_START = { kindergarten: '学前班', preschool: '幼儿园', 'prep year': '预备班', prep: '预备班', 'early childhood': '幼教' };
+const YEAR_SPECIAL = {
+  'hospital school': '医院学校', 'intensive english centre': '英语强化中心', 'juvenile justice establishment': '少年司法机构内的学校',
+  'medium / high support needs': '特殊教育（中高度支持）', 'nursery school (similar to a pre school)': '幼儿园',
+};
+function yearPart(s) {
+  const k = s.trim().toLowerCase();
+  if (YEAR_START[k]) return YEAR_START[k];
+  const n = k.match(/^(?:year\s*)?(\d{1,2})$/);
+  return n ? Number(n[1]) : null;
+}
+export function zhYears(y) {
+  if (!y) return null;
+  const sp = YEAR_SPECIAL[y.trim().toLowerCase()];
+  if (sp) return sp;
+  const m = y.match(/^(.+?)\s*(?:to|–|-)\s*(.+)$/i);
+  if (!m) return null;
+  const a = yearPart(m[1]), b = yearPart(m[2]);
+  if (a == null || b == null) return null;
+  if (typeof a === 'number' && typeof b === 'number') return `${a}–${b} 年级`;
+  return `${typeof a === 'number' ? `${a} 年级` : a}到 ${typeof b === 'number' ? `${b} 年级` : b}`;
+}

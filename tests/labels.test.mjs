@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { km, zhKind, zhStatus, zhImpact } from '../public/lib/labels.js';
+import { zhYears } from '../public/lib/labels.js';
 
 describe('zhStatus', () => {
   it.each([
@@ -34,5 +35,18 @@ describe('zhImpact', () => {
 describe('km', () => {
   it('measures Sydney to Melbourne', () => {
     expect(Math.round(km([-33.8688, 151.2093], [-37.8136, 144.9631]))).toBe(713);
+  });
+});
+
+describe('zhYears', () => {
+  it('translates the year ranges states publish', () => {
+    expect(zhYears('Kindergarten to Year 6')).toBe('学前班到 6 年级');
+    expect(zhYears('Prep Year–12')).toBe('预备班到 12 年级');
+    expect(zhYears('Year 7 to Year 12')).toBe('7–12 年级');
+    expect(zhYears('7–10')).toBe('7–10 年级');
+  });
+  it('gives null for text it does not know, so the page leaves it out', () => {
+    expect(zhYears('Diagnostic remedial reading assesment')).toBeNull();
+    expect(zhYears(undefined)).toBeNull();
   });
 });

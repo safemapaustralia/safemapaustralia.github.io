@@ -1,6 +1,6 @@
 // Headlines that were sorted wrongly once. Add the failing headline here before changing a rule.
 import { describe, expect, it } from 'vitest';
-import { category, headlineFilter } from '../scripts/lib/classify.mjs';
+import { abroad, category, headlineFilter } from '../scripts/lib/classify.mjs';
 
 const cases = [
   // [headline, expected category]
@@ -45,5 +45,18 @@ describe('headlineFilter', () => {
   it('reads other languages with their own words', () => {
     expect(headlineFilter('悉尼男子持刀抢劫被捕', 'zh')).toBe(null);
     expect(headlineFilter('경찰, 시드니 강도 용의자 체포', 'ko')).toBe(null);
+  });
+});
+
+describe('abroad', () => {
+  it('drops a story set overseas even when it says Australian', () => {
+    expect(abroad('Daughter pays tribute to Australian veteran Shane Hudson killed in Pakistan following terror attack', { state: '' })).toBe(true);
+  });
+  it('keeps local stories that only mention a nationality', () => {
+    expect(abroad('Indian student stabbed after night out', { state: '' })).toBe(false);
+    expect(abroad('Chinese tourist scammed out of $20,000', { state: '' })).toBe(false);
+  });
+  it('keeps anything with an Australian state', () => {
+    expect(abroad('Man from New Zealand charged over Sydney assault', { state: 'NSW' })).toBe(false);
   });
 });

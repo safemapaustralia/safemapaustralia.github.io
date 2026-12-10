@@ -65,6 +65,26 @@ console.log('Visitor flow (desktop)');
   await close();
 }
 
+console.log('Area safety: open and close a suburb');
+{
+  const { page, errors, close } = await open('/safety/');
+  const area = () => page.evaluate(() => (document.querySelector('#area [data-back]') ? document.querySelector('#area h3, #area h2')?.innerText || 'open' : ''));
+  await page.evaluate(() => __map.jumpTo({ center: [151.003, -33.815], zoom: 13 })); await page.waitForTimeout(2500);
+  const c = await page.evaluate(() => { const r = __map.getCanvas().getBoundingClientRect(); const p = __map.project([151.003, -33.815]); return [r.left + p.x, r.top + p.y]; });
+  await page.mouse.click(...c); await page.waitForTimeout(1200);
+  ok(/Parramatta/.test(await area()), 'clicking a suburb on the map opens it');
+  await page.mouse.click(...c); await page.waitForTimeout(1200);
+  ok(!/Parramatta/.test(await area()), 'clicking the same suburb again closes it');
+  await page.mouse.click(...c); await page.waitForTimeout(1200);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(800);
+  ok(!/Parramatta/.test(await area()), 'Escape closes the open suburb');
+  await page.mouse.click(...c); await page.waitForTimeout(1200);
+  await page.click('[data-back]'); await page.waitForTimeout(800);
+  ok(!/Parramatta/.test(await area()), '"All areas" closes the open suburb');
+  ok(errors.length === 0, `no script errors${errors.length ? `: ${errors.join(' | ')}` : ''}`);
+  await close();
+}
+
 console.log('Odd input');
 {
   const { page, errors, close } = await open('/news/');

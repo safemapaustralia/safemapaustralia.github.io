@@ -3,7 +3,7 @@
 // are kept (no description, no images, no article text). Writes data/media.json.
 import { readFile, writeFile } from 'node:fs/promises';
 import { FEEDS } from './media-feeds.mjs';
-import { FOREIGN, category, headlineFilter } from './lib/classify.mjs';
+import { FOREIGN, abroad, category, headlineFilter } from './lib/classify.mjs';
 
 const UA = 'Mozilla/5.0 (compatible; au-safety-news/0.1; reads public RSS feeds, headline + link only)';
 const decode = (s) => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
@@ -122,6 +122,7 @@ for (const feed of FEEDS) {
       const loc = locate(hay, feed.state);
       // No Australian place named: from an Australian outlet it is still a local story unless the title names
       // another country (world desks run plenty of foreign crime). Shown as Australia-wide, never placed on the map.
+      if (abroad(it.title, loc)) { drop.notAu++; dropped.push('A ' + it.title); continue; }
       if (!loc.state && !loc.national && !FOREIGN.test(hay)) Object.assign(loc, { national: true });
       if (!loc.state && !loc.national) { drop.notAu++; dropped.push('A ' + it.title); continue; } // keep Australian stories only (world news has no Australian place)
       // No description: many crime stories are wire copy whose terms forbid republishing text.
@@ -143,6 +144,7 @@ let carried = 0;
 for (const x of prev) {
   const links = [x.link, ...(x.also || []).map((a) => a.link)];
   if (links.some((l) => seen.has(l)) || seen.has(x.title.toLowerCase()) || !x.date || new Date(x.date) < cutoff) continue;
+  if (abroad(x.title, x)) continue; // the rules may have changed since it was kept
   for (const a of x.also || []) out.push({ ...x, title: a.title, link: a.link, outlet: a.outlet, also: undefined });
   delete x.also; x.category = category(x.title); // classify again: the rules may have changed
   // Place again too, but only to fix a wrong state: the title alone knows less than the original text did.

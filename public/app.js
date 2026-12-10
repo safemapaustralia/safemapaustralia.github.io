@@ -1,6 +1,6 @@
 import { LANGS, T } from './i18n.js';
 import { scene } from './scenes.js';
-import { km, zhKind, zhStatus, zhImpact } from './lib/labels.js';
+import { km, zhKind, zhStatus, zhImpact, zhYears } from './lib/labels.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -673,7 +673,7 @@ function schoolDetail(x, i) {
   const newsNear = [...news.items, ...media.items].filter((n) => n.at && !n.approx && km(n.at, x.at) <= 5).length;
   const icseaPct = x.icsea ? Math.max(0, Math.min(100, ((x.icsea - 700) / 600) * 100)) : null;
   const facts = [
-    [t().sLevel, `${t().level2[x.level]}${x.years ? ` · ${esc(x.years)}` : ''}`],
+    [t().sLevel, `${t().level2[x.level]}${(() => { const y = lang === 'zh-Hans' ? zhYears(x.years) : x.years; return y ? ` · ${esc(y)}` : ''; })()}`],
     [t().sSector, t().sector[x.sector]],
     [t().students, x.enrol ? num(Math.round(x.enrol)) : ''],
     [t().dWhere, [x.sub, x.pc, stName(x.st)].filter(Boolean).map(esc).join(', ')],
@@ -1190,6 +1190,8 @@ function initMap() {
     map.on('click', 'areas-fill', (e) => {
       if (e.originalEvent.target.closest?.('.pin')) return;
       const p = e.features[0].properties;
+      // Clicking the open suburb again closes it, like the "All areas" button.
+      if (areaName === p.n && areaState === p.st) { closeArea(); return; }
       openArea(p.n, p.st, false);
     });
     applyLayers();
@@ -1425,6 +1427,11 @@ function tabCount(k) {
 
 // Empty list inside a scope: say how many there are with a wider radius, one tap to widen.
 function emptyMsg(base, countAt) {
+  // Zoomed in with the list following the map: say so, and offer everything, if there is anything elsewhere.
+  if (!scope && view && follow) {
+    const f0 = follow; follow = false; const all = countAt(); follow = f0;
+    if (all) return `<div class="empty scoped"><p>${t().vNone}</p><button class="btn" data-vfollow="0">${t().vAllN.replace('{n}', all)}</button></div>`;
+  }
   if (!scope) return `<p class="empty">${base}</p>`;
   const r0 = scope.r, wider = RADII.filter((r) => r > r0).map((r) => { scope.r = r; const n = countAt(); return [r, n]; }).find(([, n]) => n);
   scope.r = r0;
@@ -1820,7 +1827,10 @@ $('detail').addEventListener('click', (e) => {
   const st = e.target.closest('[data-step]');
   if (st) { const p = detailPos(), nx = p.list[p.at + +st.dataset.step]; if (nx) { selected = null; select(nx.kind, nx.i, 'step'); } return; }
 });
+function closeArea() { areaName = areaState = null; highlightArea(); render(); $('body').scrollTop = 0; }
 addEventListener('keydown', (e) => {
+  // Escape with no item open closes the open suburb (Area safety).
+  if (e.key === 'Escape' && !selected && !page && areaName && !e.target.matches('input, select')) { closeArea(); return; }
   if (!selected || e.target.matches('input, select')) return;
   if (e.key === 'Escape') select(selected.kind, selected.i);
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); $('detail').querySelector(`[data-step="${e.key === 'ArrowDown' ? 1 : -1}"]`)?.click(); }
@@ -1881,7 +1891,7 @@ $('area').onclick = (e) => {
     watch = has ? watch.filter((w) => !(w.n === areaName && w.st === areaState)) : [...watch, { n: areaName, st: areaState }];
     localStorage.setItem('watch', JSON.stringify(watch)); renderArea(); return;
   }
-  if (e.target.closest('[data-back]')) { areaName = areaState = null; highlightArea(); render(); $('body').scrollTop = 0; return; }
+  if (e.target.closest('[data-back]')) { closeArea(); return; }
   const c = e.target.closest('[data-n]'); if (c) openArea(c.dataset.n, c.dataset.st);
 };
 $('cats').onclick = (e) => { const b = e.target.closest('[data-c]'); if (b) { cat = b.dataset.c; renderNews(); drawMarkers(); } };
