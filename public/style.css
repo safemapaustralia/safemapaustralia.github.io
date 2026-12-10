@@ -1234,3 +1234,7 @@ body.sp-open #tabs button.on em { background: rgba(15,27,51,.06); color: var(--m
   body.wide #layers, body.wide .maplibregl-marker { display: none; }
   body.wide .panel.has-detail > .hero { padding-right: calc(min(560px, 45%) + 16px); }
 }
+/* "Somewhere in this city": the ring matches the map's 15 km area (zoom 10 in the detail, 9 in cards),
+   so a city-only story reads as an area, not a pin. */
+.cover.sm.is-approx::after { width: 46px; height: 46px; margin: -23px 0 0 -23px; }
+.cover.big.is-approx::after { width: 240px; height: 240px; margin: -120px 0 0 -120px; border-width: 2px; box-shadow: 0 0 0 2px var(--c); }

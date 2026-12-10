@@ -56,13 +56,21 @@ function standsAlone(s, re) {
 
 const CAPITALS = new Set(['Sydney', 'Melbourne', 'Brisbane', 'Perth', 'Adelaide', 'Hobart', 'Darwin', 'Canberra']);
 const CBD = /\bCBD\b|city cent(re|er)|central business district/i;
+const UNCOVERED = new Set(['WA', 'TAS', 'NT']); // states without suburb boundaries in stats.json
 function locate(s, feedState) {
   // A state named in the text wins over a same-named suburb elsewhere.
   const named = Object.entries(STATE_WORDS).filter(([, re]) => re.test(s)).map(([st]) => st);
-  for (const x of SUBURBS) if (standsAlone(s, x.re) && (!named.length || named.includes(x.state))) {
-    // "Melbourne man charged" names the city, not the CBD suburb: capital names count as a city-level place
-    // unless the text actually says CBD / city centre.
-    if (CAPITALS.has(x.name) && !CBD.test(s)) continue;
+  // For a suburb name that exists in several states, a city named in the text decides too:
+  // "Northbridge attack ... Perth Airport" is Northbridge WA, not NSW.
+  const cityStates = CITIES.filter(([en, , , , zh]) => new RegExp(`\\b${en}\\b`).test(s) || zh.some((z) => s.includes(z))).map(([, st]) => st);
+  const hits = SUBURBS.filter((x) => standsAlone(s, x.re) && (!named.length || named.includes(x.state)) && !(CAPITALS.has(x.name) && !CBD.test(s)));
+  const pick = hits.find((x) => hits.some((y) => y !== x && y.name === x.name) ? cityStates.includes(x.state) || x.state === feedState : true) || hits[0];
+  // "Melbourne man charged" names the city, not the CBD suburb: capital names count as a city-level place
+  // unless the text actually says CBD / city centre (filtered above).
+  // Our suburb list has no WA, TAS or NT suburbs: when the outlet's state or a city in the text points there
+  // (The West Australian, "Perth Airport"), a same-named suburb in another state is likely the wrong one.
+  const hint = named.length ? [] : [feedState, ...cityStates].filter((st) => UNCOVERED.has(st));
+  for (const x of (pick ? [pick, ...hits] : hits).filter((y) => !hint.length || hint.includes(y.state))) {
     const c = centreOf.get(`${x.name}|${x.state}`);
     if (c) return { place: x.name, state: x.state, at: c.map((v) => Number(v.toFixed(4))) };
   }
@@ -136,7 +144,11 @@ for (const x of prev) {
   const links = [x.link, ...(x.also || []).map((a) => a.link)];
   if (links.some((l) => seen.has(l)) || seen.has(x.title.toLowerCase()) || !x.date || new Date(x.date) < cutoff) continue;
   for (const a of x.also || []) out.push({ ...x, title: a.title, link: a.link, outlet: a.outlet, also: undefined });
-  delete x.also; x.category = category(x.title); out.push(x); links.forEach((l) => seen.add(l)); carried++; // classify again: the rules may have changed
+  delete x.also; x.category = category(x.title); // classify again: the rules may have changed
+  // Place again too, but only to fix a wrong state: the title alone knows less than the original text did.
+  const fresh = locate(x.title, FEEDS.find((f) => f.outlet === x.outlet)?.state);
+  if (fresh.state && x.state && fresh.state !== x.state) { delete x.approx; Object.assign(x, fresh); }
+  links.forEach((l) => seen.add(l)); carried++;
 }
 // Second pass for stories with no known place: "in Mount Druitt", "at Narre Warren". Looked up once on
 // OpenStreetMap Nominatim (max 1 request a second, cached in data/geocache.json, shared with fetch.mjs).

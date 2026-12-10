@@ -26,7 +26,7 @@ createServer(async (req, res) => {
   if (url === '/sitemap.xml') {
     const _b = `${req.headers['x-forwarded-proto'] || 'http'}://${req.headers.host}`;
     res.writeHead(200, { 'Content-Type': 'application/xml' });
-    return res.end(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['', 'news', 'live', 'roads', 'safety', 'schools', 'sources', 'about'].map((k) => `  <url><loc>${base}/${k}</loc></url>`).join('\n')}\n</urlset>\n`);
+    return res.end(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['', 'news', 'live', 'roads', 'safety', 'schools', 'sources', 'about'].map((k) => `  <url><loc>${base}/${k}${k ? "/" : ""}</loc></url>`).join('\n')}\n</urlset>\n`);
   }
   // Generated data lives in data/; a few fixed files (state outlines) ship in public/.
   const inData = /^\/[\w-]+\.(geo)?json$/.test(url) && (await stat(join(root, 'data', url)).then(() => true, () => false));

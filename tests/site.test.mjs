@@ -47,7 +47,9 @@ describe('build', () => {
     const desc = html.match(/<meta name="description" content="([^"]+)"/)?.[1];
     expect(desc?.length).toBeGreaterThan(50);
     expect(desc.length).toBeLessThan(300);
-    expect(html).toContain(`<link rel="canonical" href="https://example.test/${s}">`);
+    expect(html).toContain(`<link rel="canonical" href="https://example.test/${s}${s ? '/' : ''}">`);
+    const ld = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1]);
+    expect(ld['@graph'].map((x) => x['@type'])).toContain('WebSite');
     expect(html).toContain('<meta property="og:image" content="https://example.test/og.png">');
     expect(html.match(/<title>/g)).toHaveLength(1);
   });
@@ -57,7 +59,10 @@ describe('build', () => {
   });
   it('writes robots.txt and a sitemap with every section', () => {
     expect(page('robots.txt')).toContain('Sitemap: https://example.test/sitemap.xml');
-    for (const s of SECTIONS) expect(page('sitemap.xml')).toContain(`https://example.test/${s}<`);
+    for (const s of SECTIONS) expect(page('sitemap.xml')).toContain(`https://example.test/${s}/<`);
+  });
+  it('writes llms.txt with every main section', () => {
+    for (const s of ['news', 'live', 'roads', 'safety', 'schools']) expect(page('llms.txt')).toContain(`https://example.test/${s}/`);
   });
   it('ships the icons, the share image and a 404 page', () => {
     for (const f of ['og.png', 'favicon.svg', 'apple-touch-icon.png', '404.html', '.nojekyll']) expect(() => page(f)).not.toThrow();

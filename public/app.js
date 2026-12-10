@@ -352,7 +352,7 @@ function detailHtml(item, kind) {
     ${kind === 'news' || kind === 'media' ? placeBox(item) : ''}
     ${around}
     <div class="d-actions"${item.video ? ' hidden' : ''}><a class="btn" href="${esc(item.link)}" target="_blank" rel="noopener">${kind === 'media' ? t().story : kind === 'live' || kind === 'road' ? t().open : t().read} ↗</a>${trLink(item, 'btn ghost')}
-      ${item.at ? `<button class="btn ghost" data-zoom>${t().dZoom}</button>` : ''}</div>
+      ${item.at && !item.approx ? `<button class="btn ghost" data-zoom>${t().dZoom}</button>` : ''}</div>
   </div></div>`;
 }
 
@@ -698,9 +698,22 @@ function schoolDetail(x, i) {
 $('schoolf').addEventListener('click', (e) => { const b = e.target.closest('[data-sl]'); if (b) { schoolLevel = b.dataset.sl; schoolMore = 0; selected = null; renderDetail(); renderSchools(); } });
 $('schools').addEventListener('click', (e) => { if (e.target.closest('[data-smore]')) { schoolMore += 40; renderSchools(); } });
 
+// Load one of our data files. Any failure (offline, server error, half-written or wrong-shaped JSON)
+// gives null, so a single bad file leaves its section empty instead of breaking the page.
+// `need` lists the array fields the file must have to be used.
+async function getData(url, need = []) {
+  try {
+    const r = await fetch(url);
+    if (!r.ok) return null;
+    const d = await r.json();
+    if (!d || typeof d !== 'object' || need.some((k) => !Array.isArray(d[k]))) return null;
+    return d;
+  } catch { return null; }
+}
+
 // ---------- suburbs ----------
 function loadStats() {
-  statsLoading ??= fetch('/stats.json').then((r) => r.json()).then((d) => { stats = d; fillSuggestions(); render(); });
+  statsLoading ??= getData('/stats.json', ['suburbs']).then((d) => { if (!d) { statsLoading = null; return; } stats = d; fillSuggestions(); render(); });
   return statsLoading;
 }
 function fillSuggestions() {
@@ -783,7 +796,7 @@ function hazardHtml() {
 let places = null, placesLoading = null;
 let crashes = null, crashesLoading = null, schools = null, schoolsLoading = null;
 function loadCrashes() {
-  crashesLoading ??= fetch('/crashes.json').then((r) => (r.ok ? r.json() : null)).then((d) => {
+  crashesLoading ??= getData('/crashes.json', ['points']).then((d) => {
     crashes = d; if (!d) return;
     if (map?.getSource('crashes')) map.getSource('crashes').setData(crashGeo());
     if (areaName) renderArea(); if (selected) renderDetail(); if (tab === 'roads') renderRoads();
@@ -791,7 +804,7 @@ function loadCrashes() {
   return crashesLoading;
 }
 function loadSchools() {
-  schoolsLoading ??= fetch('/schools.json').then((r) => (r.ok ? r.json() : null)).then((d) => {
+  schoolsLoading ??= getData('/schools.json', ['schools']).then((d) => {
     schools = d; if (!d) return;
     applySchoolLayer(); renderSchools(); if (areaName) renderArea(); if (selected?.kind === 'school') renderDetail();
   });
@@ -824,7 +837,7 @@ function crashBox(s) {
     <p class="s2">${t().crashNote}</p></div>`;
 }
 function loadPlaces() {
-  placesLoading ??= fetch('/places.json').then((r) => (r.ok ? r.json() : { police: [] })).then((d) => { places = d; if (areaName) renderArea(); });
+  placesLoading ??= getData('/places.json', ['police']).then((d) => { places = d || { police: [] }; if (areaName) renderArea(); });
   return placesLoading;
 }
 function nearbyHtml(s) {
@@ -1146,7 +1159,7 @@ function initMap() {
       map.addSource(id, { type: 'raster', tiles, tileSize: 256, minzoom: mz, attribution: 'Hazard maps: NSW Planning, Vicmap (CC BY 4.0)' });
       map.addLayer({ id, type: 'raster', source: id, minzoom: mz, layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.55 } });
     }
-    areasGeo = await (await fetch('/areas.geojson')).json();
+    areasGeo = (await getData('/areas.geojson', ['features'])) || { type: 'FeatureCollection', features: [] };
     map.addSource('areas', { type: 'geojson', data: areasGeo });
     const firstLabel = map.getStyle().layers.find((l) => l.type === 'symbol')?.id;
     map.addLayer({ id: 'areas-fill', type: 'fill', source: 'areas', paint: {
@@ -1356,7 +1369,7 @@ const STATE_BOUNDS = { WA: [[112.9, -35.2], [129, -13.7]], TAS: [[143.8, -43.7],
 function fitState(st) { if (map && STATE_BOUNDS[st]) map.fitBounds(STATE_BOUNDS[st], { padding: 30 }); }
 
 async function openArea(name, state, fly = true) {
-  areaName = name; areaState = state; tab = 'safety'; history.pushState(null, '', '/safety');
+  areaName = name; areaState = state; tab = 'safety'; history.pushState(null, '', '/safety/');
   await loadStats();
   render();
   highlightArea();
@@ -1688,11 +1701,11 @@ function renderAbout() {
       ${floats.slice(0, 2).map((f, i) => `<div class="ab-f l${i}" style="--d:${i * 120}ms">${f}</div>`).join('')}
       ${floats.slice(2).map((f, i) => `<div class="ab-f r${i}" style="--d:${(i + 2) * 120}ms">${f}</div>`).join('')}
       <div class="ab-mid"><p class="sp-eyebrow">${t().title}</p><h2 id="aboutpage-h">${A.title}</h2><p class="sp-lead">${A.lead}</p>
-        <div class="ab-cta"><a class="btn" href="/news" data-ab-close>${A.open}</a><a class="btn ghost2" href="/sources" data-sp-open>${t().spTitle}</a></div></div>
+        <div class="ab-cta"><a class="btn" href="/news/" data-ab-close>${A.open}</a><a class="btn ghost2" href="/sources/" data-sp-open>${t().spTitle}</a></div></div>
     </header>
     <section class="ab-why"><h3>${A.why[0]}</h3>${A.why[1].map((x) => `<p>${x}</p>`).join('')}</section>
     <div class="ab-grid">${A.blocks.map(([h, p]) => `<section><h3>${h}</h3><p>${p}</p></section>`).join('')}</div>
-    <a class="srcbtn ab-src" href="/sources" data-sp-open><b>${t().spTitle}</b><span>${t().spOpen} →</span></a>
+    <a class="srcbtn ab-src" href="/sources/" data-sp-open><b>${t().spTitle}</b><span>${t().spOpen} →</span></a>
     <section class="sp-partner" id="contact"><div><h3>${A.contactH}</h3><p>${A.contactP}</p></div>
       ${cform}</section>
     <p class="sp-foot">${t().spFoot}</p>
@@ -1715,20 +1728,20 @@ const showSources = (on) => showPage(on ? 'sources' : null);
 const pageFromUrl = () => ({ '/sources': 'sources', '/about': 'about' })[location.pathname.replace(/\/$/, '')] || null;
 document.addEventListener('click', (e) => {
   const o = e.target.closest('[data-sp-open], [data-ab-open]');
-  if (o) { e.preventDefault(); const p = o.matches('[data-ab-open]') ? 'about' : 'sources'; history.pushState(null, '', `/${p}`); showPage(p); return; }
-  if (e.target.closest('[data-sp-close], [data-ab-close]')) { history.pushState(null, '', `/${tab}`); showPage(null); }
+  if (o) { e.preventDefault(); const p = o.matches('[data-ab-open]') ? 'about' : 'sources'; history.pushState(null, '', `/${p}/`); showPage(p); return; }
+  if (e.target.closest('[data-sp-close], [data-ab-close]')) { history.pushState(null, '', `/${tab}/`); showPage(null); }
 });
 addEventListener('popstate', () => showPage(pageFromUrl()));
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && page) { history.pushState(null, '', `/${tab}`); showPage(null); } });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && page) { history.pushState(null, '', `/${tab}/`); showPage(null); } });
 function sourcesHtml() {
   const feeds = media.feeds || [];
   const down = [...(media.status || []).filter((x) => !x.ok).map((x) => x.outlet), ...(roads.status || []).filter((x) => !x.ok).map((x) => x.name), ...(air?.status || []).filter((x) => !x.ok).map((x) => `${t().lay.air} ${x.name}`)];
-  return `<a class="srcbtn" href="/sources" data-sp-open><b>${t().srcSummary.replace('{n}', feeds.length + news.sources.filter((x) => x.feed).length)}</b><span>${t().spOpen} →</span></a>
+  return `<a class="srcbtn" href="/sources/" data-sp-open><b>${t().srcSummary.replace('{n}', feeds.length + news.sources.filter((x) => x.feed).length)}</b><span>${t().spOpen} →</span></a>
     ${down.length ? `<p class="src-down">${t().srcDown.replace('{s}', [...new Set(down)].map(esc).join(t().listSep))}</p>` : ''}`;
 }
 
 // ---------- events ----------
-$('lang').onclick = (e) => { const l = e.target.dataset.lang; if (l) { lang = l; localStorage.setItem('lang', l); primeTr(); render(); setMeta(); if (page) showPage(page); if (map?.getStyle()) setMapLang(); } };
+$('lang').onclick = (e) => { const l = e.target.dataset.lang; if (l) { lang = l; localStorage.setItem('lang', l); primeTr(); render(); if (selected) renderDetail(); setMeta(); if (page) showPage(page); if (map?.getStyle()) setMapLang(); } };
 const onScope = (e) => {
   const b = e.target.closest('[data-scope],[data-r]'); if (!b) return;
   if (b.dataset.r) return setScope({ ...scope, r: +b.dataset.r });
@@ -1750,7 +1763,7 @@ $('layers').addEventListener('click', (e) => {
 $('tabs').onclick = (e) => {
   const k = e.target.closest('[data-tab]')?.dataset.tab; if (!k) return;
   if (page) showPage(null); // the header stays on the sources and about pages: a tab goes back to the map
-  tab = k; selected = null; renderDetail(); if (location.pathname.replace(/\/$/, '') !== `/${k}`) history.pushState(null, '', `/${k}`); setMeta();
+  tab = k; selected = null; renderDetail(); if (location.pathname.replace(/\/$/, '') !== `/${k}`) history.pushState(null, '', `/${k}/`); setMeta();
   if (k === 'safety') loadStats();
   if (k === 'roads') loadCrashes();
   if (k === 'schools') { loadSchools(); loadStats(); }
@@ -1913,22 +1926,22 @@ render();
 initMap();
 // Headlines translated on the server (scripts/translate.mjs) work in every browser; the browser's own
 // translator only fills the gaps. File keys are "zh|title" / "en|title", the cache uses trKey's format.
-fetch('/translations.json').then((r) => r.ok ? r.json() : null).then((d) => {
+getData('/translations.json').then((d) => {
   if (!d) return;
   for (const [k, v] of Object.entries(d)) trCache.set(k.startsWith('zh|') ? k.slice(3) : k, v);
   render(); if (selected) renderDetail();
 }).catch(() => {});
-news = await (await fetch('/news.json')).json();
-news.live ??= [];
+news = { ...news, ...(await getData('/news.json', ['items'])) };
+for (const k of ['live', 'sources', 'status']) if (!Array.isArray(news[k])) news[k] = [];
 render();
-fetch('/media.json').then((r) => r.ok ? r.json() : null).then((d) => { if (d) { media = d; render(); if (pageFromUrl()) showPage(pageFromUrl()); } });
+getData('/media.json', ['items']).then((d) => { if (d) { media = d; render(); if (pageFromUrl()) showPage(pageFromUrl()); } });
 if (tab === 'safety') loadStats();
 if (tab === 'roads') loadCrashes();
-fetch('/incidents.json').then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) { inc = d; render(); } });
-fetch('/air.json').then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) { air = d; render(); } });
-fetch('/cameras.json').then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) { cams = d; render(); } });
-fetch('/hotspots.json').then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) { hot = d; render(); } });
-fetch('/roads.json').then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) { roads = d; render(); } });
+getData('/incidents.json', ['items']).then((d) => { if (d) { inc = d; render(); } });
+getData('/air.json', ['points']).then((d) => { if (d) { air = d; render(); } });
+getData('/cameras.json', ['points']).then((d) => { if (d) { cams = d; render(); } });
+getData('/hotspots.json', ['points']).then((d) => { if (d) { hot = d; render(); } });
+getData('/roads.json', ['items']).then((d) => { if (d) { roads = d; render(); } });
 const onUrl = () => {
   const h = tabFromUrl();
   if (SECTIONS[h] && h !== tab) document.querySelector(`#tabs [data-tab="${h}"]`)?.click();
@@ -1945,7 +1958,7 @@ function setMeta() {
   m.content = `${t().tagline}. ${(sub || '').replace(/\{n\}\s*/, '')}`.trim();
   let c = document.querySelector('link[rel=canonical]');
   if (!c) { c = document.createElement('link'); c.rel = 'canonical'; document.head.append(c); }
-  c.href = `${location.origin}/${page || tab}`;
+  c.href = `${location.origin}/${page || tab}/`;
   if (page) m.content = page === 'about' ? t().ab.lead : t().spLead;
 }
 setMeta();
