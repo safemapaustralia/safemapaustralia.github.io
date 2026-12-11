@@ -414,7 +414,7 @@ function newsFiltered(skipCat) {
 function newsCard({ kind, i: id, x: i }) {
   if (kind === 'media') return mediaCard(i, id);
   const gt = LANGS[lang].gt;
-  const dist = here && i.at ? `<span class="dist">${t().km.replace('{d}', Math.round(km(here, i.at)))}</span>` : '';
+  const dist = here && i.at && !i.approx ? `<span class="dist">${t().km.replace('{d}', Math.round(km(here, i.at)))}</span>` : '';
   const sel = selected?.kind === 'news' && selected.i === id;
   return `<article tabindex="0" class="card has-cover${sel ? ' sel' : ''}" data-kind="news" data-i="${id}">${cover(i, 'news')}<div class="card-main">
     <div class="card-top"><span class="dot" style="--c:var(--c-${i.category})"></span><b>${typeLabel(i)}</b>${statusTag(i)}
@@ -441,7 +441,9 @@ function renderNews() {
     CATS.filter((c) => counts[c] || c === cat).map((c) =>
       `<button class="chip ${c === cat ? 'on' : ''}" data-c="${c}"><span class="dot" style="--c:var(--c-${c})"></span>${t().cat[c]} <em>${counts[c]}</em></button>`).join('');
   let items = newsFiltered(false);
-  if (here) items = [...items].sort((a, b) => (a.x.at ? km(here, a.x.at) : 1e9) - (b.x.at ? km(here, b.x.at) : 1e9));
+  // A story placed only at a city's centre (approx) has no real distance: it sorts as if 15 km further away.
+  const away = (x) => (x.at ? km(here, x.at) + (x.approx ? 15 : 0) : 1e9);
+  if (here) items = [...items].sort((a, b) => away(a.x) - away(b.x));
   const today = dayKey(new Date()), yest = dayKey(new Date(Date.now() - 864e5));
   // Draw 80 cards at a time (600+ cards at once froze the page after every map move); more load on scroll.
   const sig = `${kw}|${cat}|${range}|${src}|${mediaLang}|${$('state').value}|${!!here}|${scope?.name || ''}`;
@@ -588,7 +590,7 @@ function renderLive() {
 
 // ---------- media ----------
 function mediaCard(x, i) {
-  const dist = here && x.at ? `<span class="dist">${t().km.replace('{d}', Math.round(km(here, x.at)))}</span>` : '';
+  const dist = here && x.at && !x.approx ? `<span class="dist">${t().km.replace('{d}', Math.round(km(here, x.at)))}</span>` : '';
   const sel = selected?.kind === 'media' && selected.i === i;
   return `<article tabindex="0" class="card has-cover${sel ? ' sel' : ''}" data-kind="media" data-i="${i}">${cover(x, 'media')}<div class="card-main">
     <div class="card-top"><span class="dot" style="--c:var(--c-${x.category})"></span><b>${typeLabel(x)}</b>${statusTag(x)}
