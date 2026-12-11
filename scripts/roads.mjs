@@ -6,6 +6,7 @@
 // Writes data/roads.json { updated, status, items: [{ type, kind, title, status, place, state, at, date, source, link }] }.
 import { writeFile } from 'node:fs/promises';
 import GtfsRt from 'gtfs-realtime-bindings';
+import { suburbCentres, suburbIn } from './lib/suburb-at.mjs';
 import { readFile } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -199,4 +200,35 @@ for (const [name, fn] of jobs) {
     console.log(`${name} failed: ${e.message}${kept.length ? ` (kept ${kept.length} from ${last})` : ''}`);
   }
 }
+// Transit alerts carry no coordinates: place each at the suburb its title names, when it names one.
+const centres = suburbCentres(await readFile(new URL('../data/areas.geojson', import.meta.url), 'utf8').then(JSON.parse, () => null));
+for (const x of items) if (!x.at && ['train', 'tram', 'bus', 'ferry'].includes(x.type)) {
+  const hit = suburbIn(x.title, x.state, centres);
+  if (hit) Object.assign(x, { at: hit.at, place: hit.place }); // a suburb centre, like every other dot on the map
+}
+// Queensland's crime areas are regions, not suburbs, so its stops are looked up by name on OpenStreetMap
+// Nominatim instead: at most 1 request a second and 30 a run, cached in data/geocache.json (shared with media.mjs).
+const gcUrl = new URL('../data/geocache.json', import.meta.url);
+const gc = await readFile(gcUrl, 'utf8').then(JSON.parse, () => ({}));
+let lookups = 0;
+for (const x of items) {
+  if (x.at || x.state !== 'QLD' || !['train', 'tram', 'bus', 'ferry'].includes(x.type)) continue;
+  // "Pine Road, Richlands - temporary stop closure" -> Richlands; "Moorooka station - extended closure" -> Moorooka
+  const name = x.title.match(/,\s*([A-Z][\w' ]{2,30}?)\s+[-–]\s/)?.[1] || x.title.match(/^([A-Z][\w' ]{2,30}?) station\b/)?.[1];
+  if (!name || /^Central$/i.test(name)) continue;
+  const key = `m:${name}|QLD`;
+  if (!(key in gc)) {
+    if (lookups >= 30) continue;
+    lookups++;
+    await new Promise((r) => setTimeout(r, 1100));
+    const q = new URLSearchParams({ q: `${name}, Queensland, Australia`, format: 'jsonv2', limit: '1', countrycodes: 'au', featureType: 'settlement', addressdetails: '1' });
+    try {
+      const r = await fetch(`https://nominatim.openstreetmap.org/search?${q}`, { headers: { 'User-Agent': 'SafeMapAustralia/1.0 (open-data news map)' }, signal: AbortSignal.timeout(15000) });
+      const [h] = r.ok ? await r.json() : [];
+      gc[key] = h ? { at: [Number((+h.lat).toFixed(4)), Number((+h.lon).toFixed(4))], state: 'QLD', type: h.addresstype || '' } : null;
+    } catch { continue; }
+  }
+  if (gc[key]?.at) Object.assign(x, { at: gc[key].at, place: name });
+}
+if (lookups) await writeFile(gcUrl, JSON.stringify(gc));
 await writeFile(new URL('../data/roads.json', import.meta.url), JSON.stringify({ updated: new Date().toISOString(), status, items }));
