@@ -913,6 +913,9 @@ function nearbyHtml(s) {
 // ---------- statistics ----------
 // Area safety overview: pick a state (chips), then one summary card, then a ranked list with bars.
 let rankDir = 'high';
+// Area safety has two views, one at a time: suburb crime rates, or the recent incidents list.
+let safeView = 'rates';
+const safeSeg = () => `<div class="seg safe-seg">${['rates', 'inc'].map((v) => `<button class="${safeView === v ? 'on' : ''}" data-sv="${v}">${t().safeViews[v]}</button>`).join('')}</div>`;
 function incBase() {
   const since = Date.now() - incDays * 864e5;
   return (inc?.items || []).map((x, i) => ({ x, i })).filter(({ x }) => +new Date(x.date) >= since && (x.category !== 'fire' || subOf(x) === 'arson') // bushfire news is not a crime report
@@ -933,7 +936,7 @@ function incBlock() {
   const keys = [...new Set(base.map(({ x }) => subOf(x) || x.category))];
   const cnt = (k) => base.filter(({ x }) => (subOf(x) || x.category) === k).length;
   keys.sort((a, b) => cnt(b) - cnt(a));
-  return `<section class="incs"><div class="inc-head"><h4>${t().incTitle}</h4>
+  return `<section class="incs"><div class="inc-head"><h4 class="sr-only">${t().incTitle}</h4>
       <span class="segs">${[7, 30, 90].map((d) => `<button class="seg ${d === incDays ? 'on' : ''}" data-incd="${d}">${t().incDays.replace('{d}', d)}</button>`).join('')}</span></div>
     <p class="inc-note">${t().incNote.replace('{p}', scope ? esc(scope.name) : rankState ? stName(rankState) : t().allStates)}</p>
     ${keys.length > 1 ? `<div class="chips">${['', ...keys].map((k) => `<button class="chip ${k === incSub ? 'on' : ''}" data-incs="${k}">${k ? t().sub[k] || t().cat[k] : t().all} <em>${k ? cnt(k) : base.length}</em></button>`).join('')}</div>` : ''}
@@ -949,7 +952,7 @@ function applyInc() {
   if (!map?.getSource('inc')) return;
   const pts = incFiltered().filter(({ x }) => x.at && !x.approx);
   map.getSource('inc').setData({ type: 'FeatureCollection', features: pts.map(({ x, i }) => ({ type: 'Feature', properties: { i, c: x.category }, geometry: { type: 'Point', coordinates: [x.at[1], x.at[0]] } })) });
-  for (const id of ['inc-pt']) map.setLayoutProperty(id, 'visibility', tab === 'safety' && !areaName ? 'visible' : 'none');
+  for (const id of ['inc-pt']) map.setLayoutProperty(id, 'visibility', tab === 'safety' && !areaName && safeView === 'inc' ? 'visible' : 'none');
 }
 function renderStats() {
   if (!stats) { $('stats').innerHTML = skeleton(5); return; }
@@ -998,7 +1001,7 @@ function renderStats() {
         <b>${rateOf(x)}<small>${t().perKShort}</small></b></button>`).join('')}</div>
       <p class="note">${t().rankNote}</p><p class="context">${t().rankContext}</p>`;
   }
-  $('stats').innerHTML = fbar + gapNote('safety') + quickHtml + summary + incBlock() + list;
+  $('stats').innerHTML = fbar + safeSeg() + gapNote('safety') + (safeView === 'inc' ? incBlock() : quickHtml + summary + list);
   applyInc();
 }
 // All of Australia: one row per state. States count offences differently, so suburbs are only ranked inside a state.
@@ -1008,16 +1011,19 @@ function renderStatsAll(states) {
     return { st, m, pct, rate: pop ? Math.round((m.total / pop) * 1000) : null }; });
   const mx = Math.max(...rows.map((r) => r.m.total));
   $('stats').innerHTML = `<div class="fbar"><div class="chips"><span class="chips-lab">${t().rankIn}</span><button class="chip on" data-st="">${t().allStates}</button>${states.map((st) => `<button class="chip" data-st="${st}">${stName(st)}</button>`).join('')}</div></div>
-    ${gapNote('safety')}
-    <h4 class="day">${t().allTitle}</h4>
+    ${safeSeg()}${gapNote('safety')}
+    ${safeView === 'inc' ? incBlock() : `<h4 class="day">${t().allTitle}</h4>
     <div class="rank st-all">${rows.map((r) => `<button class="rk" data-st="${r.st}">
       <span class="rn">${stName(r.st)}<small>${esc(per(r.m.period))}${r.rate ? ` · ${t().allRate.replace('{n}', r.rate)}` : ''}</small></span>
       <span class="rb"><i style="width:${(r.m.total / mx) * 100}%;background:var(--brand)"></i></span>
       <b>${num(r.m.total)}${r.pct != null ? `<small class="${r.pct >= 5 ? 'up' : r.pct <= -5 ? 'down' : ''}">${r.pct > 0 ? '+' : ''}${r.pct}%</small>` : ''}</b></button>`).join('')}</div>
-    <p class="note">${t().allNote}</p>${incBlock()}`;
+    <p class="note">${t().allNote}</p>`}`;
   applyInc();
 }
-$('stats').addEventListener('click', (e) => { const d = e.target.closest('[data-dir]'); if (d) { rankDir = d.dataset.dir; renderStats(); } });
+$('stats').addEventListener('click', (e) => {
+  const d = e.target.closest('[data-dir]'); if (d) { rankDir = d.dataset.dir; renderStats(); }
+  const v = e.target.closest('[data-sv]'); if (v) { safeView = v.dataset.sv; selected = null; renderDetail(); renderStats(); }
+});
 
 // ---------- map ----------
 let areasGeo = null, areasLoading = null;
