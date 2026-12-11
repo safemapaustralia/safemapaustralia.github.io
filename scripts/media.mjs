@@ -190,6 +190,10 @@ for (const x of out) {
   if (f?.state) Object.assign(x, { place: f.name, state: f.state, at: f.at, national: undefined, ...(f.approx && { approx: true }) });
 }
 for (const x of out) if (x.at && BIG_AREAS.test(x.place || '')) x.approx = true; // also items carried from earlier runs
+// News bulletins ("Bunnings cyber attack; Perth's summer storm; TikTok cops fine") cover several stories:
+// a place named in one of them is not where the others happened, so a bulletin gets no map position.
+const bulletin = (t) => /;\s|\s\|\s/.test(t || '');
+for (const x of out) if (bulletin(x.title) && x.at) { delete x.at; delete x.place; delete x.approx; }
 await writeFile(gcUrl, JSON.stringify(gc));
 if (process.env.MEDIA_DEBUG) { console.log(drop, 'carried', carried); console.log(dropped.join('\n')); }
 out.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
@@ -201,15 +205,22 @@ const words = (t) => new Set(t.toLowerCase().replace(/[^a-z0-9' ]/g, ' ').split(
 const precise = (x) => (x.at && !x.approx ? 2 : x.at ? 1 : 0);
 const merged = [];
 for (const x of out) {
-  if (x.lang !== 'en' || x.video) { merged.push(x); continue; }
+  // Videos join a story too (a TV clip of the same event), but bulletins covering several stories don't.
+  if (x.lang !== 'en' || bulletin(x.title)) { merged.push(x); continue; }
   const w = words(x.title);
-  const twin = merged.find((m) => m.lang === 'en' && !m.video && m.outlet !== x.outlet && (!m.state || !x.state || m.state === x.state)
+  const twin = merged.find((m) => m.lang === 'en' && m._w && m.outlet !== x.outlet && (!m.state || !x.state || m.state === x.state)
     && Math.abs(new Date(m.date) - new Date(x.date)) < 2 * 864e5 && (() => {
       const mw = m._w; let n = 0; for (const k of w) if (mw.has(k)) n++;
       return n >= 3 && n / Math.min(w.size, mw.size) >= 0.5;
     })());
   if (!twin) { x._w = w; merged.push(x); continue; }
-  twin.also = [...(twin.also || []), { outlet: x.outlet, link: x.link, title: x.title }];
+  // A written article leads over a video clip: it can be read, and it carries the summary.
+  if (twin.video && !x.video) {
+    const i = merged.indexOf(twin), lead = { ...x, _w: twin._w, also: [{ outlet: twin.outlet, link: twin.link, title: twin.title, video: true }, ...(twin.also || [])] };
+    if (precise(twin) > precise(lead)) Object.assign(lead, { place: twin.place, state: twin.state, at: twin.at, approx: twin.approx });
+    merged[i] = lead; continue;
+  }
+  twin.also = [...(twin.also || []), { outlet: x.outlet, link: x.link, title: x.title, ...(x.video && { video: true }) }];
   // Keep the more exact place among the reports.
   if (precise(x) > precise(twin)) Object.assign(twin, { place: x.place, state: x.state, at: x.at, approx: x.approx });
 }

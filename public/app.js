@@ -63,7 +63,7 @@ function camBox(x) {
 const DIR_ZH = { Northbound: '北行', Southbound: '南行', Eastbound: '东行', Westbound: '西行', 'Both directions': '双向', 'All directions': '所有方向', Inbound: '进城方向', Outbound: '出城方向' };
 const dirName = (d) => (!d || lang !== 'zh-Hans' ? d : d.replace(/^[A-Za-z ]+?(?= →|$)/, (m) => DIR_ZH[m.trim()] || m).replace('→', '往'));
 const alsoTag = (x) => (x.also?.length ? `<span class="also">${t().alsoN.replace('{n}', x.also.length + 1)}</span>` : '');
-const alsoBox = (x) => (x.also?.length ? `<div class="box also-box"><h4>${t().alsoTitle}</h4>${x.also.map((a) => `<a href="${esc(a.link)}" target="_blank" rel="noopener"><b>${esc(a.outlet)}</b><span>${esc(a.title)}</span></a>`).join('')}</div>` : '');
+const alsoBox = (x) => (x.also?.length ? `<div class="box also-box"><h4>${t().alsoTitle}</h4>${x.also.map((a) => `<a href="${esc(a.link)}" target="_blank" rel="noopener"><b>${esc(a.outlet)}${a.video ? ` · ${t().srcs.video}` : ''}</b><span>${esc(a.title)}</span></a>`).join('')}</div>` : '');
 const typeLabel = (x) => { const k = subOf(x); return k ? t().sub[k] : t().cat[x.category]; };
 const statusTag = (x) => { const k = statusOf(x); return k ? `<span class="st-tag st-${k}">${t().status[k]}</span>` : ''; };
 const BAND_VARS = ['--b1', '--b2', '--b3', '--b4', '--b5'];
