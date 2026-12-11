@@ -1,7 +1,8 @@
-// One update run for the hosted site (GitHub Actions, every 15 minutes).
+// One update run for the hosted site (GitHub Actions: on every push, or by hand; a timer can be added later).
 // Each run starts with an empty data/ folder, so it first downloads the files the live site serves now:
 // the 90-day incident archive, the 30-day news window and the place cache carry on from there.
-// Then it refreshes what is due (see JOBS for each feed's interval).
+// Then it refreshes what is due: each job runs when its last run (runs.json) is older than its interval,
+// so feeds are read as often as their data changes, however often or rarely the workflow itself runs.
 // A file that is missing (first deploy, or the live site was down) is always rebuilt.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -11,7 +12,7 @@ const data = new URL('../data/', import.meta.url);
 mkdirSync(data, { recursive: true });
 
 const FILES = ['news.json', 'media.json', 'incidents.json', 'geocache.json', 'roads.json', 'hotspots.json', 'air.json',
-  'translations.json', 'stats.json', 'areas.geojson', 'floodgeo.json', 'places.json', 'crashes.json', 'schools.json', 'cameras.json'];
+  'translations.json', 'stats.json', 'areas.geojson', 'floodgeo.json', 'places.json', 'crashes.json', 'schools.json', 'cameras.json', 'runs.json'];
 if (SITE) await Promise.all(FILES.map(async (f) => {
   if (existsSync(new URL(f, data))) return;
   try {
@@ -23,37 +24,38 @@ const have = (f) => existsSync(new URL(f, data));
 
 // How often each feed is read, in minutes. Set from how fast the data really changes and what each
 // provider allows: a 15-minute cron with everything every run used up the QLDTraffic key in a day.
-// Every run is 15 minutes apart, so a job with interval N runs when the run's slot is a multiple of N/15.
-const now = new Date();
-const slot = Math.floor((now.getUTCHours() * 60 + now.getUTCMinutes()) / 15); // 0..95 in a day
 const force = process.env.FORCE === 'all';
-const every = (minutes) => force || slot % Math.round(minutes / 15) === 0;
-const daily = force || slot === 68; // 17:00 UTC, about 3-4 am in eastern Australia
-const weekly = daily && (force || now.getUTCDay() === 0);
+const runsUrl = new URL('runs.json', data);
+let runs = {}; try { runs = JSON.parse((await import('node:fs')).readFileSync(runsUrl, 'utf8')); } catch {}
+const MIN = 60e3, HOUR = 60 * MIN, DAY = 24 * HOUR;
+// Due when never run, or when the last successful run is at least this old (a few minutes' slack for timer drift).
+const every = (ms) => (script) => force || !runs[script] || Date.now() - runs[script] >= ms - 5 * MIN;
 
 // [script, due now, files it writes]; order matters: areas reads stats, media reads both, translate reads the rest.
+// Intervals follow how often each source publishes:
 const JOBS = [
-  ['stats.mjs', daily, ['stats.json']],
-  ['areas.mjs', daily, ['areas.geojson']],
-  ['places.mjs', weekly, ['places.json']],
-  ['crashes.mjs', weekly, ['crashes.json']],
-  ['schools.mjs', weekly, ['schools.json']],
-  ['cameras.mjs', weekly, ['cameras.json']],
-  ['fetch.mjs', every(15), ['news.json']], // police news + live emergencies: fires and floods need to be current
-  ['media.mjs', every(30), ['media.json']], // 60 outlet RSS feeds
-  ['incidents.mjs', every(30), ['incidents.json']],
-  ['roads.mjs', every(15), ['roads.json', 'floodgeo.json']], // QLDTraffic events: 96 calls a day
-  ['hotspots.mjs', every(30), ['hotspots.json']], // satellite passes are hours apart
-  ['air.mjs', every(60), ['air.json']], // hourly averages
-  ['translate.mjs', every(30), ['translations.json']], // new headlines only, capped by TRANSLATE_BUDGET
+  ['stats.mjs', every(7 * DAY), ['stats.json']], // state crime statistics: published monthly or quarterly
+  ['areas.mjs', every(7 * DAY), ['areas.geojson']], // suburb shapes coloured by stats: redone with them
+  ['places.mjs', every(30 * DAY), ['places.json']], // place names: change very rarely
+  ['crashes.mjs', every(30 * DAY), ['crashes.json']], // crash datasets: published once a year
+  ['schools.mjs', every(30 * DAY), ['schools.json']], // school lists: yearly
+  ['cameras.mjs', every(7 * DAY), ['cameras.json']], // speed camera list: changes now and then
+  ['fetch.mjs', every(15 * MIN), ['news.json']], // police news + live emergencies: fires and floods need to be current
+  ['media.mjs', every(30 * MIN), ['media.json']], // 60 outlet RSS feeds
+  ['incidents.mjs', every(30 * MIN), ['incidents.json']], // built from news and media, no API of its own
+  ['roads.mjs', every(15 * MIN), ['roads.json', 'floodgeo.json']], // road and transit alerts; QLDTraffic at most 96 calls a day
+  ['hotspots.mjs', every(30 * MIN), ['hotspots.json']], // satellite passes are hours apart
+  ['air.mjs', every(HOUR), ['air.json']], // hourly averages
+  ['translate.mjs', every(30 * MIN), ['translations.json']], // new headlines only, capped by TRANSLATE_BUDGET
 ];
 let failed = 0;
 for (const [script, due, out] of JOBS) {
-  if (!due && out.every(have)) continue;
+  if (!due(script) && out.every(have)) continue;
   const t = Date.now();
   try {
     execFileSync(process.execPath, [new URL(script, import.meta.url).pathname], { stdio: ['ignore', 'ignore', 'inherit'], maxBuffer: 1 << 26, timeout: 15 * 60e3 });
     console.log(`${script} ${((Date.now() - t) / 1000).toFixed(0)}s`);
+    runs[script] = Date.now(); writeFileSync(runsUrl, JSON.stringify(runs));
   } catch (e) {
     // One broken feed must not stop the rest; the previous file (downloaded above) stays in place.
     failed++; console.log(`${script} FAILED: ${String(e.message).split('\n')[0]}`);
