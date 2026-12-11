@@ -64,6 +64,12 @@ function withMeta(key, zh = false) {
   // Structured data: tells search engines the site's name, logo, languages and what the page is.
   if (SITE) tags.push(`<script type="application/ld+json">${JSON.stringify(jsonLd(key, title, desc, url, zh)).replace(/</g, '\\u003c')}</script>`);
   let html = page.replace(/<title>[^<]*<\/title>/, `<title>${attr(title)}</title>\n  ${tags.join('\n  ')}`);
+  // First paint without waiting for the scripts: the page heading, a line about it and the site name are in
+  // the HTML (the app replaces them once it runs). Search engines read them too.
+  const L = zh ? Z : E, head = key ? L.hero[key]?.[0] || title.split(' · ')[0] : L.hero.news[0];
+  html = html.replace('<div class="hero" id="hero"></div>', `<div class="hero" id="hero"><h2>${attr(head)}</h2><p class="pre-desc">${attr(desc)}</p></div>`)
+    .replace('<strong data-t="title"></strong>', `<strong data-t="title">${attr(L.title)}</strong>`)
+    .replace('<small data-t="tagline"></small>', `<small data-t="tagline">${attr(L.tagline || '')}</small>`);
   // Chinese pages: html lang, and links that stay in Chinese for crawlers that follow them.
   if (zh) html = html.replace(/<html lang="[^"]*"/, '<html lang="zh-Hans"').replace(/href="\/(news|live|roads|transit|safety|schools|sources|about)\/"/g, 'href="/zh/$1/"');
   return html;
