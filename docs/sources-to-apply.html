@@ -19,26 +19,30 @@ pre { white-space: pre-wrap; font-family: "SF Mono", Menlo, monospace; font-size
 .note { color: #6b7385; font-size: 9pt; }
 </style></head><body>
 <h1>需要你申请的数据来源</h1>
-<p class="sub">澳洲治安地图 · 2026 年 12 月 10 日整理 · 按优先级排列</p>
+<p class="sub">澳洲治安地图 · 2026 年 12 月 11 日更新 · 现在是 beta · 按优先级排列</p>
 
 <div class="box">
 <b>先说结论</b><br>
 第 1 部分是免费的 API key，注册完把 key 给我，我就能接上新州和维州的实时路况。<br>
 第 2 部分是警方新闻稿，发邮件问就行，不收费。拿到许可后能补上新州、维州、南澳、西澳、首都领地的警方消息。<br>
 第 3 部分只在<b>准备放广告或用其他方式赚钱之前</b>才需要。在那之前，新闻只显示标题和链接，风险比较低。<br>
-第 4 部分是可选的，不急。
+第 4、5 部分是可选的，不急。<br>第 6 部分是<b>beta 结束、正式上线前</b>要做的：让数据每 15 分钟自动更新。
 </div>
 
 <h2>1. 免费 API key <small>现在就可以注册，不要钱</small></h2>
 <table>
 <tr><th style="width:24%">来源</th><th style="width:36%">能补上什么</th><th>怎么申请</th></tr>
 <tr><td><b>新州交通局 Open Data Hub</b><span class="tag free">免费</span></td>
-<td>新州实时路况：车祸、封路、施工、洪水封路、大型活动。目前路况只有昆州。</td>
-<td>注册账号 → 新建 Application → 订阅 “Live Traffic Hazards” 等 API → 复制 API key 给我。授权是 CC BY 4.0，可以商用。<br><span class="url">opendata.transport.nsw.gov.au</span></td></tr>
+<td>新州火车、公交、轻轨、渡轮、Metro 的停运和改道提醒（代码已写好，有 key 就会显示）。以后还能接新州实时路况。</td>
+<td>注册账号 → 新建 Application → 订阅 “Public Transport - Realtime Alerts”（以后再加 “Live Traffic Hazards”）→ 复制 API key。授权是 CC BY 4.0，可以商用。<br><span class="url">opendata.transport.nsw.gov.au</span></td></tr>
 <tr><td><b>维州交通 Open Data Portal</b><span class="tag free">免费</span></td>
-<td>维州实时路况和交通中断。</td>
-<td>注册账号 → 订阅 “Traffic disruptions / Unplanned events” 相关 API → 复制 key 给我。<br><span class="url">opendata.transport.vic.gov.au</span></td></tr>
+<td>维州火车、电车、公交的停运和改道提醒（代码已写好，有 key 就会显示）。以后还能接维州路况。</td>
+<td>注册账号 → 订阅 GTFS Realtime 的 service alerts → 复制 key。<br><span class="url">opendata.transport.vic.gov.au</span></td></tr>
+<tr><td><b>QLDTraffic</b><span class="tag free">免费</span></td>
+<td>昆州路况（已经在用，但公用 key 现在常被拒，返回 429“请求太多”）。</td>
+<td>在 QLDTraffic 开发者页面申请自己的 key。<br><span class="url">qldtraffic.qld.gov.au</span></td></tr>
 </table>
+<p class="note">拿到的 key 放进 GitHub：仓库 Settings → Secrets and variables → Actions → New repository secret，名字分别是 <code>TFNSW_KEY</code>、<code>TRANSPORT_VIC_KEY</code>、<code>QLDTRAFFIC_KEY</code>。同一个来源有几个 key 可以用逗号隔开，会轮流用。</p>
 <p class="note">key 只放在服务器上，不会出现在网页里。请不要把 key 发在公开的地方。</p>
 
 <h2>2. 警方新闻稿的使用许可 <small>发邮件问，免费</small></h2>
@@ -102,8 +106,28 @@ Hello, SafeMap Australia (a free public map of safety news) credits every source
 <tr><td><b>ACARA（My School）</b><span class="tag pay">可能收费</span></td><td>NAPLAN 成绩、学校之间的比较数据。</td><td>公开网站不允许转载。ACARA 有数据申请计划（Data Access Program），可能收费，而且通常只批给研究用途。</td></tr>
 <tr><td><b>BoM 气象局</b><span class="tag free">免费确认</span></td><td>洪水预警（已经在用）。</td><td>版权页被拦，没有读到。可以写信确认警告信息能不能在有广告的网站上显示（注明出处）。<span class="url">bom.gov.au/other/copyright.shtml</span></td></tr>
 <tr><td><b>Emergency WA、TasALERT</b><span class="tag free">免费确认</span></td><td>西澳、塔州的实时应急事件（今天刚接上）。</td><td>都是公开数据，用前最好确认一下使用条款。</td></tr>
-<tr><td><b>Google Search Console</b><span class="tag free">免费</span></td><td>SEO：提交网站地图，看搜索排名和收录。</td><td>网站上线有了正式域名之后再注册。网站已经生成 sitemap.xml 和 robots.txt。</td></tr>
+<tr><td><b>Google Search Console</b><span class="tag free">免费</span></td><td>SEO：提交网站地图，看搜索排名和收录。</td><td>已经注册并提交 sitemap。有正式域名之后要再加一次新域名。</td></tr>
 </table>
+
+<h2>6. 正式上线前：每 15 分钟自动更新 <small>beta 期间先不做，免费</small></h2>
+<div class="box">
+<b>为什么要做</b><br>
+网站是静态网页，新闻、应急事件、道路和交通提醒，要靠 GitHub Actions 定时去抓，再一起发布。GitHub 自己的定时功能在这个仓库一直没触发，现在只有推送代码时才会更新一次，不改代码数据就停住。<br>
+办法是用 Cloudflare Worker 当定时器，每 15 分钟（每小时的 :07、:22、:37、:52）叫 GitHub 跑一次更新。上一次还没跑完就跳过这一次。代码已经写好，在仓库 <code>ops/trigger/</code>。
+</div>
+<table>
+<tr><th style="width:6%">步骤</th><th>怎么做</th></tr>
+<tr><td>1</td><td><b>建一个 GitHub token</b>GitHub → Settings → Developer settings → Fine-grained tokens → 新建。Resource owner 选 safemapaustralia，只选 safemapaustralia.github.io 这一个仓库，权限只给 Actions: Read and write，其他都不给。</td></tr>
+<tr><td>2</td><td><b>注册 Cloudflare 账号</b>免费账号就够，Worker 定时器免费额度远超需要。<br><span class="url">dash.cloudflare.com/sign-up</span></td></tr>
+<tr><td>3</td><td><b>发布定时器</b>在终端运行：
+<pre>cd ~/Projects/au-safety-news/ops/trigger
+npx wrangler login
+npx wrangler secret put GH_TOKEN
+npx wrangler deploy</pre>
+第二行会让你粘贴第 1 步的 token，加密保存在 Cloudflare，不进仓库。</td></tr>
+<tr><td>4</td><td><b>告诉我</b>我来确认 Actions 里每 15 分钟出现一次新的运行。</td></tr>
+</table>
+<p class="note">token 到期前要换新的（过期后定时器日志会显示 HTTP 401）。如果哪天 GitHub 自己的定时恢复了，两边同时触发也不会重复跑。</p>
 
 <p class="note">这份清单是按我对这些来源的了解整理的，不是法律意见。标明“已核对”的条款读过原文，其余的在正式用于商业之前，请以对方的书面答复为准。</p>
 </body></html>

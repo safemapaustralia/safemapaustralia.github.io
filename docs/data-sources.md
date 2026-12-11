@@ -41,6 +41,8 @@ Set in GitHub: Settings → Secrets and variables → Actions → Secrets. All o
 
 ## The 15-minute timer
 
+During the beta this is not set up: the data is updated twice a day (08:00 and 18:00 Melbourne time) by a launchd job on the maintainer's Mac that runs `gh workflow run pages.yml`, plus on every push. The Worker below is for the full launch.
+
 GitHub's own schedule (`cron` in `pages.yml`) has not fired for this repository, so a Cloudflare Worker starts the workflow instead: `ops/trigger/`. It runs at :07, :22, :37 and :52, skips if a run is already queued or running, and asks GitHub to run `pages.yml` (workflow_dispatch). It has no public URL.
 
 Set up once:
