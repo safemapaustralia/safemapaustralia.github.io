@@ -4,6 +4,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { abroad } from './lib/classify.mjs';
+import { dedupeStories } from './lib/dedupe.mjs';
 
 const data = join(dirname(fileURLToPath(import.meta.url)), '..', 'data');
 const CRIME = new Set(['violence', 'property', 'drugs', 'scam', 'cyber', 'fire']);
@@ -23,6 +24,6 @@ for (const x of (await read('news.json', { items: [] })).items) add(x, 'police')
 for (const x of (await read('media.json', { items: [] })).items) add(x, x.police ? 'police' : 'media');
 
 const cutoff = Date.now() - KEEP_DAYS * 864e5;
-const items = [...byLink.values()].filter((x) => +new Date(x.date) >= cutoff && !(x.src === 'media' && abroad(x.title, x))).sort((a, b) => b.date.localeCompare(a.date));
+const items = dedupeStories([...byLink.values()].filter((x) => +new Date(x.date) >= cutoff && !(x.src === 'media' && abroad(x.title, x)))).sort((a, b) => b.date.localeCompare(a.date));
 await writeFile(join(data, 'incidents.json'), JSON.stringify({ updated: new Date().toISOString(), days: KEEP_DAYS, items }));
 console.log(`incidents: ${items.length} kept (${KEEP_DAYS} days)`);
