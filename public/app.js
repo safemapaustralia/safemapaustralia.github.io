@@ -463,7 +463,7 @@ function renderNews() {
 function liveSorted() {
   const q = kw;
   const st = $('state').value;
-  return news.live.filter((x) => (!st || x.state === st) && inScope(x.at) && (!liveLevel || x.level === liveLevel) && (!liveType || coverKey(x, 'live') === liveType) && (!q || hit(`${x.title} ${title(x)} ${x.kind} ${kindName(x.kind)} ${x.place || ''} ${stName(x.state)}`, q)))
+  return news.live.filter((x) => (!st || x.state === st) && inScope(x.at) && (liveLevel ? x.level === liveLevel : liveMinor || q || x.level !== 'info') && (!liveType || coverKey(x, 'live') === liveType) && (!q || hit(`${x.title} ${title(x)} ${x.kind} ${kindName(x.kind)} ${x.place || ''} ${stName(x.state)}`, q)))
     .sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level) || (b.date || '').localeCompare(a.date || ''));
 }
 function liveCard(x) {
@@ -479,11 +479,14 @@ function liveCard(x) {
   </div></article>`;
 }
 let liveLevel = '', liveType = '';
+// Routine incidents (the "Incident" level: most are small fires being handled) stay folded under "All"
+// so warnings people must act on are not lost among them; one button at the end shows them.
+let liveMinor = false;
 // Satellite hotspots (DEA). Shown on the live tab as a glow layer, with a summary card above the list.
-let hot = null, hotOn = true, hotHours = 24;
+let hot = null, hotOn = true, hotHours = 6; // 6 h by default: a day of hotspots covers the whole north
 // Map layers per section, switched from one floating panel (like the layer button on Google Maps / Windy).
 let air = null, cams = null;
-const lay = { air: true, crash: true, cam: true };
+const lay = { air: true, crash: false, cam: true }; // crash heat off by default: it hid the live alerts
 const AIR_C = ['', '#2f9e44', '#e0a100', '#f76707', '#e03131', '#862e9c'];
 const LAYERS = { live: ['hot', 'air'], roads: ['crash', 'cam'] };
 const layOn = (k) => (k === 'hot' ? hotOn : lay[k]);
@@ -565,12 +568,17 @@ function renderLive() {
   const st = $('state').value;
   const base = news.live.filter((x) => !st || x.state === st);
   const types = ['fire', 'flood', 'road', 'live'].filter((k) => base.some((x) => coverKey(x, 'live') === k));
-  $('livef').innerHTML = `<div class="chips">${['', ...LEVELS].filter((l) => !l || base.some((x) => x.level === l)).map((l) => `<button class="chip ${l === liveLevel ? 'on' : ''}" data-lv="${l}">${l ? `<span class="dot" style="--c:var(--l-${l})"></span>${t().level[l]} <em>${base.filter((x) => x.level === l).length}</em>` : `${t().all} <em>${base.length}</em>`}</button>`).join('')}</div>
+  $('livef').innerHTML = `<div class="chips">${['', ...LEVELS].filter((l) => !l || base.some((x) => x.level === l)).map((l) => `<button class="chip ${l === liveLevel ? 'on' : ''}" data-lv="${l}">${l ? `<span class="dot" style="--c:var(--l-${l})"></span>${t().level[l]} <em>${base.filter((x) => x.level === l).length}</em>` : `${t().all} <em>${base.filter((x) => liveMinor || x.level !== 'info').length}</em>`}</button>`).join('')}</div>
     <div class="pills">${pill('ltype', liveType, ['', ...types].map((k) => [k, k ? t().liveTypes[k] : t().allTypes]), '', t().pType)}</div>`;
   const items = liveSorted();
   const active = [!!liveLevel, !!liveType].filter(Boolean).length;
   $('livef').innerHTML += `<p class="meta">${t().count.replace('{n}', items.length)}${active ? ` · ${t().nFiltered.replace('{n}', active)} <button class="link" data-clear="live">${t().clear}</button>` : ''}</p>`;
-  $('live').innerHTML = gapNote('live') + `<div class="glances">${hotCard()}${airCard()}</div>` + (items.map(liveCard).join('') || emptyMsg(t().liveNone, () => liveSorted().length));
+  $('live').innerHTML = gapNote('live') + `<div class="glances">${hotCard()}${airCard()}</div>` + (items.map(liveCard).join('') || emptyMsg(t().liveNone, () => liveSorted().length))
+    + (() => { // the folded routine incidents, or a way to fold them again
+      if (liveLevel || kw) return '';
+      const n = news.live.filter((x) => x.level === 'info' && (!st || x.state === st) && inScope(x.at) && (!liveType || coverKey(x, 'live') === liveType)).length;
+      return n ? `<button class="more" data-lminor>${liveMinor ? t().minorHide : t().minorShow.replace('{n}', n)}</button>` : '';
+    })();
   applyHot();
 }
 
@@ -601,7 +609,7 @@ function roadItems() {
   const fromLive = roadLive().map((x) => ({ kind: 'live', i: news.live.indexOf(x), x, type: 'incident' }));
   const fromFeeds = roads.items.map((x, i) => ({ kind: 'road', i, x, type: x.type }));
   const st = $('state').value;
-  return [...fromFeeds, ...fromLive].filter((o) => (!st || o.x.state === st) && inScope(o.x.at) && (roadFilter ? o.type === roadFilter : ROAD_DEFAULT.has(o.type)) && (!q || `${o.x.title} ${o.x.place || ''}`.toLowerCase().includes(q)))
+  return [...fromFeeds, ...fromLive].filter((o) => (!st || o.x.state === st) && inScope(o.x.at) && (roadFilter === 'transit' ? TRANSIT.has(o.type) : roadFilter ? o.type === roadFilter : ROAD_DEFAULT.has(o.type)) && (!q || `${o.x.title} ${o.x.place || ''}`.toLowerCase().includes(q)))
     .sort((a, b) => ROAD_ORDER.indexOf(a.type) - ROAD_ORDER.indexOf(b.type) || (b.x.date || '').localeCompare(a.x.date || ''));
 }
 // Roads list: grouped by what matters for a trip, compact rows, each group shows a few and expands.
@@ -625,9 +633,9 @@ function roadRow({ kind, i, x, type }) {
 function renderRoads() {
   const all = roadItems();
   const present = new Set([...roads.items.map((x) => x.type), ...(roadLive().length ? ['incident'] : [])]);
-  const cnt = (k) => roads.items.filter((x) => x.type === k && (!$('state').value || x.state === $('state').value)).length + (k === 'incident' ? roadLive().length : 0);
-  const types = ['', ...ROAD_ORDER.filter((k) => present.has(k))];
-  const groups = roadFilter ? [['pick', [roadFilter]]] : ROAD_GROUPS.filter(([g]) => g !== 'slow');
+  const cnt = (k) => roads.items.filter((x) => (k === 'transit' ? TRANSIT.has(x.type) : x.type === k) && (!$('state').value || x.state === $('state').value)).length + (k === 'incident' ? roadLive().length : 0);
+  const types = ['', ...(ROAD_ORDER.some((k) => TRANSIT.has(k) && present.has(k)) ? ['transit'] : []), ...ROAD_ORDER.filter((k) => present.has(k) && !TRANSIT.has(k))]; // trains, trams, buses, ferries: one chip
+  const groups = roadFilter ? [['pick', roadFilter === 'transit' ? [...TRANSIT] : [roadFilter]]] : ROAD_GROUPS.filter(([g]) => g !== 'slow');
   const body = groups.map(([g, ks]) => {
     const rows = all.filter((o) => ks.includes(o.type));
     if (!rows.length) return '';
@@ -642,7 +650,7 @@ function renderRoads() {
     return `<div class="crow"><b>${stName(st)}</b><span class="bar"><i style="width:${Math.min(100, (pts.length / 35000) * 100)}%"></i></span><span>${num(pts.length)}</span><em>${num(fatal)} ${t().crashFatalShort}</em></div>`;
   }).join('') : '…';
   $('roads').innerHTML = gapNote('roads') + `
-    <div class="fbar"><div class="chips">${types.map((k) => `<button class="chip ${k === roadFilter ? 'on' : ''}" data-rt="${k}">${k ? `${icon(k === 'incident' ? 'road' : k, 13)} ${t().roadTypes[k] || k}` : t().roadAll} ${k ? `<em>${cnt(k)}</em>` : ''}</button>`).join('')}</div>
+    <div class="fbar"><div class="chips">${types.map((k) => `<button class="chip ${k === roadFilter ? 'on' : ''}" data-rt="${k}">${k ? `${icon(k === 'incident' ? 'road' : k === 'transit' ? 'train' : k, 13)} ${t().roadTypes[k] || k}` : t().roadAll} ${k ? `<em>${cnt(k)}</em>` : ''}</button>`).join('')}</div>
     <p class="meta">${t().count.replace('{n}', all.length)}${roadFilter ? ` · <button class="link" data-clear="roads">${t().clear}</button>` : ` · ${t().roadHidden}`}</p></div>
     ${body || emptyMsg(t().roadNone, () => roadItems().length)}
     <section class="rgroup"><h4 class="day">${t().crashTitle}</h4>
@@ -1923,12 +1931,13 @@ $('body').addEventListener('change', (e) => {
 $('body').addEventListener('click', (e) => {
   const c = e.target.closest('[data-clear]'); if (!c) return;
   if (c.dataset.clear === 'news') { range = 0; src = ''; mediaLang = ''; cat = ''; here = null; }
-  if (c.dataset.clear === 'live') { liveLevel = ''; liveType = ''; }
+  if (c.dataset.clear === 'live') { liveLevel = ''; liveType = ''; liveMinor = false; }
   if (c.dataset.clear === 'roads') roadFilter = '';
   selected = null; renderDetail(); render();
 });
 $('roads').addEventListener('click', (e) => { const b = e.target.closest('[data-rt]'); if (b) { roadFilter = b.dataset.rt; selected = null; renderDetail(); renderRoads(); drawMarkers(); } });
 $('live').addEventListener('click', (e) => {
+  if (e.target.closest('[data-lminor]')) { liveMinor = !liveMinor; selected = null; renderDetail(); renderLive(); drawMarkers(); return; }
   const b = e.target.closest('[data-hot],[data-hst],[data-hh],[data-air]');
   if (!b) return;
   e.stopPropagation();
@@ -1940,6 +1949,7 @@ $('live').addEventListener('click', (e) => {
 });
 $('livef').addEventListener('click', (e) => {
   const lv = e.target.closest('[data-lv]'), lt = e.target.closest('[data-lt]');
+  if (lv && !lv.dataset.lv) liveMinor = false;
   if (lv) liveLevel = lv.dataset.lv; else if (lt) liveType = lt.dataset.lt; else return;
   selected = null; renderDetail(); renderLive(); drawMarkers();
 });
