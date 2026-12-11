@@ -22,7 +22,7 @@ export const SAFETY = {
 };
 // Words that look like safety news but usually aren't (sport, markets, politics).
 export const FOREIGN = /\b(Trump|Biden|White House|America|American|US|USA|United States|New York|California|Texas|Florida|Carolina|Washington|Canada|Mexico|UK|Britain|British|England|London|Scotland|Ireland|France|French|Paris|Germany|German|Italy|Spain|Belgi(um|an)|Netherlands|Dutch|Europe|EU|Russia|Ukraine|Gaza|Israel|Iran|Iraq|Syria|Lebanon|Afghanistan|Taliban|Pakistan|India|Indian|China|Chinese|Beijing|Hong Kong|Taiwan|Japan|Korea|Thai(land)?|Vietnam|Philippines|Duterte|Indonesia|Bali|Malaysia|Singapore|New Zealand|NZ|Auckland|Fiji|PNG|Papua|Africa|Congo|Nigeria|Kenya|Brazil|Hague|NASA|Nvidia|Heathrow)\b/;
-export const NOISE = /fire ants?|take the points|shoots? to (?:the )?top|undefeated|dying season|return from injury|missing (?:\w+ )?(?:years?|months?|weeks?) of|drown (?:their|his|her|our) sorrows|Big Bash|collision course|Test series|\bwatch .* live\b|\b(AFL|NRL|A-League|cricket|tennis|Socceroos|Matildas|ASX|shares|stocks|interest rates?|election|budget|Olympics)\b|股市|澳股|选举|大选/i;
+export const NOISE = /fire ants?|take the points|shoots? to (?:the )?top|undefeated|dying season|return from injury|missing (?:\w+ )?(?:years?|months?|weeks?) of|drown (?:their|his|her|our) sorrows|facelift|infotainment|price and specs|(?:car|drive|first) review|Big Bash|collision course|Test series|\bwatch .* live\b|\b(AFL|NRL|A-League|cricket|tennis|Socceroos|Matildas|ASX|shares|stocks|interest rates?|election|budget|Olympics)\b|股市|澳股|选举|大选/i;
 
 export const STRONG = /police|polic|arrest|charged|stab|shoot|shot|murder|homicide|kill|assault|attack|robber|robbed|burglar|break-?in|theft|thie|steal|stolen|carjack|missing|crash|collision|smash|fatal|bushfire|blaze|arson|flood|evacuat|scam|fraud|drug|seiz|weapon|knife|machete|gun|firearm|siege|riot|rape|sexual|abuse|abduct|kidnap|manhunt|accused|bash|stalk|escaped? (?:from )?(?:custody|prison|jail|police)|escapee|tragedy|disappear|violen|hit-run|drink-?driv|legal limit|p(a)?edophile|custody|cyber-?attack|spy|deepfake|fire tears|house fire|rural fire|coast fire|smoke alarm|jailed|sentenced|guilty|bail|offender|victim|suspicious|unexplained|bod(y|ies) found|terror|hit-and-run|road toll|warning|alert|watch and act|emergency warning|rescue|drown|injured|killed/i;
 export const CATS = [
@@ -32,13 +32,14 @@ export const CATS = [
   ['scam', /scam|fraud|诈骗|詐騙|骗局/i],
   ['cyber', /cyber|hack(ed|er|ing)?\b|data breach|data (was |were )?stolen|personal data|ransomware|网络攻击|網絡攻擊|黑客|数据泄露/i],
   ['road', /crash|collision|head-on|speeding|speed camera|drink-?driv|drug-?driv|licence (suspended|cancelled)|road toll|pedestrian|cyclist|motorcyclist|车祸|車禍|撞车|相撞/i],
-  ['violence', /suspicious\W{0,2} death|unexplained\W{0,2} death|bod(y|ies) (found|discovered)|terror|child abuse material|secret(ly)? film|stab|stomp|bashed|punch|unconscious|thrown down|machete|carjack|home invasion|domestic violence|shoot|shot|murder|homicide|kill|assault|attack|suspicious death|human remains|double-fatality|jailed|pedophile|paedophile|离世|死亡|weapon|knife|gun|siege|rape|sexual|abduct|kidnap|刺|枪|槍|谋杀|謀殺|杀|殺|袭击|襲擊|殴打|性侵|绑架/i],
+  ['violence', /suspicious\W{0,2} death|unexplained\W{0,2} death|bod(y|ies) (found|discovered)|terror|child abuse material|secret(ly)? film|stab|stomp|bashed|punch|unconscious|thrown down|machete|carjack|home invasion|domestic violence|shoot|shot|murder|homicide|(?<![a-z]-)kill|assault|attack|suspicious death|human remains|double-fatality|jailed|pedophile|paedophile|离世|死亡|weapon|knife|gun|siege|rape|sexual|abduct|kidnap|刺|枪|槍|谋杀|謀殺|杀|殺|袭击|襲擊|殴打|性侵|绑架/i],
   ['property', /robbery|robbed|burglar|break-?in|theft|thie|steal|stolen|carjack|抢劫|搶劫|盗窃|盜竊|偷|入室|闯空门|失窃/i],
   // Missing means a missing person: "documents missing" or "missing deposits" must not land here.
   ['missing', { test: (h) => /missing (man|woman|teen|girl|boy|person|child|kid|toddler|baby|hiker|swimmer|fisherman|bushwalker|pensioner|\d+-year-old)|search(ing)? for (a |the )?missing|manhunt|失踪|失蹤/i.test(h)
     || (/(is|are|went|gone|reported|been) missing|disappear/i.test(h) && /\b(man|woman|teen|girl|boy|person|child|kid|toddler|baby|schoolgirl|schoolboy|worker|hiker|\d+-year-old|police|family|loved ones|last seen|whereabouts)\b/i.test(h)) }],
-  ['fire', /fire|blaze|bushfire|arson|flood|evacuat|火|洪水/i],
   ['drugs', /drug|seiz|毒品|缉毒/i],
+  // Whole words only: "firearm", "fired" and "firefighter pay" are not fires.
+  ['fire', /\bfires?\b|\bblaze|bushfire|grassfire|arson|\bflood|evacuat|火|洪水/i],
 ];
 // Stories about people after an event (heroes, tributes, memorials, anniversaries) are not a new incident:
 // they go under notices unless the headline also reports a new charge, arrest or death.

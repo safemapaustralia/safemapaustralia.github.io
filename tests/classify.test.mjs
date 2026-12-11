@@ -77,3 +77,22 @@ describe('headlineFilter: sport and figures of speech are not safety news', () =
     'Missing Gold Coast teenager found on Brisbane mountain',
   ])('keeps: %s', (t) => expect(headlineFilter(t, 'en')).toBeNull());
 });
+
+describe('category: words that only look like crimes', () => {
+  it('firearms in the text are not a fire; drugs win over fire', async () => {
+    const { category } = await import('../scripts/lib/classify.mjs');
+    expect(category('Third man charged over poaching attempt on farm, firearms seized')).not.toBe('fire');
+    expect(category('Man allegedly earning $10,000 a week dealing drugs; fired at police')).toBe('drugs');
+    expect(category('House fire in Brisbane')).toBe('fire');
+    expect(category('Bushfire threatens homes')).toBe('fire');
+  });
+  it('"bird-killing" is not a killing', async () => {
+    const { category } = await import('../scripts/lib/classify.mjs');
+    expect(category('Cost to paint bird-killing sculpture leaves council out of options')).not.toBe('violence');
+    expect(category('Man killed in Drouin')).toBe('violence');
+  });
+  it('car reviews are noise', async () => {
+    const { NOISE } = await import('../scripts/lib/classify.mjs');
+    expect(NOISE.test('2027 Genesis G90 facelift gains disappearing infotainment screen')).toBe(true);
+  });
+});
