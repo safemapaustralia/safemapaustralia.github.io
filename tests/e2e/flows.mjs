@@ -92,6 +92,9 @@ console.log('Area safety: open and close a suburb');
   await page.mouse.click(...c); await page.waitForTimeout(1200);
   await page.click('[data-back]'); await page.waitForTimeout(800);
   ok(!/Parramatta/.test(await area()), '"All areas" closes the open suburb');
+  // Zoomed into a city with no crime figures (Perth): the ranking says so instead of breaking.
+  await page.evaluate(() => __map.jumpTo({ center: [115.86, -31.95], zoom: 11 })); await page.waitForTimeout(1500);
+  ok(/Nothing in this part/.test(await page.locator('#stats').innerText()), 'zoomed into a place with no figures: the ranking says nothing is there');
   ok(errors.length === 0, `no script errors${errors.length ? `: ${errors.join(' | ')}` : ''}`);
   await close();
 }

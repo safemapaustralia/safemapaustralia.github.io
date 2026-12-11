@@ -981,8 +981,8 @@ function renderStats() {
     const bandOf = (x) => (rankType ? x.typeBand?.[rankType] : x.band);
     const pool = stats.suburbs.filter((x) => (scope ? inScope(areaCentre(x)) : x.state === rankState && inScope(areaCentre(x))) && x.pop >= 1000 && rateOf(x) != null).sort((a, b) => rateOf(b) - rateOf(a));
     const rows = rankDir === 'high' ? pool.slice(0, 15) : pool.slice(-15).reverse();
-    const mx = rateOf(pool[0]) || 1;
-    list = `<div class="rank-head"><h4 class="day">${scope ? t().rankScope.replace('{p}', esc(scope.name)).replace('{r}', scope.r) : t().ranking}</h4>
+    const mx = (pool.length && rateOf(pool[0])) || 1;
+    list = !pool.length ? `<div class="empty scoped"><p>${t().vNone}</p>${view && follow ? `<button class="btn" data-vfollow="0">${t().vAll}</button>` : ''}</div>` : `<div class="rank-head"><h4 class="day">${scope ? t().rankScope.replace('{p}', esc(scope.name)).replace('{r}', scope.r) : t().ranking}</h4>
       <div class="seg"><button class="${rankDir === 'high' ? 'on' : ''}" data-dir="high">${t().highest}</button><button class="${rankDir === 'low' ? 'on' : ''}" data-dir="low">${t().lowest}</button></div></div>
       <div class="rank">${rows.map((x, i) => `<button class="rk" data-n="${esc(x.name)}" data-st="${x.state}"><span class="ri">${i + 1}</span>
         <span class="rn">${esc(x.name)}<small>${t().residents.replace('{n}', num(x.pop))}</small></span>
