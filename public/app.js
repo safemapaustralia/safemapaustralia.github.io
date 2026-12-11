@@ -764,7 +764,7 @@ async function getData(url, need = []) {
 
 // ---------- suburbs ----------
 function loadStats() {
-  statsLoading ??= getData('/stats.json', ['suburbs']).then((d) => { if (!d) { statsLoading = null; return; } stats = d; fillSuggestions(); render(); });
+  statsLoading ??= getData('/stats.json', ['suburbs']).then((d) => { if (!d) { statsLoading = null; return; } stats = d; fillSuggestions(); stateFromView(); render(); });
   return statsLoading;
 }
 function fillSuggestions() {
@@ -1042,6 +1042,8 @@ function ensureAreas() {
     if (areaName) { renderArea(); highlightArea(); }
     const it = selected && listOf(selected.kind)[selected.i];
     if (it && (!it.at || it.approx)) approxFocus(it, false);
+    // Suburb centres come from these shapes: the state picked from the map and the in-view ranking need them.
+    if (tab === 'safety' && !areaName) { stateFromView(); render(); }
     return areasGeo;
   });
   return areasLoading;
@@ -1567,19 +1569,24 @@ function digest() {
   return `${t().hsTotal.replace('{n}', `<b>${num(list.length)}</b>`)}${top ? ` — ${t().hsTop} ${top}` : ''}`;
 }
 
+// Area safety ranks one state at a time: when the map moves into another state, rank that one.
+// Run when the map moves, when the crime figures arrive, and on switching to the tab.
+// Only a suburb within 50 km of the map's centre counts: Hobart must not pick a Victorian suburb.
+function stateFromView() {
+  if (!view || !follow || tab !== 'safety' || areaName || !stats?.suburbs) return false;
+  const c = view.getCenter(), at = [c.lat, c.lng];
+  let best = null, bd = Infinity;
+  for (const x of stats.suburbs) { const p = areaCentre(x); if (!p) continue; const d = km(at, p); if (d < bd) { bd = d; best = x; } }
+  if (!best || bd > 50 || !stats.states[best.state] || best.state === rankState) return false;
+  rankState = best.state; return true;
+}
 function onView() {
   if (selected) return; // moves made by opening or stepping through details must not shrink the list being stepped through
   const next = map.getZoom() >= 7 && !scope && !areaName ? map.getBounds() : null;
   const key = (b) => (b ? b.toArray().flat().map((v) => v.toFixed(3)).join() : '');
   if (key(next) === key(view)) return;
   view = next;
-  // Area safety ranks one state at a time: when the map moves into another state, rank that one.
-  if (view && follow && tab === 'safety' && stats?.suburbs) {
-    const c = view.getCenter(), at = [c.lat, c.lng];
-    let best = null, bd = Infinity;
-    for (const x of stats.suburbs) { const p = areaCentre(x); if (!p) continue; const d = km(at, p); if (d < bd) { bd = d; best = x; } }
-    if (best && stats.states[best.state] && best.state !== rankState) rankState = best.state;
-  }
+  stateFromView();
   if (!follow) return vbar();
   renderNews(); renderLive(); renderRoads(); renderSchools(); if (tab === 'safety' && !areaName) renderStats(); drawMarkers(); vbar(); requestAnimationFrame(watchThumbs);
 }
@@ -1876,6 +1883,7 @@ $('tabs').onclick = (e) => {
   if (k !== tab) roadFilter = '';
   tab = k; selected = null; renderDetail(); if (location.pathname !== urlFor(k)) history.pushState(null, '', urlFor(k)); setMeta();
   if (k === 'safety') loadStats();
+  if (k === 'safety') stateFromView();
   if (k === 'roads' && lay.crash) loadCrashes();
   if (k === 'schools') { loadSchools(); loadStats(); }
   render(); $('body').scrollTop = 0;
