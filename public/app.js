@@ -1480,7 +1480,8 @@ function renderLegend() {
   $('legend').innerHTML = `<h5>${rankType ? t().legendType.replace('{type}', t().groups[rankType]) : t().legendTitle}</h5>
     <div class="row">${BAND_VARS.map((v) => `<span style="background:var(${v})"></span>`).join('')}</div>
     <div class="lab"><span>${t().band[1]}</span><span>${t().band[3]}</span><span>${t().band[5]}</span></div>
-    <p class="nodata"><span></span>${t().noData}</p>`;
+    <p class="nodata"><span></span>${t().noData}</p><p class="lg-note">${t().mapNote}</p>`;
+  document.querySelector('.mapnote')?.toggleAttribute('hidden', tab === 'safety');
 }
 
 function tabCount(k) {
@@ -1536,15 +1537,13 @@ function drawScope() {
 }
 // A row of the newest news videos under the section title (News),
 // plus a one-line digest of where things are happening. Generated scenes fill in when there is no picture.
+const narrow = () => matchMedia('(max-width: 600px)').matches;
+// Phones: the section tabs scroll sideways; a fade on the right edge shows there is more, until the end is reached.
+function tabsFade() { const n = $('tabs'); if (n) n.classList.toggle('more', n.scrollWidth - n.scrollLeft - n.clientWidth > 4); }
+$('tabs')?.addEventListener('scroll', tabsFade, { passive: true }); addEventListener('resize', tabsFade);
 function heroStrip() {
-  let tiles = [], cap = '';
-  if (tab === 'news') {
-    const v = media.items.filter((x) => x.video).sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 8);
-    tiles = v.map((x) => `<a class="hs-t is-video" href="${esc(x.link)}" target="_blank" rel="noopener" title="${esc(x.title)}"><img alt="" loading="lazy" src="https://i.ytimg.com/vi/${encodeURIComponent(x.video)}/mqdefault.jpg"><span class="play" aria-hidden="true"></span><i>${esc(x.outlet || '')}</i></a>`);
-    cap = t().hsVideos;
-  }
-  const dg = digest();
-  return `<div class="hstrip"><p class="hs-dg"><span>${dg}</span><span class="vbar" id="vbar" hidden></span></p>${tiles.length ? `<div class="hs-row" title="${cap}">${tiles.join('')}</div>` : ''}</div>`;
+  // (A row of video thumbnails used to sit here; the same clips are in the list below, so it was dropped.)
+  return `<div class="hstrip"><p class="hs-dg"><span>${digest()}</span><span class="vbar" id="vbar" hidden></span></p></div>`;
 }
 // "7 days: 412 reports · busiest: Melbourne 31, Sydney 24, Brisbane 18"
 function digest() {
@@ -1609,16 +1608,17 @@ function render() {
   root.style.setProperty('--brand', sec.accent);
   root.style.setProperty('--brand-soft', sec.soft);
   document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t()[el.dataset.t]; });
-  $('q').placeholder = t().search;
+  $('q').placeholder = narrow() ? t().searchShort : t().search;
   $('lang').innerHTML = Object.entries(LANGS).map(([k, v]) => `<button data-lang="${k}" class="${k === lang ? 'on' : ''}">${v.label}</button>`).join('');
   const urgent = news.live.filter((x) => x.level === 'emergency' || x.level === 'watch').length;
   $('tabs').innerHTML = Object.keys(SECTIONS).map((k) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}" style="--a:${SECTIONS[k].accent}">
     ${k === 'live' && urgent ? '<span class="live-dot"></span>' : ''}${t().tabs[k]}${tabCount(k) ? `<em>${num(tabCount(k))}</em>` : ''}</button>`).join('');
+  requestAnimationFrame(() => { const n = $('tabs'), on = n.querySelector('.on'); if (on && n.scrollWidth > n.clientWidth) n.scrollLeft = Math.max(0, on.offsetLeft - (n.clientWidth - on.offsetWidth) / 2); tabsFade(); });
   const rated = stats ? stats.suburbs.filter((x) => x.band).length : '…';
   const [h1, h2] = t().hero[tab];
   $('hero').innerHTML = `<button class="wide-btn" data-wide aria-pressed="${document.body.classList.contains('wide')}">${document.body.classList.contains('wide') ? t().wideOff : t().wideOn}</button><h2>${h1}</h2>${tab === 'safety' ? scopeBar() : `${kSearch()}${scope ? scopeBar() : ''}`}${heroStrip()}`; vbar();
   const st = $('state').value;
-  $('state').innerHTML = `<option value="">${t().allStates}</option>` + ['NSW', 'VIC', 'QLD', 'SA', 'WA', 'TAS', 'ACT', 'NT'].map((s) => `<option value="${s}">${stName(s)}${lacks(tab, s) ? ` · ${t().noDataShort}` : ''}</option>`).join('');
+  $('state').innerHTML = `<option value="">${narrow() ? t().allShort : t().allStates}</option>` + ['NSW', 'VIC', 'QLD', 'SA', 'WA', 'TAS', 'ACT', 'NT'].map((s) => `<option value="${s}">${stName(s)}${lacks(tab, s) ? ` · ${t().noDataShort}` : ''}</option>`).join('');
   $('state').value = st;
   $('near').classList.toggle('on', !!here);
   $('tabs').querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
