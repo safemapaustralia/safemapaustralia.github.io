@@ -1543,7 +1543,7 @@ function digest() {
   if (!list.length) return '';
   const by = new Map();
   for (const x of list) { const k = x.place; if (k) by.set(k, (by.get(k) || 0) + 1); }
-  const top = [...by].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => `${esc(k)} <b>${n}</b>`).join(' · ');
+  const top = [...by].filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => `${esc(k)} <b>${n}</b>`).join(' · ');
   return `${t().hsTotal.replace('{n}', `<b>${num(list.length)}</b>`)}${top ? ` — ${t().hsTop} ${top}` : ''}`;
 }
 
