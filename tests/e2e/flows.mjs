@@ -89,6 +89,7 @@ console.log('Area safety: open and close a suburb');
   await page.mouse.click(...c); await page.waitForTimeout(1200);
   await page.keyboard.press('Escape'); await page.waitForTimeout(800);
   ok(!/Parramatta/.test(await area()), 'Escape closes the open suburb');
+  await page.waitForFunction(() => !__map.isMoving()); // a click during the fly-back after Escape is ignored by the map
   await page.mouse.click(...c); await page.waitForTimeout(1200);
   await page.click('[data-back]'); await page.waitForTimeout(800);
   ok(!/Parramatta/.test(await area()), '"All areas" closes the open suburb');
