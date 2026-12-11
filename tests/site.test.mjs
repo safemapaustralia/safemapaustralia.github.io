@@ -6,7 +6,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 const root = new URL('../', import.meta.url).pathname;
-const SECTIONS = ['news', 'live', 'roads', 'safety', 'schools', 'sources', 'about'];
+const SECTIONS = ['news', 'live', 'roads', 'transit', 'safety', 'schools', 'sources', 'about'];
 const PORT = 4499;
 let server;
 
@@ -69,7 +69,7 @@ describe('build', () => {
     expect(html).toMatch(/<title>[^<]*[一-鿿]/);
   });
   it('writes llms.txt with every main section', () => {
-    for (const s of ['news', 'live', 'roads', 'safety', 'schools']) expect(page('llms.txt')).toContain(`https://example.test/${s}/`);
+    for (const s of ['news', 'live', 'roads', 'transit', 'safety', 'schools']) expect(page('llms.txt')).toContain(`https://example.test/${s}/`);
   });
   it('ships the icons, the share image and a 404 page', () => {
     for (const f of ['og.png', 'favicon.svg', 'apple-touch-icon.png', '404.html', '.nojekyll']) expect(() => page(f)).not.toThrow();

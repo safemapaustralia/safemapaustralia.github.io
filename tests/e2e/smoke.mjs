@@ -7,7 +7,7 @@ try { ({ chromium } = await import('playwright')); } catch {
   console.error('Playwright is not installed: npm i -D playwright && npx playwright install chromium'); process.exit(2);
 }
 const BASE = process.env.BASE || 'http://localhost:4400';
-const PAGES = ['news', 'live', 'roads', 'safety', 'schools', 'sources', 'about'];
+const PAGES = ['news', 'live', 'roads', 'transit', 'safety', 'schools', 'sources', 'about'];
 const browser = await chromium.launch();
 let problems = 0;
 const fail = (msg) => { problems++; console.log(`  ✗ ${msg}`); };

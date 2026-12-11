@@ -1,6 +1,17 @@
 # Changelog
 
 ## Unreleased
+- New Trains & buses tab (/transit/): cancellations, detours and stop closures, split out of Roads.
+- Live: routine incidents folded under one button; satellite hotspots show 6 hours by default.
+- Roads: serious-crash heat map off by default and only downloaded when switched on.
+- Area safety: crime rates and recent incidents are two views; the ranking follows the map when zoomed in.
+- News: video clips join the story they cover; multi-story bulletins are not placed on the map.
+- Incident archive: one entry per story.
+- Air quality works again.
+- Each data feed runs on its own interval (runs.json), whatever triggers the workflow.
+- Smoother pages: lighter background prefetch, batched redraws, map thumbnails drawn when idle.
+- Phones: shorter top-bar labels, the open tab scrolls into view, a fade shows more tabs.
+- Fixed: transit alerts without a route type were all labelled tram.
 
 - Anonymous visit counts (GoatCounter, no cookies); crawlers and automated browsers are not counted.
 - Train, tram, bus and ferry disruptions for NSW and VIC, ready to switch on with free keys (TFNSW_KEY, TRANSPORT_VIC_KEY).

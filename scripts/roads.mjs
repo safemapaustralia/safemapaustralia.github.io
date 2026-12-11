@@ -102,7 +102,8 @@ async function gtfsAlerts(url, state, source, home, headers = {}) {
     const title = a.headerText?.translation?.[0]?.text?.trim();
     if (!title) continue;
     const route = a.informedEntity?.[0]?.routeId || '';
-    const routeType = a.informedEntity?.find((x) => x.routeType != null)?.routeType;
+    // Only a route type the feed actually sent: protobuf fills a missing one with 0, which means tram.
+    const routeType = a.informedEntity?.find((x) => Object.prototype.hasOwnProperty.call(x, 'routeType'))?.routeType;
     // The window that is on now (an alert can list later windows too, e.g. a parade on the 23rd);
     // never a date in the future.
     const nowWin = per.find((p) => (!+p.start || +p.start <= now) && (!+p.end || +p.end >= now));

@@ -26,12 +26,12 @@ createServer(async (req, res) => {
   if (url === '/sitemap.xml') {
     const _b = `${req.headers['x-forwarded-proto'] || 'http'}://${req.headers.host}`;
     res.writeHead(200, { 'Content-Type': 'application/xml' });
-    return res.end(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['', 'news', 'live', 'roads', 'safety', 'schools', 'sources', 'about'].map((k) => `  <url><loc>${base}/${k}${k ? "/" : ""}</loc></url>`).join('\n')}\n</urlset>\n`);
+    return res.end(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['', 'news', 'live', 'roads', 'transit', 'safety', 'schools', 'sources', 'about'].map((k) => `  <url><loc>${base}/${k}${k ? "/" : ""}</loc></url>`).join('\n')}\n</urlset>\n`);
   }
   // Generated data lives in data/; a few fixed files (state outlines) ship in public/.
   const inData = /^\/[\w-]+\.(geo)?json$/.test(url) && (await stat(join(root, 'data', url)).then(() => true, () => false));
   const file = inData ? join(root, 'data', url)
-    : join(root, 'public', normalize(url === '/' || /^(\/zh)?\/(news|live|roads|safety|schools|sources|about)?\/?$/.test(url) ? '/index.html' : url).replace(/^(\.\.[/\\])+/, ''));
+    : join(root, 'public', normalize(url === '/' || /^(\/zh)?\/(news|live|roads|transit|safety|schools|sources|about)?\/?$/.test(url) ? '/index.html' : url).replace(/^(\.\.[/\\])+/, ''));
   try {
     // ETag from size + mtime: unchanged files answer 304 with no body, so big map data downloads once.
     const st = await stat(file);

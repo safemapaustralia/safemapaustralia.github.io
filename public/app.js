@@ -13,6 +13,7 @@ const SECTIONS = {
   news: { accent: '#2f4bd6', soft: '#eef1ff' },
   live: { accent: '#e8590c', soft: '#fff1e6' },
   roads: { accent: '#0b7285', soft: '#e3f6f8' },
+  transit: { accent: '#1971c2', soft: '#e7f1fc' }, // trains, trams, buses, ferries: shares the roads list and panel
   safety: { accent: '#16865a', soft: '#e7f6ee' },
   schools: { accent: '#7048e8', soft: '#f1edff' },
 };
@@ -80,6 +81,7 @@ let lang = ZH_PATH.test(location.pathname) ? 'zh-Hans' : LANGS[saved] ? saved : 
 // The address of a section or page in the current language.
 const urlFor = (k) => `${lang === 'zh-Hans' ? '/zh' : ''}/${k}/`;
 const OLD_TABS = { area: 'safety', stats: 'safety', media: 'news' };
+const roadTab = () => tab === 'roads' || tab === 'transit'; // the two tabs drawn from the road and transit feeds
 // Each section has its own address (/schools) so search engines can index it; old #hash links still work.
 const tabFromUrl = () => { const h = pathNoLang().slice(1).replace(/\/$/, '') || location.hash.slice(1); return OLD_TABS[h] || h; };
 const h0 = tabFromUrl();
@@ -331,7 +333,7 @@ async function pumpThumbs() {
 // Position of the open item in the list it came from, for "3 of 40" and prev/next.
 function visibleList() {
   if (!selected) return [];
-  if (tab === 'roads') return roadItems().map(({ kind, i }) => ({ kind, i }));
+  if (roadTab()) return roadItems().map(({ kind, i }) => ({ kind, i }));
   if (selected.kind === 'inc') return incFiltered().map(({ i }) => ({ kind: 'inc', i }));
   return selected.kind === 'live' ? liveSorted().map((x) => ({ kind: 'live', i: news.live.indexOf(x) })) : newsFiltered(false).map(({ kind, i }) => ({ kind, i }));
 }
@@ -494,7 +496,7 @@ const LAYERS = { live: ['hot', 'air'], roads: ['crash', 'cam'] };
 const layOn = (k) => (k === 'hot' ? hotOn : lay[k]);
 // Which states each dataset covers; used to warn before and after a state is picked.
 // live: state emergency services we read; roads: live road and transit feeds.
-const COVER = { live: ['NSW', 'VIC', 'QLD', 'WA', 'TAS', 'ACT'], roads: ['QLD', 'SA'], schools: ['NSW', 'VIC', 'QLD'], safety: ['NSW', 'VIC', 'QLD', 'SA', 'ACT'], air: ['NSW', 'QLD', 'ACT'], cam: ['NSW'], crash: ['NSW', 'VIC', 'QLD', 'SA'] };
+const COVER = { live: ['NSW', 'VIC', 'QLD', 'WA', 'TAS', 'ACT'], roads: ['QLD', 'SA'], transit: ['QLD', 'SA'], schools: ['NSW', 'VIC', 'QLD'], safety: ['NSW', 'VIC', 'QLD', 'SA', 'ACT'], air: ['NSW', 'QLD', 'ACT'], cam: ['NSW'], crash: ['NSW', 'VIC', 'QLD', 'SA'] };
 const pickedState = () => $('state').value || scope?.state || '';
 const lacks = (k, st = pickedState()) => !!(st && COVER[k] && !COVER[k].includes(st));
 function gapNote(k) {
@@ -611,7 +613,7 @@ function roadItems() {
   const fromLive = roadLive().map((x) => ({ kind: 'live', i: news.live.indexOf(x), x, type: 'incident' }));
   const fromFeeds = roads.items.map((x, i) => ({ kind: 'road', i, x, type: x.type }));
   const st = $('state').value;
-  return [...fromFeeds, ...fromLive].filter((o) => (!st || o.x.state === st) && inScope(o.x.at) && (roadFilter === 'transit' ? TRANSIT.has(o.type) : roadFilter ? o.type === roadFilter : ROAD_DEFAULT.has(o.type)) && (!q || `${o.x.title} ${o.x.place || ''}`.toLowerCase().includes(q)))
+  return [...fromFeeds, ...fromLive].filter((o) => (!st || o.x.state === st) && inScope(o.x.at) && (tab === 'transit' ? TRANSIT.has(o.type) && (!roadFilter || o.type === roadFilter) : !TRANSIT.has(o.type) && (roadFilter ? o.type === roadFilter : ROAD_DEFAULT.has(o.type))) && (!q || `${o.x.title} ${o.x.place || ''}`.toLowerCase().includes(q)))
     .sort((a, b) => ROAD_ORDER.indexOf(a.type) - ROAD_ORDER.indexOf(b.type) || (b.x.date || '').localeCompare(a.x.date || ''));
 }
 // Roads list: grouped by what matters for a trip, compact rows, each group shows a few and expands.
@@ -635,14 +637,14 @@ function roadRow({ kind, i, x, type }) {
 function renderRoads() {
   const all = roadItems();
   const present = new Set([...roads.items.map((x) => x.type), ...(roadLive().length ? ['incident'] : [])]);
-  const cnt = (k) => roads.items.filter((x) => (k === 'transit' ? TRANSIT.has(x.type) : x.type === k) && (!$('state').value || x.state === $('state').value)).length + (k === 'incident' ? roadLive().length : 0);
-  const types = ['', ...(ROAD_ORDER.some((k) => TRANSIT.has(k) && present.has(k)) ? ['transit'] : []), ...ROAD_ORDER.filter((k) => present.has(k) && !TRANSIT.has(k))]; // trains, trams, buses, ferries: one chip
-  const groups = roadFilter ? [['pick', roadFilter === 'transit' ? [...TRANSIT] : [roadFilter]]] : ROAD_GROUPS.filter(([g]) => g !== 'slow');
+  const cnt = (k) => roads.items.filter((x) => x.type === k && (!$('state').value || x.state === $('state').value)).length + (k === 'incident' ? roadLive().length : 0);
+  const types = ['', ...ROAD_ORDER.filter((k) => present.has(k) && TRANSIT.has(k) === (tab === 'transit'))]; // trains, trams, buses and ferries have their own tab
+  const groups = roadFilter ? [['pick', [roadFilter]]] : tab === 'transit' ? ['train', 'tram', 'ferry', 'bus'].map((k) => [k, [k]]) : ROAD_GROUPS.filter(([g]) => g !== 'slow' && g !== 'transit');
   const body = groups.map(([g, ks]) => {
     const rows = all.filter((o) => ks.includes(o.type));
     if (!rows.length) return '';
-    const open = roadOpen[g] || roadFilter, show = open ? rows : rows.slice(0, g === 'transit' ? 4 : 6);
-    return `<section class="rgroup"><h4 class="day">${roadFilter ? t().roadTypes[roadFilter] : t().roadGroups[g]} <em>${rows.length}</em></h4>
+    const open = roadOpen[g] || roadFilter, show = open ? rows : rows.slice(0, 6);
+    return `<section class="rgroup"><h4 class="day">${roadFilter ? t().roadTypes[roadFilter] : t().roadGroups[g] || t().roadTypes[g]} <em>${rows.length}</em></h4>
       ${show.map(roadRow).join('')}
       ${rows.length > show.length ? `<button class="more" data-more="${g}">${t().showAll.replace('{n}', rows.length)}</button>` : ''}</section>`;
   }).join('');
@@ -651,12 +653,12 @@ function renderRoads() {
     const fatal = pts.filter((p) => p[2] === 1).length;
     return `<div class="crow"><b>${stName(st)}</b><span class="bar"><i style="width:${Math.min(100, (pts.length / 35000) * 100)}%"></i></span><span>${num(pts.length)}</span><em>${num(fatal)} ${t().crashFatalShort}</em></div>`;
   }).join('') : `<button class="btn" data-croad>${t().crashLoad}</button>`; // 2.6 MB: only on request
-  $('roads').innerHTML = gapNote('roads') + `
-    <div class="fbar"><div class="chips">${types.map((k) => `<button class="chip ${k === roadFilter ? 'on' : ''}" data-rt="${k}">${k ? `${icon(k === 'incident' ? 'road' : k === 'transit' ? 'train' : k, 13)} ${t().roadTypes[k] || k}` : t().roadAll} ${k ? `<em>${cnt(k)}</em>` : ''}</button>`).join('')}</div>
-    <p class="meta">${t().count.replace('{n}', all.length)}${roadFilter ? ` · <button class="link" data-clear="roads">${t().clear}</button>` : ` · ${t().roadHidden}`}</p></div>
+  $('roads').innerHTML = gapNote(tab) + `
+    <div class="fbar"><div class="chips">${types.map((k) => `<button class="chip ${k === roadFilter ? 'on' : ''}" data-rt="${k}">${k ? `${icon(k === 'incident' ? 'road' : k, 13)} ${t().roadTypes[k] || k}` : tab === 'transit' ? t().all : t().roadAll} ${k ? `<em>${cnt(k)}</em>` : ''}</button>`).join('')}</div>
+    <p class="meta">${t().count.replace('{n}', all.length)}${roadFilter ? ` · <button class="link" data-clear="roads">${t().clear}</button>` : tab === 'transit' ? '' : ` · ${t().roadHidden}`}</p></div>
     ${body || emptyMsg(t().roadNone, () => roadItems().length)}
-    <section class="rgroup"><h4 class="day">${t().crashTitle}</h4>
-      <div class="box"><p class="s2">${t().roadCrashIntro}</p>${yearly}<p class="note">${t().roadSources}</p></div></section>`;
+    ${tab === 'transit' ? '' : `<section class="rgroup"><h4 class="day">${t().crashTitle}</h4>
+      <div class="box"><p class="s2">${t().roadCrashIntro}</p>${yearly}<p class="note">${t().roadSources}</p></div></section>`}`;
 }
 $('roads').addEventListener('click', (e) => { if (e.target.closest('[data-croad]')) { lay.crash = true; loadCrashes(); render(); return; } const m = e.target.closest('[data-more]'); if (m) { roadOpen[m.dataset.more] = true; renderRoads(); } });
 
@@ -846,7 +848,7 @@ function loadCrashes() {
   crashesLoading ??= getData('/crashes.json', ['points']).then((d) => {
     crashes = d; if (!d) return;
     if (map?.getSource('crashes')) map.getSource('crashes').setData(crashGeo());
-    if (areaName) renderArea(); if (selected) renderDetail(); if (tab === 'roads') renderRoads();
+    if (areaName) renderArea(); if (selected) renderDetail(); if (roadTab()) renderRoads();
   });
   return crashesLoading;
 }
@@ -1320,7 +1322,7 @@ function drawMarkers() {
     if (!c) cities.set(k, { kind, i, item, color, n: 1 }); else c.n++;
   };
   if (tab === 'live') liveSorted().forEach((x) => add('live', news.live.indexOf(x), x, css(`--l-${x.level}`)));
-  if (tab === 'roads') roadItems().forEach(({ kind, i, x }) => add(kind, i, x, coverColor(x, kind)));
+  if (roadTab()) roadItems().forEach(({ kind, i, x }) => add(kind, i, x, coverColor(x, kind)));
   if (tab === 'news') newsFiltered(false).forEach(({ kind, i, x }) => add(kind, i, x, css(`--c-${x.category}`)));
   approxCircles = [...cities.values()];
   map.getSource('cities')?.setData({ type: 'FeatureCollection', features: approxCircles.map((c, n) => ({ type: 'Feature', id: n,
@@ -1489,7 +1491,8 @@ function renderLegend() {
 function tabCount(k) {
   if (k === 'news') return news.items.length + media.items.length;
   if (k === 'live') return news.live.length;
-  if (k === 'roads') return roads.items.filter((x) => ROAD_DEFAULT.has(x.type)).length + roadLive().length;
+  if (k === 'roads') return roads.items.filter((x) => ROAD_DEFAULT.has(x.type) && !TRANSIT.has(x.type)).length + roadLive().length;
+  if (k === 'transit') return roads.items.filter((x) => TRANSIT.has(x.type)).length;
   return 0;
 }
 
@@ -1552,7 +1555,7 @@ function digest() {
   let list = [];
   if (tab === 'news') list = newsFiltered(false).map(({ kind, i }) => listOf(kind)[i]);
   else if (tab === 'live') list = liveSorted();
-  else if (tab === 'roads') list = roadItems().map(({ kind, i }) => listOf(kind)[i]);
+  else if (roadTab()) list = roadItems().map(({ kind, i }) => listOf(kind)[i]);
   else return '';
   list = list.filter(Boolean);
   if (!list.length) return '';
@@ -1624,7 +1627,8 @@ function render() {
   $('state').value = st;
   $('near').classList.toggle('on', !!here);
   $('tabs').querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  for (const k of Object.keys(SECTIONS)) $(`tab-${k}`).hidden = k !== tab;
+  for (const k of Object.keys(SECTIONS)) if (k !== 'transit') $(`tab-${k}`).hidden = k !== (tab === 'transit' ? 'roads' : tab);
+  document.querySelector('#tab-roads .intro').textContent = tab === 'transit' ? t().transitIntro : t().roadIntro;
   $('area').hidden = !areaName; $('stats').hidden = !!areaName; $('statsIntro').hidden = !!areaName;
   $('srcs').innerHTML = sourcesHtml();
   requestAnimationFrame(watchThumbs);
@@ -1867,6 +1871,7 @@ $('layers').addEventListener('click', (e) => {
 $('tabs').onclick = (e) => {
   const k = e.target.closest('[data-tab]')?.dataset.tab; if (!k) return;
   if (page) showPage(null); // the header stays on the sources and about pages: a tab goes back to the map
+  if (k !== tab) roadFilter = '';
   tab = k; selected = null; renderDetail(); if (location.pathname !== urlFor(k)) history.pushState(null, '', urlFor(k)); setMeta();
   if (k === 'safety') loadStats();
   if (k === 'roads' && lay.crash) loadCrashes();

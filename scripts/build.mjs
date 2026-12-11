@@ -9,7 +9,7 @@ const dist = new URL('../dist/', import.meta.url), pub = new URL('../public/', i
 rmSync(dist, { recursive: true, force: true });
 cpSync(pub, dist, { recursive: true });
 if (existsSync(data)) for (const f of readdirSync(data)) if (/\.(geo)?json$/.test(f)) cpSync(new URL(f, data), new URL(f, dist));
-const SECTIONS = ['news', 'live', 'roads', 'safety', 'schools', 'sources', 'about'];
+const SECTIONS = ['news', 'live', 'roads', 'transit', 'safety', 'schools', 'sources', 'about'];
 // Link previews (WhatsApp, WeChat, Facebook, X) and search snippets don't run JavaScript, so each page
 // carries its own English title, description, canonical link and share image in the HTML itself.
 const E = T.en;
@@ -18,6 +18,7 @@ const META = {
   news: [`${E.hero.news[0]} · ${E.title}`, 'Police releases and news reports about crime, crashes, fires and missing people across Australia, on a map and updated through the day.'],
   live: [`${E.hero.live[0]} · ${E.title}`, 'Current bushfires, floods, storms and other emergency incidents from state emergency services, with warning levels, on one map.'],
   roads: [`${E.hero.roads[0]} · ${E.title}`, 'Road closures, crashes, roadworks and hazards right now, plus serious crash history and speed cameras.'],
+  transit: [`${E.hero.transit[0]} · ${E.title}`, 'Train, tram, bus and ferry cancellations, detours and stop closures in Queensland and South Australia, on a map.'],
   safety: [`${E.hero.safety[0]} · ${E.title}`, 'Recorded crime rates for suburbs in NSW, VIC, QLD, SA and ACT from official statistics, compared with the rest of each state.'],
   schools: [`${E.hero.schools[0]} · ${E.title}`, 'Government, Catholic and independent schools in NSW, VIC and QLD from open data, with the crime rate and news around each one.'],
   sources: [`${E.spTitle} · ${E.title}`, E.spLead],
@@ -30,6 +31,7 @@ const META_ZH = {
   news: [`${Z.hero.news[0]} · ${Z.title}`, '全澳警方消息和新闻报道：犯罪、车祸、火灾、失踪人员，标在地图上，一天里随时更新。'],
   live: [`${Z.hero.live[0]} · ${Z.title}`, '各州应急部门发布的山火、洪水、风暴等实时事件和警告级别，集中在一张地图上。'],
   roads: [`${Z.hero.roads[0]} · ${Z.title}`, '现在的封路、车祸、修路和路面隐患，还有严重车祸记录和测速摄像头位置。'],
+  transit: [`${Z.hero.transit[0]} · ${Z.title}`, '昆州和南澳的火车、电车、公交和渡轮停运、改道和站点关闭，标在地图上。'],
   safety: [`${Z.hero.safety[0]} · ${Z.title}`, '新州、维州、昆州、南澳和首都领地各区的官方犯罪率，和本州其他区比较，看看这个区安不安全。'],
   schools: [`${Z.hero.schools[0]} · ${Z.title}`, '新州、维州和昆州的公立、天主教和私立学校，以及学校附近的犯罪率和新闻。'],
   sources: [`${Z.spTitle} · ${Z.title}`, Z.spLead],
@@ -63,7 +65,7 @@ function withMeta(key, zh = false) {
   if (SITE) tags.push(`<script type="application/ld+json">${JSON.stringify(jsonLd(key, title, desc, url, zh)).replace(/</g, '\\u003c')}</script>`);
   let html = page.replace(/<title>[^<]*<\/title>/, `<title>${attr(title)}</title>\n  ${tags.join('\n  ')}`);
   // Chinese pages: html lang, and links that stay in Chinese for crawlers that follow them.
-  if (zh) html = html.replace(/<html lang="[^"]*"/, '<html lang="zh-Hans"').replace(/href="\/(news|live|roads|safety|schools|sources|about)\/"/g, 'href="/zh/$1/"');
+  if (zh) html = html.replace(/<html lang="[^"]*"/, '<html lang="zh-Hans"').replace(/href="\/(news|live|roads|transit|safety|schools|sources|about)\/"/g, 'href="/zh/$1/"');
   return html;
 }
 writeFileSync(new URL('index.html', dist), withMeta(''));
@@ -79,7 +81,7 @@ if (SITE) {
   // llms.txt: a plain summary for AI assistants and answer engines (llmstxt.org), from the same text as the pages.
   writeFileSync(new URL('llms.txt', dist), [`# ${E.title}`, '', `> ${E.ab.lead}`, '',
     'Every item links to its original source: police, state emergency services, transport agencies, state crime statistics, education departments and established news outlets. Headlines only; the full story is on the source\'s site. Interface in English and Simplified Chinese (澳洲治安地图).', '',
-    '## Sections', '', ...['news', 'live', 'roads', 'safety', 'schools'].map((k) => `- [${META[k][0].split(' · ')[0]}](${SITE}/${k}/): ${META[k][1]}`), '',
+    '## Sections', '', ...['news', 'live', 'roads', 'transit', 'safety', 'schools'].map((k) => `- [${META[k][0].split(' · ')[0]}](${SITE}/${k}/): ${META[k][1]}`), '',
     '## About', '', `- [Where the data comes from](${SITE}/sources/): ${E.spLead}`, `- [About](${SITE}/about/): who made it and why, and how to get in touch.`, '',
     '## Data files', '', `Updated every 15 to 60 minutes: ${SITE}/news.json (police and emergencies), ${SITE}/media.json (news headlines), ${SITE}/roads.json, ${SITE}/stats.json (crime by suburb).`, ''].join('\n'));
 }
