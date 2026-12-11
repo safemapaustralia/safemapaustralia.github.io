@@ -38,3 +38,14 @@ Set in GitHub: Settings → Secrets and variables → Actions → Secrets. All o
 - `fetch.mjs` and `media.mjs` exit without writing when every feed fails (offline or blocked): the previous file stays.
 - `roads.mjs` keeps a failed source's items from its last good run for up to 6 hours, marked `stale`, and records `last` (when it last worked). The sources page shows "not reachable" with that time.
 - `update.mjs` carries on past a failed script; the file downloaded from the live site at the start of the run stays in place.
+
+## The 15-minute timer
+
+GitHub's own schedule (`cron` in `pages.yml`) has not fired for this repository, so a Cloudflare Worker starts the workflow instead: `ops/trigger/`. It runs at :07, :22, :37 and :52, skips if a run is already queued or running, and asks GitHub to run `pages.yml` (workflow_dispatch). It has no public URL.
+
+Set up once:
+1. GitHub → Settings → Developer settings → Fine-grained tokens → new token. Resource owner: safemapaustralia. Only this repository. Permission: Actions → Read and write. Nothing else.
+2. `cd ops/trigger && npx wrangler login && npx wrangler secret put GH_TOKEN` (paste the token), then `npx wrangler deploy`.
+3. Check: Cloudflare dashboard → Workers → safemap-trigger → Logs, and new `workflow_dispatch` runs in the Actions tab.
+
+Renew the token before it expires (the Worker logs `dispatch failed: HTTP 401` when it has).

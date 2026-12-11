@@ -38,9 +38,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # Pushes are checked before they go live; the 15-minute data runs skip this (code hasn't changed).
+      # Pushes are checked before they go live; the 15-minute data runs (schedule, or the timer in ops/trigger) skip this.
       - name: Check code
-        if: github.event_name != 'schedule'
+        if: github.event_name == 'push'
         run: npm run check
       - name: Update data
         run: node scripts/update.mjs
