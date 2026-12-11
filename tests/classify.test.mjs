@@ -96,3 +96,15 @@ describe('category: words that only look like crimes', () => {
     expect(NOISE.test('2027 Genesis G90 facelift gains disappearing infotainment screen')).toBe(true);
   });
 });
+
+describe('stories from abroad and entertainment', () => {
+  it('a Czech story is from abroad', async () => {
+    const { abroad } = await import('../scripts/lib/classify.mjs');
+    expect(abroad("Czech interior ministry faces 'serious' cyberattack", {})).toBe(true);
+    expect(abroad('Perth man charged over cyberattack', { state: 'WA' })).toBe(false);
+  });
+  it('concert news is noise', async () => {
+    const { NOISE } = await import('../scripts/lib/classify.mjs');
+    expect(NOISE.test("Appetite for disruption: Tech issues plague start of Guns 'N' Roses' one Melbourne show")).toBe(true);
+  });
+});

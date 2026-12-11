@@ -78,7 +78,7 @@ function locate(s, feedState) {
   for (const [en, st, lat, lon, zh] of CITIES) if (new RegExp(`\\b${en}\\b`).test(s) || zh.some((z) => s.includes(z))) return { place: en, state: st, at: [lat, lon], approx: true }; // a city name only: the point is the city centre
   for (const [st, re] of Object.entries(STATE_WORDS)) if (re.test(s)) return { place: '', state: st, at: null };
   if (AU_WORDS.test(s)) return { place: '', state: '', at: null, national: true };
-  return { place: '', state: feedState || '', at: null };
+  return { place: '', state: feedState || '', at: null, fromFeed: true }; // only the outlet's home state
 }
 // "Australia" in the languages we read: keeps national stories from SBS language programs that name no state.
 const AU_WORDS = /Australia|Úc|澳洲|澳大利亚|澳大利亞|호주|オーストラリア|أستراليا|ऑस्ट्रेलिया|ਆਸਟ੍ਰੇਲੀਆ|अष्ट्रेलिया|ออสเตรเลีย|Αυστραλία|Australya/i;
@@ -123,7 +123,9 @@ for (const feed of FEEDS) {
       const loc = locate(hay, feed.state);
       // No Australian place named: from an Australian outlet it is still a local story unless the title names
       // another country (world desks run plenty of foreign crime). Shown as Australia-wide, never placed on the map.
-      if (abroad(it.title, loc)) { drop.notAu++; dropped.push('A ' + it.title); continue; }
+      // The outlet's home state is no evidence the story is Australian: "Czech ministry hit" in PerthNow is still abroad.
+      const fromFeed = loc.fromFeed; delete loc.fromFeed;
+      if (abroad(it.title, fromFeed ? {} : loc)) { drop.notAu++; dropped.push('A ' + it.title); continue; }
       if (!loc.state && !loc.national && !FOREIGN.test(hay)) Object.assign(loc, { national: true });
       if (!loc.state && !loc.national) { drop.notAu++; dropped.push('A ' + it.title); continue; } // keep Australian stories only (world news has no Australian place)
       // No description: many crime stories are wire copy whose terms forbid republishing text.
@@ -148,6 +150,7 @@ const kept = carryOver(prev, {
     x.category = category(x.title);
     // Place again too, but only to fix a wrong state: the title alone knows less than the original text did.
     const fresh = locate(x.title, FEEDS.find((f) => f.outlet === x.outlet)?.state);
+    delete fresh.fromFeed;
     if (fresh.state && x.state && fresh.state !== x.state) { delete x.approx; Object.assign(x, fresh); }
   },
 });
