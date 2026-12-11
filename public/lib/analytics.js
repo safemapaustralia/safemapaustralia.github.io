@@ -13,7 +13,8 @@ const counter = () => (typeof window !== 'undefined' && typeof window.goatcounte
 // on its side too; these are the ones that run JavaScript.
 const AUTOMATED = /bot\b|bot\/|crawl|spider|slurp|headless|lighthouse|pagespeed|gptbot|chatgpt|oai-searchbot|claude|anthropic|perplexity|bytespider|amazonbot|applebot|google-(inspectiontool|extended|read-aloud)|bingpreview|yandex|baiduspider|petalbot|semrush|ahrefs|mj12|dotbot|facebookexternalhit|playwright|puppeteer|phantom|selenium|cypress/i;
 const UTC_ZONES = new Set(['UTC', 'Etc/UTC', 'Etc/GMT', 'GMT', 'Etc/Universal', 'Universal', 'Etc/Zulu', 'Zulu']);
-const zone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return undefined; } };
+let zoneCache;
+const zone = () => { if (zoneCache === undefined) { try { zoneCache = Intl.DateTimeFormat().resolvedOptions().timeZone || null; } catch { zoneCache = null; } } return zoneCache || undefined; };
 
 /** True for a browser that is driven by a program or says it is a crawler: never counted. */
 export function looksAutomated(nav = typeof navigator === 'undefined' ? undefined : navigator,

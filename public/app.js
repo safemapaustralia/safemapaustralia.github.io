@@ -314,8 +314,10 @@ async function pumpThumbs() {
   if (thumbBusy) return;
   thumbBusy = true;
   while (thumbQueue.length) {
-    const { key, at, big, z } = thumbQueue.shift();
-    if (thumbCache.has(key)) continue;
+    // One thumbnail per idle moment: drawing and encoding several in a row blocked taps and scrolling.
+    await new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 1500 }) : setTimeout(r, 50)));
+    const { key, at, big, z } = thumbQueue.shift() || {};
+    if (!key || thumbCache.has(key)) continue;
     const m = await thumbMap(big);
     // Wait for the frame after every tile for this view has drawn; capturing earlier gives a blank image.
     await new Promise((r) => { m.once('idle', r); m.jumpTo({ center: [at[1], at[0]], zoom: z || (big ? 14 : 13) }); m.triggerRepaint(); });
@@ -648,7 +650,7 @@ function renderRoads() {
     const pts = crashes.points.filter((p) => p[4] === st);
     const fatal = pts.filter((p) => p[2] === 1).length;
     return `<div class="crow"><b>${stName(st)}</b><span class="bar"><i style="width:${Math.min(100, (pts.length / 35000) * 100)}%"></i></span><span>${num(pts.length)}</span><em>${num(fatal)} ${t().crashFatalShort}</em></div>`;
-  }).join('') : '…';
+  }).join('') : `<button class="btn" data-croad>${t().crashLoad}</button>`; // 2.6 MB: only on request
   $('roads').innerHTML = gapNote('roads') + `
     <div class="fbar"><div class="chips">${types.map((k) => `<button class="chip ${k === roadFilter ? 'on' : ''}" data-rt="${k}">${k ? `${icon(k === 'incident' ? 'road' : k === 'transit' ? 'train' : k, 13)} ${t().roadTypes[k] || k}` : t().roadAll} ${k ? `<em>${cnt(k)}</em>` : ''}</button>`).join('')}</div>
     <p class="meta">${t().count.replace('{n}', all.length)}${roadFilter ? ` · <button class="link" data-clear="roads">${t().clear}</button>` : ` · ${t().roadHidden}`}</p></div>
@@ -656,7 +658,7 @@ function renderRoads() {
     <section class="rgroup"><h4 class="day">${t().crashTitle}</h4>
       <div class="box"><p class="s2">${t().roadCrashIntro}</p>${yearly}<p class="note">${t().roadSources}</p></div></section>`;
 }
-$('roads').addEventListener('click', (e) => { const m = e.target.closest('[data-more]'); if (m) { roadOpen[m.dataset.more] = true; renderRoads(); } });
+$('roads').addEventListener('click', (e) => { if (e.target.closest('[data-croad]')) { lay.crash = true; loadCrashes(); render(); return; } const m = e.target.closest('[data-more]'); if (m) { roadOpen[m.dataset.more] = true; renderRoads(); } });
 
 // ---------- schools ----------
 // Open government school data (NSW, VIC, QLD). Results are not shown: NAPLAN and Year 12 data are not open data.
@@ -1867,7 +1869,7 @@ $('tabs').onclick = (e) => {
   if (page) showPage(null); // the header stays on the sources and about pages: a tab goes back to the map
   tab = k; selected = null; renderDetail(); if (location.pathname !== urlFor(k)) history.pushState(null, '', urlFor(k)); setMeta();
   if (k === 'safety') loadStats();
-  if (k === 'roads') loadCrashes();
+  if (k === 'roads' && lay.crash) loadCrashes();
   if (k === 'schools') { loadSchools(); loadStats(); }
   render(); $('body').scrollTop = 0;
 };
@@ -2048,16 +2050,19 @@ const idle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { tim
 setTimeout(() => idle(() => {
   const c = navigator.connection;
   if (c?.saveData || /(^|-)2g$/.test(c?.effectiveType || '')) return;
-  loadStats(); ensureAreas(); loadSchools();
+  // Download only, into the browser cache: parsing 2-3 MB of JSON here froze the page while people used it.
+  for (const f of ['/stats.json', '/areas.geojson', '/schools.json']) fetch(f, { priority: 'low' }).then((r) => r.blob()).catch(() => {});
 }), 3000);
-getData('/media.json', ['items']).then((d) => { if (d) { media = d; render(); if (pageFromUrl()) showPage(pageFromUrl()); } });
+let renderQueued = false;
+const renderSoon = () => { if (renderQueued) return; renderQueued = true; requestAnimationFrame(() => { renderQueued = false; render(); }); };
+getData('/media.json', ['items']).then((d) => { if (d) { media = d; renderSoon(); if (pageFromUrl()) showPage(pageFromUrl()); } });
 if (tab === 'safety') loadStats();
-if (tab === 'roads') loadCrashes();
-getData('/incidents.json', ['items']).then((d) => { if (d) { inc = d; render(); } });
-getData('/air.json', ['points']).then((d) => { if (d) { air = d; render(); } });
-getData('/cameras.json', ['points']).then((d) => { if (d) { cams = d; render(); } });
-getData('/hotspots.json', ['points']).then((d) => { if (d) { hot = d; render(); } });
-getData('/roads.json', ['items']).then((d) => { if (d) { roads = d; render(); } });
+if (tab === 'roads' && lay.crash) loadCrashes();
+getData('/incidents.json', ['items']).then((d) => { if (d) { inc = d; renderSoon(); } });
+getData('/air.json', ['points']).then((d) => { if (d) { air = d; renderSoon(); } });
+getData('/cameras.json', ['points']).then((d) => { if (d) { cams = d; renderSoon(); } });
+getData('/hotspots.json', ['points']).then((d) => { if (d) { hot = d; renderSoon(); } });
+getData('/roads.json', ['items']).then((d) => { if (d) { roads = d; renderSoon(); } });
 const onUrl = () => {
   const h = tabFromUrl();
   if (SECTIONS[h] && h !== tab) document.querySelector(`#tabs [data-tab="${h}"]`)?.click();
