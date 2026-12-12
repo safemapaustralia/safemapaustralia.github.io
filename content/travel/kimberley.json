@@ -1,0 +1,32 @@
+{
+  "slug": "kimberley",
+  "state": "WA",
+  "at": [
+    -15.7736,
+    128.7386
+  ],
+  "name": {
+    "en": "The Kimberley",
+    "zh": "金伯利"
+  },
+  "intro": {
+    "en": "A remote region in Western Australia's north with gorges, waterfalls and the striped domes of the Bungle Bungle Range. Tropical monsoon: wet season Dec–Mar with many roads closed; most visits are in the dry season, roughly May–Oct.",
+    "zh": "西澳大利亚州北部的偏远地区，有峡谷、瀑布和班古鲁班古鲁山脉的条纹圆顶岩。属热带季风气候：12月至3月为雨季，许多道路封闭；大多数游客在旱季（约5月至10月）前往。"
+  },
+  "photo": {
+    "file": "kimberley",
+    "alt": {
+      "en": "The orange and black striped sandstone domes of the Bungle Bungle Range in Purnululu National Park",
+      "zh": "波奴鲁鲁国家公园内班古鲁班古鲁山脉橙黑条纹相间的砂岩圆顶"
+    },
+    "author": "Emily Cox",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:The_Bungle_Bungles,_Purnululu_National_Park.jpg"
+  },
+  "hazards": [
+    "wet-wa",
+    "croc-wa",
+    "cyclone"
+  ]
+}

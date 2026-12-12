@@ -1,0 +1,30 @@
+{
+  "slug": "yarra-valley",
+  "state": "VIC",
+  "at": [
+    -37.656,
+    145.515
+  ],
+  "name": {
+    "en": "Yarra Valley",
+    "zh": "亚拉河谷"
+  },
+  "intro": {
+    "en": "A wine and food region about an hour north-east of Melbourne, with vineyards, orchards and forested ranges. Temperate: warm summers, cool and wetter winters.",
+    "zh": "位于墨尔本东北约一小时车程的葡萄酒和美食产区，有葡萄园、果园和森林山脉。属温带气候：夏季温暖，冬季凉爽且较多雨。"
+  },
+  "photo": {
+    "file": "yarra-valley",
+    "alt": {
+      "en": "Orchard rows and rolling green hills of the Yarra Valley under a blue sky",
+      "zh": "蓝天下亚拉河谷的果园和起伏的绿色山丘"
+    },
+    "author": "Senning Luk",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Yarra_Valley_(1).jpg"
+  },
+  "hazards": [
+    "bushfire-vic"
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "slug": "canberra",
+  "state": "ACT",
+  "at": [
+    -35.2809,
+    149.13
+  ],
+  "name": {
+    "en": "Canberra",
+    "zh": "堪培拉市区"
+  },
+  "intro": {
+    "en": "Australia's planned national capital, built around Lake Burley Griffin, with Parliament House and national museums and galleries. Dry continental climate: hot summers and cold, frosty winters.",
+    "zh": "澳大利亚规划建设的首都，围绕伯利·格里芬湖而建，有国会大厦以及国家级博物馆和美术馆。属干燥的大陆性气候：夏季炎热，冬季寒冷多霜。"
+  },
+  "photo": {
+    "file": "canberra",
+    "alt": {
+      "en": "Lake Burley Griffin with Black Mountain and its tower in the distance",
+      "zh": "伯利·格里芬湖，远处是黑山和黑山塔"
+    },
+    "author": "Ymblanter",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Canberra_Parkes_Lake_Burley_Griffin_seen_from_RG_Menzies_Walk_3.jpg"
+  },
+  "hazards": [
+    "bushfire-act"
+  ]
+}

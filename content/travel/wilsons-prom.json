@@ -1,0 +1,32 @@
+{
+  "slug": "wilsons-prom",
+  "state": "VIC",
+  "coast": true,
+  "at": [
+    -39.03,
+    146.32
+  ],
+  "name": {
+    "en": "Wilsons Promontory",
+    "zh": "威尔逊岬"
+  },
+  "intro": {
+    "en": "A national park on mainland Australia's southernmost point, with granite headlands, white beaches and walking tracks. Cool temperate and windy: mild summers, cool wet winters.",
+    "zh": "位于澳大利亚大陆最南端的国家公园，有花岗岩岬角、白色海滩和步道。属凉温带气候，多风：夏季温和，冬季凉爽多雨。"
+  },
+  "photo": {
+    "file": "wilsons-prom",
+    "alt": {
+      "en": "Clear water and granite boulders at Squeaky Beach, Wilsons Promontory",
+      "zh": "威尔逊岬吱吱海滩的清澈海水和花岗岩巨石"
+    },
+    "author": "FemmeVulpes",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Squeaky_Beach,_Wilsons_Promontory_National_Park.jpg"
+  },
+  "hazards": [
+    "bushfire-vic",
+    "rips"
+  ]
+}

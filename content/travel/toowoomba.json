@@ -1,0 +1,30 @@
+{
+  "slug": "toowoomba",
+  "state": "QLD",
+  "at": [
+    -27.5606,
+    151.9539
+  ],
+  "name": {
+    "en": "Toowoomba",
+    "zh": "图文巴"
+  },
+  "intro": {
+    "en": "A regional city on the edge of the Great Dividing Range, about 1.5 hours west of Brisbane, known for its parks and spring Carnival of Flowers. At about 700 m elevation: mild summers, cool to cold winters.",
+    "zh": "位于大分水岭边缘的地方城市，在布里斯班以西约1.5小时车程，以公园和春季花卉节闻名。海拔约700米：夏季温和，冬季凉爽至寒冷。"
+  },
+  "photo": {
+    "file": "toowoomba",
+    "alt": {
+      "en": "Table Top Mountain and the valley below, seen from Picnic Point lookout",
+      "zh": "从野餐角观景台望去的桌顶山和山下谷地"
+    },
+    "author": "Josselin Berger",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Toowoomba_Picnic_point_lookout_(16484578794).jpg"
+  },
+  "hazards": [
+    "bushfire-qld"
+  ]
+}

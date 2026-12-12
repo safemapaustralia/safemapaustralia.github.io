@@ -1,0 +1,33 @@
+{
+  "slug": "margaret-river",
+  "state": "WA",
+  "coast": true,
+  "at": [
+    -33.955,
+    115.075
+  ],
+  "name": {
+    "en": "Margaret River",
+    "zh": "玛格丽特河"
+  },
+  "intro": {
+    "en": "A wine and surf region in south-west Western Australia, about three hours south of Perth, with forests, caves and beaches. Mediterranean climate: warm, dry summers and cool, wet winters.",
+    "zh": "西澳大利亚州西南部的葡萄酒和冲浪区，位于珀斯以南约三小时车程，有森林、溶洞和海滩。属地中海气候：夏季温暖干燥，冬季凉爽多雨。"
+  },
+  "photo": {
+    "file": "margaret-river",
+    "alt": {
+      "en": "Vineyard rows and tall trees in the Margaret River region",
+      "zh": "玛格丽特河地区成排的葡萄藤和高大的树木"
+    },
+    "author": "Lasthib",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:2016_Margaret_River_Australia._Hay_shed_hill_winery_2.jpg"
+  },
+  "hazards": [
+    "bushfire-wa-south",
+    "sharks-wa",
+    "rips"
+  ]
+}

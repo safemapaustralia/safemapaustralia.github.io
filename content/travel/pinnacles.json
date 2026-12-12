@@ -1,0 +1,31 @@
+{
+  "slug": "pinnacles",
+  "state": "WA",
+  "coast": true,
+  "at": [
+    -30.6058,
+    115.1575
+  ],
+  "name": {
+    "en": "The Pinnacles (Nambung)",
+    "zh": "尖峰石阵"
+  },
+  "intro": {
+    "en": "Thousands of limestone pillars rising from yellow sand in Nambung National Park, about 2.5 hours north of Perth. Mediterranean climate: hot, dry summers, mild winters; wildflowers Aug–Oct.",
+    "zh": "楠邦国家公园内从黄沙中矗立的数千根石灰岩石柱，位于珀斯以北约2.5小时车程。属地中海气候：夏季炎热干燥，冬季温和；8月至10月有野花。"
+  },
+  "photo": {
+    "file": "pinnacles",
+    "alt": {
+      "en": "Limestone pillars on yellow sand in the Pinnacles Desert in late afternoon light",
+      "zh": "傍晚阳光下尖峰石阵黄沙上的石灰岩石柱"
+    },
+    "author": "-wuppertaler",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:AUS_Cervantes,_Nambung_National_Park,_Pinnacles_Desert_058.jpg"
+  },
+  "hazards": [
+    "bushfire-wa-south"
+  ]
+}

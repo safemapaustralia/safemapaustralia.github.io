@@ -1,0 +1,33 @@
+{
+  "slug": "townsville",
+  "state": "QLD",
+  "coast": true,
+  "at": [
+    -19.259,
+    146.8169
+  ],
+  "name": {
+    "en": "Townsville and Magnetic Island",
+    "zh": "汤斯维尔及磁岛"
+  },
+  "intro": {
+    "en": "North Queensland's largest city, with a beachfront promenade (The Strand) and Magnetic Island offshore. Dry tropical: wet season Dec–Mar, a long sunny dry season Apr–Nov.",
+    "zh": "北昆士兰最大的城市，有海滨长廊（The Strand），近海是磁岛。属干燥热带气候：12月至3月为雨季，4月至11月为漫长晴朗的旱季。"
+  },
+  "photo": {
+    "file": "townsville",
+    "alt": {
+      "en": "Magnetic Island across the bay from Townsville, seen from Castle Hill",
+      "zh": "从城堡山眺望海湾对面的磁岛"
+    },
+    "author": "Coekon",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Magnetic_Island,_Queensland.jpg"
+  },
+  "hazards": [
+    "stinger-qld",
+    "cyclone",
+    "croc-qld"
+  ]
+}

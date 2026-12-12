@@ -1,0 +1,33 @@
+{
+  "slug": "kakadu",
+  "state": "NT",
+  "at": [
+    -12.67,
+    132.836
+  ],
+  "name": {
+    "en": "Kakadu",
+    "zh": "卡卡杜"
+  },
+  "intro": {
+    "en": "A large World Heritage-listed national park east of Darwin, with wetlands, escarpments, waterfalls and ancient Aboriginal rock art. Tropical monsoon: wet season Nov–Apr with flooding and road closures, dry season May–Oct.",
+    "zh": "位于达尔文以东的大型世界遗产国家公园，有湿地、断崖、瀑布和古老的原住民岩画。属热带季风气候：11月至次年4月为雨季，有洪水和道路封闭；5月至10月为旱季。"
+  },
+  "photo": {
+    "file": "kakadu",
+    "alt": {
+      "en": "Sandstone outcrops and green floodplain seen from Nadab Lookout at Ubirr, Kakadu",
+      "zh": "从卡卡杜乌比尔的纳达布观景台望去的砂岩露头和绿色洪泛平原"
+    },
+    "author": "Dietmar Rabich",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Kakadu_(AU),_Kakadu_National_Park,_Nadap_Lookout_--_2019_--_4200.jpg"
+  },
+  "hazards": [
+    "croc-nt",
+    "wet-nt",
+    "cyclone",
+    "bushfire-nt"
+  ]
+}

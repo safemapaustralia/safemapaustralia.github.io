@@ -1,0 +1,30 @@
+{
+  "slug": "barossa",
+  "state": "SA",
+  "at": [
+    -34.523,
+    138.959
+  ],
+  "name": {
+    "en": "Barossa Valley",
+    "zh": "巴罗萨谷"
+  },
+  "intro": {
+    "en": "One of Australia's best-known wine regions, about an hour north-east of Adelaide, settled partly by German immigrants from the 1840s. Mediterranean climate: hot, dry summers and cool winters; grape harvest roughly Feb–Apr.",
+    "zh": "澳大利亚最著名的葡萄酒产区之一，位于阿德莱德东北约一小时车程，19世纪40年代起有不少德国移民在此定居。属地中海气候：夏季炎热干燥，冬季凉爽；葡萄采收期大约在2月至4月。"
+  },
+  "photo": {
+    "file": "barossa",
+    "alt": {
+      "en": "Vineyards across the Barossa Valley floor, seen from Mengler Hill",
+      "zh": "从门格勒山俯瞰巴罗萨谷底的葡萄园"
+    },
+    "author": "DXR",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:View_of_Barossa_Valley_from_Mengler_Hill_20230207-3.jpg"
+  },
+  "hazards": [
+    "bushfire-sa"
+  ]
+}

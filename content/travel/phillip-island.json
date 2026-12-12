@@ -1,0 +1,31 @@
+{
+  "slug": "phillip-island",
+  "state": "VIC",
+  "coast": true,
+  "at": [
+    -38.452,
+    145.238
+  ],
+  "name": {
+    "en": "Phillip Island",
+    "zh": "菲利普岛"
+  },
+  "intro": {
+    "en": "An island about two hours south-east of Melbourne, joined to the mainland by a bridge, known for its evening penguin parade and motor racing circuit. Cool temperate and windy: mild summers, cool winters.",
+    "zh": "位于墨尔本东南约两小时车程的岛屿，有桥与大陆相连，以傍晚的企鹅归巢和赛车场闻名。属凉温带气候，多风：夏季温和，冬季凉爽。"
+  },
+  "photo": {
+    "file": "phillip-island",
+    "alt": {
+      "en": "Green slopes, a sandy cove and the cliffs of Cape Woolamai on Phillip Island",
+      "zh": "菲利普岛伍拉麦角的绿色山坡、沙质小海湾和悬崖"
+    },
+    "author": "Wampy1",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Cape_Woolamai,_Phillip_Island,_Victoria,_Australia.jpg"
+  },
+  "hazards": [
+    "rips"
+  ]
+}

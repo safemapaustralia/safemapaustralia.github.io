@@ -1,0 +1,29 @@
+{
+  "slug": "melbourne",
+  "state": "VIC",
+  "coast": true,
+  "at": [
+    -37.818,
+    144.9691
+  ],
+  "name": {
+    "en": "Melbourne",
+    "zh": "墨尔本市区"
+  },
+  "intro": {
+    "en": "Victoria's capital, on the Yarra River and Port Phillip Bay, known for its laneways, food and sport. Temperate with changeable weather: warm to hot summers (Dec–Feb), cool winters.",
+    "zh": "维多利亚州首府，位于亚拉河畔和菲利普港湾旁，以小巷、美食和体育闻名。属温带气候，天气多变：夏季（12月至2月）温暖至炎热，冬季凉爽。"
+  },
+  "photo": {
+    "file": "melbourne",
+    "alt": {
+      "en": "Melbourne's city skyline beyond the Yarra River and riverside parkland",
+      "zh": "亚拉河和河畔绿地后方的墨尔本城市天际线"
+    },
+    "author": "Donaldytong",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Yarra_River_%26_City_Skyline.jpg"
+  },
+  "hazards": []
+}

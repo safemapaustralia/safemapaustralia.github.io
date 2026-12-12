@@ -1,0 +1,31 @@
+{
+  "slug": "cradle-mountain",
+  "state": "TAS",
+  "at": [
+    -41.5935,
+    145.929
+  ],
+  "name": {
+    "en": "Cradle Mountain",
+    "zh": "摇篮山"
+  },
+  "intro": {
+    "en": "A jagged peak above Dove Lake in Tasmania's Cradle Mountain–Lake St Clair National Park, the northern end of the Overland Track. Cool, wet mountain weather all year; snow is possible in any month.",
+    "zh": "塔斯马尼亚州摇篮山-圣克莱尔湖国家公园内鸽子湖上方的锯齿状山峰，是陆路步道的北端起点。全年山地天气凉爽潮湿，任何月份都可能下雪。"
+  },
+  "photo": {
+    "file": "cradle-mountain",
+    "alt": {
+      "en": "The old boat shed on Dove Lake with Cradle Mountain behind",
+      "zh": "鸽子湖畔的旧船屋，后方是摇篮山"
+    },
+    "author": "Thennicke",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Boat_shed_and_Cradle_Mountain_at_Dove_Lake,_Tas.jpg"
+  },
+  "hazards": [
+    "alpine-tas",
+    "bushfire-tas"
+  ]
+}

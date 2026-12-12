@@ -1,0 +1,30 @@
+{
+  "slug": "alice-springs",
+  "state": "NT",
+  "at": [
+    -23.698,
+    133.8807
+  ],
+  "name": {
+    "en": "Alice Springs",
+    "zh": "爱丽斯泉"
+  },
+  "intro": {
+    "en": "An outback town in the centre of Australia, set beside the MacDonnell Ranges, and a base for the gorges and gaps of the West MacDonnell National Park. Arid: hot summers, warm winter days and cold nights.",
+    "zh": "位于澳大利亚中部的内陆小镇，紧邻麦克唐奈山脉，是前往西麦克唐奈国家公园峡谷和山口的基地。属干旱气候：夏季炎热，冬季白天温暖、夜晚寒冷。"
+  },
+  "photo": {
+    "file": "alice-springs",
+    "alt": {
+      "en": "Alice Springs town and the MacDonnell Ranges, seen from Anzac Hill",
+      "zh": "从澳新军团山望去的爱丽斯泉镇和麦克唐奈山脉"
+    },
+    "author": "Bahnfrend",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Alice_Springs,_2015_(03).JPG"
+  },
+  "hazards": [
+    "bushfire-nt-centre"
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "slug": "whitsundays",
+  "state": "QLD",
+  "coast": true,
+  "at": [
+    -20.268,
+    148.717
+  ],
+  "name": {
+    "en": "Whitsundays and Airlie Beach",
+    "zh": "圣灵群岛及艾尔利海滩"
+  },
+  "intro": {
+    "en": "A group of 74 islands off central Queensland, reached by boat from Airlie Beach, including Whitehaven Beach. Tropical: wet season Dec–Mar, dry and mild May–Oct; marine stingers roughly Nov–May.",
+    "zh": "昆士兰中部近海的74座岛屿，从艾尔利海滩乘船前往，包括白天堂海滩。属热带气候：12月至3月为雨季，5月至10月干燥温和；大约11月至次年5月海域有水母。"
+  },
+  "photo": {
+    "file": "whitsundays",
+    "alt": {
+      "en": "White sand and swirling turquoise shallows at Hill Inlet and Whitehaven Beach",
+      "zh": "希尔湾和白天堂海滩的白沙与碧绿浅滩"
+    },
+    "author": "Hush Neo",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Whitehaven_Beach_-_Northern_End.jpg"
+  },
+  "hazards": [
+    "stinger-qld",
+    "cyclone",
+    "croc-qld"
+  ]
+}

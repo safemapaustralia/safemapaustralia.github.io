@@ -1,0 +1,31 @@
+{
+  "slug": "gold-coast",
+  "state": "QLD",
+  "coast": true,
+  "at": [
+    -28.0023,
+    153.431
+  ],
+  "name": {
+    "en": "Gold Coast",
+    "zh": "黄金海岸"
+  },
+  "intro": {
+    "en": "A coastal city in south-east Queensland with long surf beaches, high-rise towers and theme parks. Subtropical: hot, humid summers with storms and most rain Dec–Mar, mild dry winters.",
+    "zh": "昆士兰州东南部的海滨城市，有绵长的冲浪海滩、高楼和主题公园。属亚热带气候：夏季炎热潮湿，多雷暴，12月至3月降雨最多；冬季温和干燥。"
+  },
+  "photo": {
+    "file": "gold-coast",
+    "alt": {
+      "en": "High-rise towers of Main Beach and Surfers Paradise, with a river and road bridge in the foreground, seen from above",
+      "zh": "从高处望去的主海滩和冲浪者天堂高楼群，前景是河流和公路桥"
+    },
+    "author": "Chris Olszewski",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Skylines_of_Main_Beach_and_Surfers_Paradise,_Queensland_in_January_2017_(cropped).jpg"
+  },
+  "hazards": [
+    "rips"
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "slug": "noosa",
+  "state": "QLD",
+  "coast": true,
+  "at": [
+    -26.389,
+    153.09
+  ],
+  "name": {
+    "en": "Noosa and the Sunshine Coast",
+    "zh": "努萨及阳光海岸"
+  },
+  "intro": {
+    "en": "A resort town at the northern end of the Sunshine Coast, next to Noosa National Park and the Noosa River. Subtropical: warm, humid summers with most rain Jan–Mar, mild dry winters.",
+    "zh": "阳光海岸北端的度假小镇，紧邻努萨国家公园和努萨河。属亚热带气候：夏季温暖潮湿，1月至3月降雨最多；冬季温和干燥。"
+  },
+  "photo": {
+    "file": "noosa",
+    "alt": {
+      "en": "Surf breaking along a curved beach below the bush-covered headlands of Noosa National Park",
+      "zh": "努萨国家公园灌木覆盖的岬角下，海浪拍打着弯曲的海滩"
+    },
+    "author": "Mohesa83",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Ocean_view_from_Noosa_National_Park.jpg"
+  },
+  "hazards": [
+    "rips"
+  ]
+}

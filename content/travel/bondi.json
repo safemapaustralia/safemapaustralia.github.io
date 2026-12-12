@@ -1,0 +1,31 @@
+{
+  "slug": "bondi",
+  "state": "NSW",
+  "coast": true,
+  "at": [
+    -33.8915,
+    151.2767
+  ],
+  "name": {
+    "en": "Bondi and Sydney's eastern beaches",
+    "zh": "邦迪及悉尼东区海滩"
+  },
+  "intro": {
+    "en": "Bondi and the nearby beaches of Tamarama, Bronte and Coogee line Sydney's eastern suburbs, linked by a cliff-top coastal walk. Temperate: warm summers (Dec–Feb) are the busy swimming season, winters are mild.",
+    "zh": "邦迪海滩以及附近的塔玛拉玛、勃朗特和库吉海滩分布在悉尼东区，由一条悬崖海岸步道相连。属温带气候：夏季（12月至2月）温暖，是游泳旺季，冬季温和。"
+  },
+  "photo": {
+    "file": "bondi",
+    "alt": {
+      "en": "Aerial view of Bondi Beach with turquoise water, the sand crescent and the ocean pool at the south end",
+      "zh": "邦迪海滩航拍：碧绿海水、弧形沙滩和南端的海水泳池"
+    },
+    "author": "Nick Ang",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Bondi_from_above.jpg"
+  },
+  "hazards": [
+    "rips"
+  ]
+}

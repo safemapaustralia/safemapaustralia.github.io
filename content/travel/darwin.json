@@ -1,0 +1,33 @@
+{
+  "slug": "darwin",
+  "state": "NT",
+  "coast": true,
+  "at": [
+    -12.4634,
+    130.8456
+  ],
+  "name": {
+    "en": "Darwin",
+    "zh": "达尔文"
+  },
+  "intro": {
+    "en": "The Northern Territory's capital, a small tropical city on a harbour facing the Timor Sea, known for its markets and sunsets. Tropical: wet season Nov–Apr with storms and possible cyclones, dry season May–Oct.",
+    "zh": "北领地首府，一座面向帝汶海港湾的热带小城，以集市和日落闻名。属热带气候：11月至次年4月为雨季，有雷暴并可能出现气旋；5月至10月为旱季。"
+  },
+  "photo": {
+    "file": "darwin",
+    "alt": {
+      "en": "The swimming lagoon at Darwin Waterfront with apartment buildings and palm trees",
+      "zh": "达尔文海滨区的游泳泻湖，周围是公寓楼和棕榈树"
+    },
+    "author": "DaHuzyBru",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Darwin_Waterfront,_September_2025_08.jpg"
+  },
+  "hazards": [
+    "stinger-nt",
+    "croc-nt",
+    "cyclone"
+  ]
+}

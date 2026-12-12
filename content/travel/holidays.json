@@ -1,0 +1,1813 @@
+{
+ "NSW": {
+  "school": [
+   [
+    "2026-04-03",
+    "2026-04-21"
+   ],
+   [
+    "2026-07-04",
+    "2026-07-20"
+   ],
+   [
+    "2026-09-26",
+    "2026-10-12"
+   ],
+   [
+    "2026-12-18",
+    "2027-02-02"
+   ],
+   [
+    "2027-04-10",
+    "2027-04-28"
+   ],
+   [
+    "2027-07-03",
+    "2027-07-19"
+   ],
+   [
+    "2027-09-25",
+    "2027-10-10"
+   ],
+   [
+    "2027-12-18",
+    "2028-01-28"
+   ]
+  ],
+  "public": [
+   [
+    "2026-01-01",
+    "New Year's Day",
+    "元旦"
+   ],
+   [
+    "2026-01-26",
+    "Australia Day",
+    "澳洲国庆日"
+   ],
+   [
+    "2026-04-03",
+    "Good Friday",
+    "耶稣受难日"
+   ],
+   [
+    "2026-04-04",
+    "Easter Saturday",
+    "复活节星期六"
+   ],
+   [
+    "2026-04-05",
+    "Easter Sunday",
+    "复活节星期日"
+   ],
+   [
+    "2026-04-06",
+    "Easter Monday",
+    "复活节星期一"
+   ],
+   [
+    "2026-04-25",
+    "Anzac Day",
+    "澳新军团日"
+   ],
+   [
+    "2026-04-27",
+    "Additional Day (Anzac Day)",
+    "补假（澳新军团日）"
+   ],
+   [
+    "2026-06-08",
+    "King's Birthday",
+    "国王生日"
+   ],
+   [
+    "2026-10-05",
+    "Labour Day",
+    "劳动节"
+   ],
+   [
+    "2026-12-25",
+    "Christmas Day",
+    "圣诞节"
+   ],
+   [
+    "2026-12-26",
+    "Boxing Day",
+    "节礼日"
+   ],
+   [
+    "2026-12-28",
+    "Additional Day (Boxing Day)",
+    "补假（节礼日）"
+   ],
+   [
+    "2027-01-01",
+    "New Year's Day",
+    "元旦"
+   ],
+   [
+    "2027-01-26",
+    "Australia Day",
+    "澳洲国庆日"
+   ],
+   [
+    "2027-03-26",
+    "Good Friday",
+    "耶稣受难日"
+   ],
+   [
+    "2027-03-27",
+    "Easter Saturday",
+    "复活节星期六"
+   ],
+   [
+    "2027-03-28",
+    "Easter Sunday",
+    "复活节星期日"
+   ],
+   [
+    "2027-03-29",
+    "Easter Monday",
+    "复活节星期一"
+   ],
+   [
+    "2027-04-25",
+    "Anzac Day",
+    "澳新军团日"
+   ],
+   [
+    "2027-04-26",
+    "Additional Day (Anzac Day)",
+    "补假（澳新军团日）"
+   ],
+   [
+    "2027-06-14",
+    "King's Birthday",
+    "国王生日"
+   ],
+   [
+    "2027-10-04",
+    "Labour Day",
+    "劳动节"
+   ],
+   [
+    "2027-12-25",
+    "Christmas Day",
+    "圣诞节"
+   ],
+   [
+    "2027-12-26",
+    "Boxing Day",
+    "节礼日"
+   ],
+   [
+    "2027-12-27",
+    "Additional Day (Christmas Day)",
+    "补假（圣诞节）"
+   ],
+   [
+    "2027-12-28",
+    "Additional Day (Boxing Day)",
+    "补假（节礼日）"
+   ]
+  ],
+  "sources": [
+   {
+    "name": "NSW Department of Education: 2026 school calendar",
+    "url": "https://education.nsw.gov.au/schooling/calendars/2026"
+   },
+   {
+    "name": "NSW Department of Education: 2027 school calendar",
+    "url": "https://education.nsw.gov.au/schooling/calendars/2027"
+   },
+   {
+    "name": "NSW Department of Education: Future and past NSW term and vacation dates",
+    "url": "https://education.nsw.gov.au/schooling/calendars/future-and-past-nsw-term-and-vacation-dates"
+   },
+   {
+    "name": "NSW Government: Public holidays",
+    "url": "https://www.nsw.gov.au/about-nsw/public-holidays"
+   }
+  ]
+ },
+ "VIC": {
+  "school": [
+   [
+    "2026-04-03",
+    "2026-04-19"
+   ],
+   [
+    "2026-06-27",
+    "2026-07-12"
+   ],
+   [
+    "2026-09-19",
+    "2026-10-04"
+   ],
+   [
+    "2026-12-19",
+    "2027-01-27"
+   ],
+   [
+    "2027-03-26",
+    "2027-04-11"
+   ],
+   [
+    "2027-06-26",
+    "2027-07-11"
+   ],
+   [
+    "2027-09-18",
+    "2027-10-03"
+   ],
+   [
+    "2027-12-18",
+    "2028-01-27"
+   ]
+  ],
+  "public": [
+   [
+    "2026-01-01",
+    "New Year's Day",
+    "元旦"
+   ],
+   [
+    "2026-01-26",
+    "Australia Day",
+    "澳洲国庆日"
+   ],
+   [
+    "2026-03-09",
+    "Labour Day",
+    "劳动节"
+   ],
+   [
+    "2026-04-03",
+    "Good Friday",
+    "耶稣受难日"
+   ],
+   [
+    "2026-04-04",
+    "Saturday before Easter Sunday",
+    "复活节星期六"
+   ],
+   [
+    "2026-04-05",
+    "Easter Sunday",
+    "复活节星期日"
+   ],
+   [
+    "2026-04-06",
+    "Easter Monday",
+    "复活节星期一"
+   ],
+   [
+    "2026-04-25",
+    "ANZAC Day",
+    "澳新军团日"
+   ],
+   [
+    "2026-06-08",
+    "King's Birthday",
+    "国王生日"
+   ],
+   [
+    "2026-09-25",
+    "Friday before the AFL Grand Final",
+    "澳式足球总决赛前周五"
+   ],
+   [
+    "2026-11-03",
+    "Melbourne Cup Day (all Victoria unless a non-metro council has a local holiday instead)",
+    "墨尔本杯日（全州，部分乡镇改放本地假日）"
+   ],
+   [
+    "2026-12-25",
+    "Christmas Day",
+    "圣诞节"
+   ],
+   [
+    "2026-12-26",
+    "Boxing Day",
+    "节礼日"
+   ],
+   [
+    "2026-12-28",
+    "Additional day (Boxing Day)",
+    "补假（节礼日）"
+   ],
+   [
+    "2027-01-01",
+    "New Year's Day",
+    "元旦"
+   ],
+   [
+    "2027-01-26",
+    "Australia Day",
+    "澳洲国庆日"
+   ],
+   [
+    "2027-03-08",
+    "Labour Day",
+    "劳动节"
+   ],
+   [
+    "2027-03-26",
+    "Good Friday",
+    "耶稣受难日"
+   ],
+   [
+    "2027-03-27",
+    "Saturday before Easter Sunday",
+    "复活节星期六"
+   ],
+   [
+    "2027-03-28",
+    "Easter Sunday",
+    "复活节星期日"
+   ],
+   [
+    "2027-03-29",
+    "Easter Monday",
+    "复活节星期一"
+   ],
+   [
+    "2027-04-25",
+    "ANZAC Day",
+    "澳新军团日"
+   ],
+   [
+    "2027-06-14",
+    "King's Birthday",
+    "国王生日"
+   ],
+   [
+    "2027-11-02",
+    "Melbourne Cup Day (all Victoria unless a non-metro council has a local holiday instead)",
+    "墨尔本杯日（全州，部分乡镇改放本地假日）"
+   ],
+   [
+    "2027-12-25",
+    "Christmas Day",
+    "圣诞节"
+   ],
+   [
+    "2027-12-26",
+    "Boxing Day",
+    "节礼日"
+   ],
+   [
+    "2027-12-27",
+    "Additional day (Christmas Day)",
+    "补假（圣诞节）"
+   ],
+   [
+    "2027-12-28",
+    "Additional day (Boxing Day)",
+    "补假（节礼日）"
+   ]
+  ],
+  "sources": [
+   {
+    "name": "Victorian Government: School term dates and holidays in Victoria",
+    "url": "https://www.vic.gov.au/school-term-dates-and-holidays-victoria"
+   },
+   {
+    "name": "Business Victoria: Victorian public holidays 2026",
+    "url": "https://business.vic.gov.au/business-information/public-holidays/victorian-public-holidays-2026"
+   },
+   {
+    "name": "Business Victoria: Victorian public holidays 2027",
+    "url": "https://business.vic.gov.au/business-information/public-holidays/victorian-public-holidays-2027"
+   }
+  ]
+ },
+ "QLD": {
+  "school": [
+   [
+    "2026-04-03",
+    "2026-04-19"
+   ],
+   [
+    "2026-06-27",
+    "2026-07-12"
+   ],
+   [
+    "2026-09-19",
+    "2026-10-05"
+   ],
+   [
+    "2026-12-12",
+    "2027-01-26"
+   ],
+   [
+    "2027-03-26",
+    "2027-04-11"
+   ],
+   [
+    "2027-06-26",
+    "2027-07-11"
+   ],
+   [
+    "2027-09-18",
+    "2027-10-04"
+   ],
+   [
+    "2027-12-11",
+    "2028-01-23"
+   ]
+  ],
+  "sources": [
+   {
+    "name": "Queensland Department of Education: term dates",
+    "url": "https://education.qld.gov.au/about-us/calendar/term-dates"
+   },
+   {
+    "name": "Queensland Government: public holidays",
+    "url": "https://www.qld.gov.au/recreation/travel/holidays/public"
+   },
+   {
+    "name": "Queensland Government: show holidays",
+    "url": "https://www.qld.gov.au/recreation/travel/holidays/show"
+   }
+  ],
+  "public": [
+   [
+    "2026-01-01",
+    "New Year's Day",
+    "元旦"
+   ],
+   [
+    "2026-01-26",
+    "Australia Day",
+    "澳洲国庆日"
+   ],
+   [
+    "2026-03-27",
+    "Toowoomba Royal Show holiday",
+    "图文巴皇家农展会假期",
+    {
+     "only": [
+      "toowoomba"
+     ]
+    }
+   ],
+   [
+    "2026-04-03",
+    "Good Friday",
+    "耶稣受难日"
+   ],
+   [
+    "2026-04-06",
+    "Easter Monday",
+    "复活节星期一"
+   ],
+   [
+    "2026-04-25",
+    "Anzac Day",
+    "澳新军团日"
+   ],
+   [
+    "2026-05-04",
+    "Labour Day",
+    "劳动节"
+   ],
+   [
+    "2026-05-22",
+    "Fraser Coast Show holiday",
+    "弗雷泽海岸农展会假期",
+    {
+     "only": [
+      "kgari"
+     ]
+    }
+   ],
+   [
+    "2026-06-19",
+    "Whitsunday Show holiday (Airlie Beach, Proserpine)",
+    "圣灵群岛农展会假期（艾尔利海滩、普罗瑟派恩）",
+    {
+     "only": [
+      "whitsundays"
+     ]
+    }
+   ],
+   [
+    "2026-07-06",
+    "Townsville Show holiday",
+    "汤斯维尔农展会假期",
+    {
+     "only": [
+      "townsville"
+     ]
+    }
+   ],
+   [
+    "2026-07-17",
+    "Cairns Show holiday (Cairns region)",
+    "凯恩斯农展会假期（凯恩斯地区）",
+    {
+     "only": [
+      "cairns",
+      "great-barrier-reef"
+     ]
+    }
+   ],
+   [
+    "2026-07-20",
+    "Mossman Show holiday (Douglas Shire)",
+    "莫斯曼农展会假期（道格拉斯郡）",
+    {
+     "only": [
+      "port-douglas"
+     ]
+    }
+   ],
+   [
+    "2026-08-12",
+    "Royal Queensland Show (Ekka) holiday (Brisbane)",
+    "昆士兰皇家农展会（Ekka）假期（布里斯班）",
+    {
+     "only": [
+      "brisbane"
+     ]
+    }
+   ],
+   [
+    "2026-08-28",
+    "Gold Coast Show holiday",
+    "黄金海岸农展会假期",
+    {
+     "only": [
+      "gold-coast"
+     ]
+    }
+   ],
+   [
+    "2026-09-11",
+    "Noosa Show holiday (Noosa Shire)",
+    "努萨农展会假期（努萨郡）",
+    {
+     "only": [
+      "noosa"
+     ]
+    }
+   ],
+   [
+    "2026-10-05",
+    "King's Birthday",
+    "国王生日"
+   ],
+   [
+    "2026-12-25",
+    "Christmas Day",
+    "圣诞节"
+   ],
+   [
+    "2026-12-26",
+    "Boxing Day",
+    "节礼日"
+   ],
+   [
+    "2026-12-28",
+    "Boxing Day holiday",
+    "节礼日补假"
+   ],
+   [
+    "2027-01-01",
+    "New Year's Day",
+    "元旦"
+   ],
+   [
+    "2027-01-26",
+    "Australia Day",
+    "澳洲国庆日"
+   ],
+   [
+    "2027-03-26",
+    "Good Friday",
+    "耶稣受难日"
+   ],
+   [
+    "2027-03-29",
+    "Easter Monday",
+    "复活节星期一"
+   ],
+   [
+    "2027-04-16",
+    "Toowoomba Royal Show holiday",
+    "图文巴皇家农展会假期",
+    {
+     "only": [
+      "toowoomba"
+     ]
+    }
+   ],
+   [
+    "2027-04-26",
+    "Anzac Day",
+    "澳新军团日"
+   ],
+   [
+    "2027-05-03",
+    "Labour Day",
+    "劳动节"
+   ],
+   [
+    "2027-05-21",
+    "Fraser Coast Show holiday",
+    "弗雷泽海岸农展会假期",
+    {
+     "only": [
+      "kgari"
+     ]
+    }
+   ],
+   [
+    "2027-06-18",
+    "Whitsunday Show holiday (Airlie Beach, Proserpine)",
+    "圣灵群岛农展会假期（艾尔利海滩、普罗瑟派恩）",
+    {
+     "only": [
+      "whitsundays"
+     ]
+    }
+   ],
+   [
+    "2027-07-05",
+    "Townsville Show holiday",
+    "汤斯维尔农展会假期",
+    {
+     "only": [
+      "townsville"
+     ]
+    }
+   ],
+   [
+    "2027-07-16",
+    "Cairns Show holiday (Cairns region)",
+    "凯恩斯农展会假期（凯恩斯地区）",
+    {
+     "only": [
+      "cairns",
+      "great-barrier-reef"
+     ]
+    }
+   ],
+   [
+    "2027-07-19",
+    "Mossman Show holiday (Douglas Shire)",
+    "莫斯曼农展会假期（道格拉斯郡）",
+    {
+     "only": [
+      "port-douglas"
+     ]
+    }
+   ],
+   [
+    "2027-08-11",
+    "Royal Queensland Show (Ekka) holiday (Brisbane)",
+    "昆士兰皇家农展会（Ekka）假期（布里斯班）",
+    {
+     "only": [
+      "brisbane"
+     ]
+    }
+   ],
+   [
+    "2027-08-27",
+    "Gold Coast Show holiday",
+    "黄金海岸农展会假期",
+    {
+     "only": [
+      "gold-coast"
+     ]
+    }
+   ],
+   [
+    "2027-09-10",
+    "Noosa Show holiday (Noosa Shire)",
+    "努萨农展会假期（努萨郡）",
+    {
+     "only": [
+      "noosa"
+     ]
+    }
+   ],
+   [
+    "2027-10-04",
+    "King's Birthday",
+    "国王生日"
+   ],
+   [
+    "2027-12-25",
+    "Christmas Day",
+    "圣诞节"
+   ],
+   [
+    "2027-12-27",
+    "Christmas Day holiday",
+    "圣诞节补假"
+   ],
+   [
+    "2027-12-28",
+    "Boxing Day holiday",
+    "节礼日补假"
+   ]
+  ]
+ },
+ "SA": {
+  "school": [
+   [
+    "2025-12-13",
+    "2026-01-26"
+   ],
+   [
+    "2026-04-11",
+    "2026-04-26"
+   ],
+   [
+    "2026-07-04",
+    "2026-07-19"
+   ],
+   [
+    "2026-09-26",
+    "2026-10-11"
+   ],
+   [
+    "2026-12-12",
+    "2027-01-26"
+   ],
+   [
+    "2027-04-10",
+    "2027-04-25"
+   ],
+   [
+    "2027-07-03",
+    "2027-07-18"
+   ],
+   [
+    "2027-09-25",
+    "2027-10-10"
+   ],
+   [
+    "2027-12-11",
+    "2028-01-30"
+   ]
+  ],
+  "public": [
+   [
+    "2026-01-01",
+    "New Year's Day",
+    "元旦"
+   ],
+   [
+    "2026-01-26",
+    "Australia Day",
+    "澳洲国庆日"
+   ],
+   [
+    "2026-03-09",
+    "Adelaide Cup Day",
+    "阿德莱德杯赛马日"
+   ],
+   [
+    "2026-04-03",
+    "Good Friday",
+    "耶稣受难日"
+   ],
+   [
+    "2026-04-04",
+    "Easter Saturday",
+    "复活节星期六"
+   ],
+   [
+    "2026-04-05",
+    "Easter Sunday",
+    "复活节星期日"
+   ],
+   [
+    "2026-04-06",
+    "Easter Monday",
+    "复活节星期一"
+   ],
+   [
+    "2026-04-25",
+    "Anzac Day",
+    "澳新军团日"
+   ],
+   [
+    "2026-06-08",
+    "King's Birthday",
+    "国王生日"
+   ],
+   [
+    "2026-10-05",
+    "Labour Day",
+    "劳动节"
+   ],
+   [
+    "2026-12-24",
+    "Christmas Eve (evening)",
+    "平安夜（晚间）"
+   ],
+   [
+    "2026-12-25",
+    "Christmas Day",
+    "圣诞节"
+   ],
+   [
+    "2026-12-26",
+    "Proclamation Day",
+    "宣告日（节礼日）"
+   ],
+   [
+    "2026-12-28",
+    "Proclamation Day (additional day)",
+    "宣告日补假"
+   ],
+   [
+    "2026-12-31",
+    "New Year's Eve (evening)",
+    "跨年夜（晚间）"
+   ],
+   [
+    "2027-01-01",
+    "New Year's Day",
+    "元旦"
+   ],
+   [
+    "2027-01-26",
+    "Australia Day",
+    "澳洲国庆日"
+   ],
+   [
+    "2027-03-08",
+    "Adelaide Cup Day",
+    "阿德莱德杯赛马日"
+   ],
+   [
+    "2027-03-26",
+    "Good Friday",
+    "耶稣受难日"
+   ],
+   [
+    "2027-03-27",
+    "Easter Saturday",
+    "复活节星期六"
+   ],
+   [
+    "2027-03-28",
+    "Easter Sunday",
+    "复活节星期日"
+   ],
+   [
+    "2027-03-29",
+    "Easter Monday",
+    "复活节星期一"
+   ],
+   [
+    "2027-04-25",
+    "Anzac Day",
+    "澳新军团日"
+   ],
+   [
+    "2027-06-14",
+    "King's Birthday",
+    "国王生日"
+   ],
+   [
+    "2027-10-04",
+    "Labour Day",
+    "劳动节"
+   ],
+   [
+    "2027-12-24",
+    "Christmas Eve (evening)",
+    "平安夜（晚间）"
+   ],
+   [
+    "2027-12-25",
+    "Christmas Day",
+    "圣诞节"
+   ],
+   [
+    "2027-12-26",
+    "Proclamation Day / Boxing Day",
+    "宣告日（节礼日）"
+   ],
+   [
+    "2027-12-27",
+    "Christmas Day (additional day)",
+    "圣诞节补假"
+   ],
+   [
+    "2027-12-28",
+    "Proclamation Day (additional day)",
+    "宣告日补假"
+   ],
+   [
+    "2027-12-31",
+    "New Year's Eve (evening)",
+    "跨年夜（晚间）"
+   ]
+  ],
+  "sources": [
+   {
+    "name": "Department for Education SA: Term dates for South Australian state schools",
+    "url": "https://www.education.sa.gov.au/students/term-dates-south-australian-state-schools"
+   },
+   {
+    "name": "SafeWork SA: Public holidays",
+    "url": "https://www.safework.sa.gov.au/resources/public-holidays"
+   }
+  ]
+ },
+ "WA": {
+  "school": [
+   [
+    "2025-12-19",
+    "2026-02-01"
+   ],
+   [
+    "2026-04-03",
+    "2026-04-19"
+   ],
+   [
+    "2026-07-04",
+    "2026-07-19"
+   ],
+   [
+    "2026-09-26",
+    "2026-10-11"
+   ],
+   [
+    "2026-12-18",
+    "2027-01-31"
+   ],
+   [
+    "2027-04-10",
+    "2027-04-26"
+   ],
+   [
+    "2027-07-03",
+    "2027-07-18"
+   ],
+   [
+    "2027-09-25",
+    "2027-10-10"
+   ],
+   [
+    "2027-12-17",
+    "2028-02-01"
+   ]
+  ],
+  "public": [
+   [
+    "2026-01-01",
+    "New Year's Day",
+    "元旦"
+   ],
+   [
+    "2026-01-26",
+    "Australia Day",
+    "澳洲国庆日"
+   ],
+   [
+    "2026-03-02",
+    "Labour Day",
+    "劳动节"
+   ],
+   [
+    "2026-04-03",
+    "Good Friday",
+    "耶稣受难日"
+   ],
+   [
+    "2026-04-05",
+    "Easter Sunday",
+    "复活节星期日"
+   ],
+   [
+    "2026-04-06",
+    "Easter Monday",
+    "复活节星期一"
+   ],
+   [
+    "2026-04-25",
+    "Anzac Day",
+    "澳新军团日"
+   ],
+   [
+    "2026-04-27",
+    "Anzac Day (substitute day)",
+    "澳新军团日补假"
+   ],
+   [
+    "2026-06-01",
+    "Western Australia Day",
+    "西澳日"
+   ],
+   [
+    "2026-09-28",
+    "King's Birthday",
+    "国王生日"
+   ],
+   [
+    "2026-12-25",
+    "Christmas Day",
+    "圣诞节"
+   ],
+   [
+    "2026-12-26",
+    "Boxing Day",
+    "节礼日"
+   ],
+   [
+    "2026-12-28",
+    "Boxing Day (substitute day)",
+    "节礼日补假"
+   ],
+   [
+    "2027-01-01",
+    "New Year's Day",
+    "元旦"
+   ],
+   [
+    "2027-01-26",
+    "Australia Day",
+    "澳洲国庆日"
+   ],
+   [
+    "2027-03-01",
+    "Labour Day",
+    "劳动节"
+   ],
+   [
+    "2027-03-26",
+    "Good Friday",
+    "耶稣受难日"
+   ],
+   [
+    "2027-03-28",
+    "Easter Sunday",
+    "复活节星期日"
+   ],
+   [
+    "2027-03-29",
+    "Easter Monday",
+    "复活节星期一"
+   ],
+   [
+    "2027-04-25",
+    "Anzac Day",
+    "澳新军团日"
+   ],
+   [
+    "2027-04-26",
+    "Anzac Day (substitute day)",
+    "澳新军团日补假"
+   ],
+   [
+    "2027-06-07",
+    "Western Australia Day",
+    "西澳日"
+   ],
+   [
+    "2027-09-27",
+    "King's Birthday",
+    "国王生日"
+   ],
+   [
+    "2027-12-25",
+    "Christmas Day",
+    "圣诞节"
+   ],
+   [
+    "2027-12-26",
+    "Boxing Day",
+    "节礼日"
+   ],
+   [
+    "2027-12-27",
+    "Christmas Day (substitute day)",
+    "圣诞节补假"
+   ],
+   [
+    "2027-12-28",
+    "Boxing Day (substitute day)",
+    "节礼日补假"
+   ]
+  ],
+  "sources": [
+   {
+    "name": "Department of Education WA: Future term dates",
+    "url": "https://www.education.wa.edu.au/future-term-dates"
+   },
+   {
+    "name": "Department of Education WA: Term dates",
+    "url": "https://www.education.wa.edu.au/term-dates"
+   },
+   {
+    "name": "Department of Education WA: Past term dates",
+    "url": "https://www.education.wa.edu.au/past-term-dates"
+   },
+   {
+    "name": "WA Government: Public holidays in Western Australia",
+    "url": "https://www.wa.gov.au/service/employment/workplace-agreements/public-holidays-western-australia"
+   }
+  ]
+ },
+ "TAS": {
+  "school": [
+   [
+    "2026-04-18",
+    "2026-05-03"
+   ],
+   [
+    "2026-07-11",
+    "2026-07-26"
+   ],
+   [
+    "2026-10-03",
+    "2026-10-18"
+   ],
+   [
+    "2026-12-19",
+    "2027-02-03"
+   ],
+   [
+    "2027-04-10",
+    "2027-04-25"
+   ],
+   [
+    "2027-07-03",
+    "2027-07-18"
+   ],
+   [
+    "2027-09-25",
+    "2027-10-10"
+   ]
+  ],
+  "public": [
+   [
+    "2026-01-01",
+    "New Year's Day",
+    "元旦"
+   ],
+   [
+    "2026-01-26",
+    "Australia Day",
+    "澳洲国庆日"
+   ],
+   [
+    "2026-02-09",
+    "Royal Hobart Regatta (southern Tasmania)",
+    "皇家霍巴特赛舟会日（塔州南部）",
+    {
+     "only": [
+      "hobart",
+      "bruny-island"
+     ]
+    }
+   ],
+   [
+    "2026-03-09",
+    "Eight Hours Day",
+    "劳动节（八小时工作日）"
+   ],
+   [
+    "2026-04-03",
+    "Good Friday",
+    "耶稣受难日"
+   ],
+   [
+    "2026-04-06",
+    "Easter Monday",
+    "复活节星期一"
+   ],
+   [
+    "2026-04-25",
+    "ANZAC Day",
+    "澳新军团日"
+   ],
+   [
+    "2026-06-08",
+    "King's Birthday",
+    "国王生日"
+   ],
+   [
+    "2026-10-08",
+    "Royal Launceston Show (Launceston and surrounding areas)",
+    "皇家朗塞斯顿农展会日（朗塞斯顿及周边地区）",
+    {
+     "only": [
+      "launceston"
+     ]
+    }
+   ],
+   [
+    "2026-10-22",
+    "Royal Hobart Show (southern Tasmania)",
+    "皇家霍巴特农展会日（塔州南部）",
+    {
+     "only": [
+      "hobart",
+      "bruny-island"
+     ]
+    }
+   ],
+   [
+    "2026-11-02",
+    "Recreation Day (areas that do not observe Royal Hobart Regatta, mainly the north)",
+    "休闲日（不放赛舟会假的地区，主要是北部）",
+    {
+     "only": [
+      "launceston",
+      "cradle-mountain"
+     ]
+    }
+   ],
+   [
+    "2026-11-27",
+    "Devonport Show (Devonport, Kentish, Latrobe)",
+    "德文波特农展会日（德文波特及周边地区）",
+    {
+     "only": [
+      "cradle-mountain"
+     ]
+    }
+   ],
+   [
+    "2026-12-25",
+    "Christmas Day",
+    "圣诞节"
+   ],
+   [
+    "2026-12-28",
+    "Boxing Day (observed Monday; 26 Dec falls on Saturday)",
+    "节礼日（补假，周一放）"
+   ],
+   [
+    "2027-01-01",
+    "New Year's Day",
+    "元旦"
+   ],
+   [
+    "2027-01-26",
+    "Australia Day",
+    "澳洲国庆日"
+   ],
+   [
+    "2027-02-08",
+    "Royal Hobart Regatta (southern Tasmania)",
+    "皇家霍巴特赛舟会日（塔州南部）",
+    {
+     "only": [
+      "hobart",
+      "bruny-island"
+     ]
+    }
+   ],
+   [
+    "2027-03-08",
+    "Eight Hours Day",
+    "劳动节（八小时工作日）"
+   ],
+   [
+    "2027-03-26",
+    "Good Friday",
+    "耶稣受难日"
+   ],
+   [
+    "2027-03-28",
+    "Easter Sunday",
+    "复活节星期日"
+   ],
+   [
+    "2027-03-29",
+    "Easter Monday",
+    "复活节星期一"
+   ],
+   [
+    "2027-04-25",
+    "ANZAC Day",
+    "澳新军团日"
+   ],
+   [
+    "2027-06-14",
+    "King's Birthday",
+    "国王生日"
+   ],
+   [
+    "2027-10-07",
+    "Royal Launceston Show (Launceston and surrounding areas)",
+    "皇家朗塞斯顿农展会日（朗塞斯顿及周边地区）",
+    {
+     "only": [
+      "launceston"
+     ]
+    }
+   ],
+   [
+    "2027-10-21",
+    "Royal Hobart Show (southern Tasmania)",
+    "皇家霍巴特农展会日（塔州南部）",
+    {
+     "only": [
+      "hobart",
+      "bruny-island"
+     ]
+    }
+   ],
+   [
+    "2027-11-01",
+    "Recreation Day (areas that do not observe Royal Hobart Regatta, mainly the north)",
+    "休闲日（不放赛舟会假的地区，主要是北部）",
+    {
+     "only": [
+      "launceston",
+      "cradle-mountain"
+     ]
+    }
+   ],
+   [
+    "2027-11-26",
+    "Devonport Show (Devonport, Kentish, Latrobe)",
+    "德文波特农展会日（德文波特及周边地区）",
+    {
+     "only": [
+      "cradle-mountain"
+     ]
+    }
+   ],
+   [
+    "2027-12-25",
+    "Christmas Day",
+    "圣诞节"
+   ],
+   [
+    "2027-12-27",
+    "Christmas Day (additional day)",
+    "补假（圣诞节）"
+   ],
+   [
+    "2027-12-28",
+    "Boxing Day (observed Tuesday; 26 Dec falls on Sunday)",
+    "节礼日（补假，周二放）"
+   ]
+  ],
+  "sources": [
+   {
+    "name": "Tasmanian Department for Education, Children and Young People: Term dates",
+    "url": "https://www.decyp.tas.gov.au/learning/term-dates/"
+   },
+   {
+    "name": "WorkSafe Tasmania: Public holidays",
+    "url": "https://worksafe.tas.gov.au/topics/laws-and-compliance/public-holidays"
+   }
+  ]
+ },
+ "NT": {
+  "school": [
+   [
+    "2026-01-01",
+    "2026-01-28"
+   ],
+   [
+    "2026-04-03",
+    "2026-04-13"
+   ],
+   [
+    "2026-06-20",
+    "2026-07-13"
+   ],
+   [
+    "2026-09-19",
+    "2026-10-05"
+   ],
+   [
+    "2026-12-11",
+    "2027-01-26"
+   ],
+   [
+    "2027-04-03",
+    "2027-04-12"
+   ],
+   [
+    "2027-06-19",
+    "2027-07-12"
+   ],
+   [
+    "2027-09-18",
+    "2027-10-04"
+   ],
+   [
+    "2027-12-10",
+    "2028-01-24"
+   ]
+  ],
+  "public": [
+   [
+    "2026-01-01",
+    "New Year's Day",
+    "元旦"
+   ],
+   [
+    "2026-01-26",
+    "Australia Day",
+    "澳洲国庆日"
+   ],
+   [
+    "2026-04-03",
+    "Good Friday",
+    "耶稣受难日"
+   ],
+   [
+    "2026-04-04",
+    "Easter Saturday",
+    "复活节星期六"
+   ],
+   [
+    "2026-04-05",
+    "Easter Sunday",
+    "复活节星期日"
+   ],
+   [
+    "2026-04-06",
+    "Easter Monday",
+    "复活节星期一"
+   ],
+   [
+    "2026-04-25",
+    "Anzac Day",
+    "澳新军团日"
+   ],
+   [
+    "2026-05-04",
+    "May Day",
+    "劳动节"
+   ],
+   [
+    "2026-06-08",
+    "King's Birthday",
+    "国王生日"
+   ],
+   [
+    "2026-07-03",
+    "Alice Springs Show Day (Alice Springs region)",
+    "爱丽斯泉展会日（仅爱丽斯泉地区）",
+    {
+     "only": [
+      "alice-springs"
+     ]
+    }
+   ],
+   [
+    "2026-07-24",
+    "Darwin Show Day (Darwin region)",
+    "达尔文展会日（仅达尔文地区）",
+    {
+     "only": [
+      "darwin"
+     ]
+    }
+   ],
+   [
+    "2026-08-03",
+    "Picnic Day",
+    "野餐日"
+   ],
+   [
+    "2026-12-24",
+    "Christmas Eve (evening)",
+    "平安夜（晚间）"
+   ],
+   [
+    "2026-12-25",
+    "Christmas Day",
+    "圣诞节"
+   ],
+   [
+    "2026-12-26",
+    "Boxing Day",
+    "节礼日"
+   ],
+   [
+    "2026-12-28",
+    "Boxing Day (substitute day)",
+    "节礼日补假"
+   ],
+   [
+    "2026-12-31",
+    "New Year's Eve (evening)",
+    "跨年夜（晚间）"
+   ],
+   [
+    "2027-01-01",
+    "New Year's Day",
+    "元旦"
+   ],
+   [
+    "2027-01-26",
+    "Australia Day",
+    "澳洲国庆日"
+   ],
+   [
+    "2027-03-26",
+    "Good Friday",
+    "耶稣受难日"
+   ],
+   [
+    "2027-03-27",
+    "Easter Saturday",
+    "复活节星期六"
+   ],
+   [
+    "2027-03-28",
+    "Easter Sunday",
+    "复活节星期日"
+   ],
+   [
+    "2027-03-29",
+    "Easter Monday",
+    "复活节星期一"
+   ],
+   [
+    "2027-04-26",
+    "Anzac Day (observed Monday)",
+    "澳新军团日（顺延至周一）"
+   ],
+   [
+    "2027-05-03",
+    "May Day",
+    "劳动节"
+   ],
+   [
+    "2027-06-14",
+    "King's Birthday",
+    "国王生日"
+   ],
+   [
+    "2027-07-02",
+    "Alice Springs Show Day (Alice Springs region)",
+    "爱丽斯泉展会日（仅爱丽斯泉地区）",
+    {
+     "only": [
+      "alice-springs"
+     ]
+    }
+   ],
+   [
+    "2027-07-23",
+    "Darwin Show Day (Darwin region)",
+    "达尔文展会日（仅达尔文地区）",
+    {
+     "only": [
+      "darwin"
+     ]
+    }
+   ],
+   [
+    "2027-08-02",
+    "Picnic Day",
+    "野餐日"
+   ],
+   [
+    "2027-12-24",
+    "Christmas Eve (evening)",
+    "平安夜（晚间）"
+   ],
+   [
+    "2027-12-25",
+    "Christmas Day",
+    "圣诞节"
+   ],
+   [
+    "2027-12-26",
+    "Boxing Day",
+    "节礼日"
+   ],
+   [
+    "2027-12-27",
+    "Christmas Day (substitute day)",
+    "圣诞节补假"
+   ],
+   [
+    "2027-12-28",
+    "Boxing Day (substitute day)",
+    "节礼日补假"
+   ],
+   [
+    "2027-12-31",
+    "New Year's Eve (evening)",
+    "跨年夜（晚间）"
+   ]
+  ],
+  "sources": [
+   {
+    "name": "NT.GOV.AU: School term and holiday dates in NT",
+    "url": "https://nt.gov.au/learning/primary-and-secondary-students/school-term-dates-in-nt"
+   },
+   {
+    "name": "NT.GOV.AU: NT public and regional holidays",
+    "url": "https://nt.gov.au/nt-public-holidays"
+   }
+  ]
+ },
+ "ACT": {
+  "school": [
+   [
+    "2026-04-03",
+    "2026-04-20"
+   ],
+   [
+    "2026-07-04",
+    "2026-07-20"
+   ],
+   [
+    "2026-09-26",
+    "2026-10-12"
+   ],
+   [
+    "2026-12-19",
+    "2027-01-31"
+   ],
+   [
+    "2027-04-10",
+    "2027-04-27"
+   ],
+   [
+    "2027-07-03",
+    "2027-07-19"
+   ],
+   [
+    "2027-09-25",
+    "2027-10-11"
+   ]
+  ],
+  "public": [
+   [
+    "2026-01-01",
+    "New Year's Day",
+    "元旦"
+   ],
+   [
+    "2026-01-26",
+    "Australia Day",
+    "澳洲国庆日"
+   ],
+   [
+    "2026-03-09",
+    "Canberra Day",
+    "堪培拉日"
+   ],
+   [
+    "2026-04-03",
+    "Good Friday",
+    "耶稣受难日"
+   ],
+   [
+    "2026-04-04",
+    "Easter Saturday",
+    "复活节星期六"
+   ],
+   [
+    "2026-04-05",
+    "Easter Sunday",
+    "复活节星期日"
+   ],
+   [
+    "2026-04-06",
+    "Easter Monday",
+    "复活节星期一"
+   ],
+   [
+    "2026-04-25",
+    "ANZAC Day",
+    "澳新军团日"
+   ],
+   [
+    "2026-04-27",
+    "ANZAC Day (additional day)",
+    "补假（澳新军团日）"
+   ],
+   [
+    "2026-06-01",
+    "Reconciliation Day",
+    "和解日"
+   ],
+   [
+    "2026-06-08",
+    "King's Birthday",
+    "国王生日"
+   ],
+   [
+    "2026-10-05",
+    "Labour Day",
+    "劳动节"
+   ],
+   [
+    "2026-12-25",
+    "Christmas Day",
+    "圣诞节"
+   ],
+   [
+    "2026-12-26",
+    "Boxing Day",
+    "节礼日"
+   ],
+   [
+    "2026-12-28",
+    "Boxing Day (additional day)",
+    "补假（节礼日）"
+   ],
+   [
+    "2027-01-01",
+    "New Year's Day",
+    "元旦"
+   ],
+   [
+    "2027-01-26",
+    "Australia Day",
+    "澳洲国庆日"
+   ],
+   [
+    "2027-03-08",
+    "Canberra Day",
+    "堪培拉日"
+   ],
+   [
+    "2027-03-26",
+    "Good Friday",
+    "耶稣受难日"
+   ],
+   [
+    "2027-03-27",
+    "Easter Saturday",
+    "复活节星期六"
+   ],
+   [
+    "2027-03-28",
+    "Easter Sunday",
+    "复活节星期日"
+   ],
+   [
+    "2027-03-29",
+    "Easter Monday",
+    "复活节星期一"
+   ],
+   [
+    "2027-04-25",
+    "ANZAC Day",
+    "澳新军团日"
+   ],
+   [
+    "2027-04-26",
+    "ANZAC Day (additional day)",
+    "补假（澳新军团日）"
+   ],
+   [
+    "2027-05-31",
+    "Reconciliation Day",
+    "和解日"
+   ],
+   [
+    "2027-06-14",
+    "King's Birthday",
+    "国王生日"
+   ],
+   [
+    "2027-10-04",
+    "Labour Day",
+    "劳动节"
+   ],
+   [
+    "2027-12-25",
+    "Christmas Day",
+    "圣诞节"
+   ],
+   [
+    "2027-12-26",
+    "Boxing Day",
+    "节礼日"
+   ],
+   [
+    "2027-12-27",
+    "Christmas Day (additional day)",
+    "补假（圣诞节）"
+   ],
+   [
+    "2027-12-28",
+    "Boxing Day (additional day)",
+    "补假（节礼日）"
+   ]
+  ],
+  "sources": [
+   {
+    "name": "ACT Government: Public holidays, school terms and daylight saving",
+    "url": "https://www.act.gov.au/living-in-the-act/public-holidays-school-terms-and-daylight-saving"
+   }
+  ]
+ }
+}

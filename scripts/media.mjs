@@ -6,8 +6,10 @@ import { FEEDS, fallbackState } from './media-feeds.mjs';
 import { FOREIGN, abroad, category, headlineFilter } from './lib/classify.mjs';
 import { carryOver } from './lib/carry.mjs';
 import { sameStory } from './lib/dedupe.mjs';
+import { gazetteer } from './lib/gazetteer.mjs';
+import { keepOutlets } from './lib/outlets.mjs';
 
-const UA = 'Mozilla/5.0 (compatible; au-safety-news/0.1; reads public RSS feeds, headline + link only)';
+const UA = 'SafeMapAustralia/1.0 (+https://safemapaustralia.github.io)';
 const decode = (s) => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
   .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'")
   .replace(/&nbsp;/g, ' ').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&amp;/g, '&');
@@ -78,6 +80,9 @@ function standsAlone(s, re) {
 const CAPITALS = new Set(['Sydney', 'Melbourne', 'Brisbane', 'Perth', 'Adelaide', 'Hobart', 'Darwin', 'Canberra']);
 const CBD = /\bCBD\b|city cent(re|er)|central business district/i;
 const UNCOVERED = new Set(['WA', 'TAS', 'NT']); // states without suburb boundaries in stats.json
+// Their towns come from the ABS localities list instead; the big cities keep their own entry in CITIES.
+const town = gazetteer(JSON.parse(await readFile(new URL('../data/localities.json', import.meta.url), 'utf8').catch(() => '{"items":[]}')).items
+  .filter(([n]) => !CITIES.some(([en]) => en === n)), [...UNCOVERED]);
 // feedState: the outlet's home, which helps tell same-named suburbs apart. fallback: the state to give a story
 // that names no place at all (none for outlets that also run national copy, see `syndicated` in media-feeds.mjs).
 function locate(s, feedState, fallback = feedState) {
@@ -97,6 +102,10 @@ function locate(s, feedState, fallback = feedState) {
     const c = centreOf.get(`${x.name}|${x.state}`);
     if (c) return { place: x.name, state: x.state, at: c.map((v) => Number(v.toFixed(4))) };
   }
+  // A town in WA, TAS or NT, when the text or the outlet points to that state.
+  const want = (named.length ? named : [feedState, ...cityStates]).filter((st) => UNCOVERED.has(st));
+  const t = want.length ? town(s, want) : null;
+  if (t) return t;
   for (const [en, st, lat, lon, zh] of CITIES) if (new RegExp(`\\b${en}\\b`).test(s) || zh.some((z) => s.includes(z))) return { place: en, state: st, at: [lat, lon], approx: true }; // a city name only: the point is the city centre
   if (named.length) return { place: '', state: named[0], at: null };
   if (AU_WORDS.test(s)) return { place: '', state: '', at: null, national: true };
@@ -177,7 +186,8 @@ for (const feed of FEEDS) {
 }
 // Feeds only list their newest 15-50 entries, so keep what earlier runs found (still inside the window):
 // otherwise a story vanishes from the site as soon as it scrolls off the outlet's feed.
-const prev = prevFile.items || [];
+const READ = new Set(FEEDS.map((f) => f.outlet));
+const prev = keepOutlets(prevFile.items || [], (o) => READ.has(o)); // a removed feed's stories go too
 const homeOf = (x) => FEEDS.find((f) => f.outlet === x.outlet)?.state;
 // A kept story's state is evidence it is Australian only when the text gave it: a place, or a state other
 // than the outlet's home. Otherwise "Gunmen in Nigeria..." from PerthNow would pass as a WA story.
@@ -202,41 +212,33 @@ const kept = carryOver(prev, {
 });
 out.push(...kept);
 const carried = kept.length;
-// Second pass for stories with no known place: "in Mount Druitt", "at Narre Warren". Looked up once on
-// OpenStreetMap Nominatim (max 1 request a second, cached in data/geocache.json, shared with fetch.mjs).
-const gcUrl = new URL('../data/geocache.json', import.meta.url);
-const gc = JSON.parse(await readFile(gcUrl, 'utf8').catch(() => '{}'));
-const ST_ABBR = { 'New South Wales': 'NSW', Victoria: 'VIC', Queensland: 'QLD', 'South Australia': 'SA', 'Western Australia': 'WA', Tasmania: 'TAS', 'Australian Capital Territory': 'ACT', 'Northern Territory': 'NT' };
+// Second pass for stories with no known place: "in Mount Druitt", "at Narre Warren". Looked up in the ABS
+// Suburbs and Localities list (data/localities.json, CC BY 4.0), locally: no online geocoder. A name is used
+// in the story's state, or anywhere when it is the only place with that name in Australia.
+const ABS = new Map();
+for (const [n, st, lat, lon] of (JSON.parse(await readFile(new URL('../data/localities.json', import.meta.url), 'utf8').catch(() => '{"items":[]}')).items || [])) {
+  const k = n.toLowerCase();
+  if (!ABS.has(k)) ABS.set(k, []);
+  ABS.get(k).push({ state: st, at: [Number(lat.toFixed(4)), Number(lon.toFixed(4))] });
+}
 const NOT_PLACE = /^(New South Wales|Victoria|Queensland|South Australia|Western Australia|Tasmania|Northern Territory|(North|South|East|West)(ern)?(\s(West|East|Coast|Side))?$|Court|Australia|Christmas|January|February|March|April|May|June|July|August|September|October|November|December|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Police|Parliament|Hospital|Custody|Jail|Prison|Labor|Liberal|Greens|The|A|His|Her|Their|Our|Home|Supreme|District|Magistrates|County|Federal|High|Woolworths|Coles|NAB|ANZ|Westpac|Optus|Telstra)\b/;
 // Big cities and regions that aren't in CITIES: an item naming only these is shown as an area, not a point.
 const BIG_AREAS = /^(Gold Coast|Sunshine Coast|Central Coast|Hunter|Illawarra|Newcastle|Wollongong|Geelong|Townsville|Cairns|Toowoomba|Ballarat|Bendigo|Launceston|Mackay|Rockhampton|Bundaberg|Logan|Ipswich|Moreton Bay|Western Sydney|South East Queensland|Far North Queensland|Top End|Kimberley|Pilbara|Riverina|Gippsland)$/;
-let lookups = 0;
-async function findPlace(title, state) {
+function findPlace(title, state) {
   for (const m of title.matchAll(/\b(?:in|at|near|from|off|outside)\s+((?:[A-Z][a-z'’]+)(?:\s(?:[A-Z][a-z'’]+)){0,2})/g)) {
     const name = m[1].replace(/['’]s$/, '');
     if (NOT_PLACE.test(name) || FOREIGN.test(name) || name.length < 4) continue;
-    const key = `m:${name}|${state || 'AU'}`; // own prefix: fetch.mjs stores plain [lat, lon] under name|state
-    if (!(key in gc)) {
-      if (lookups >= 120) return null;
-      lookups++;
-      await new Promise((r) => setTimeout(r, 1100));
-      const q = new URLSearchParams({ q: `${name}${state ? `, ${Object.keys(ST_ABBR).find((k) => ST_ABBR[k] === state)}` : ''}, Australia`, format: 'jsonv2', limit: '1', countrycodes: 'au', featureType: 'settlement', addressdetails: '1' });
-      try {
-        const r = await fetch(`https://nominatim.openstreetmap.org/search?${q}`, { headers: { 'User-Agent': 'SafeMapAustralia/1.0 (open-data news map)' } });
-        if (!r.ok) continue; // rate-limited or down: try again next run instead of caching "not found"
-        const [h] = await r.json();
-        gc[key] = h ? { at: [Number((+h.lat).toFixed(4)), Number((+h.lon).toFixed(4))], state: ST_ABBR[h.address?.state] || state || '', type: h.addresstype || '' } : null;
-      } catch { continue; }
-    }
-    const v = gc[key];
+    const hits = ABS.get(name.toLowerCase()) || [];
+    const inState = hits.filter((h) => !state || h.state === state);
+    const v = inState.length === 1 ? inState[0] : null;
     // A whole city or region ("in Gold Coast") is only an area: its centre point is not where it happened.
-    if (v) return { ...v, name, approx: /^(city|municipality|county|region|state_district)$/.test(v.type || '') || BIG_AREAS.test(name) };
+    if (v) return { ...v, name, approx: BIG_AREAS.test(name) };
   }
   return null;
 }
 for (const x of out) {
   if (x.place || x.lang !== 'en' || x.advisory) continue;
-  const f = await findPlace(x.title, x.state);
+  const f = findPlace(x.title, x.state);
   if (f?.state) Object.assign(x, { place: f.name, state: f.state, at: f.at, national: undefined, ...(f.approx && { approx: true }) });
 }
 for (const x of out) if (x.at && BIG_AREAS.test(x.place || '')) x.approx = true; // also items carried from earlier runs
@@ -244,7 +246,6 @@ for (const x of out) if (x.at && BIG_AREAS.test(x.place || '')) x.approx = true;
 // a place named in one of them is not where the others happened, so a bulletin gets no map position.
 const bulletin = (t) => /;\s|\s\|\s/.test(t || '');
 for (const x of out) if (bulletin(x.title) && x.at) { delete x.at; delete x.place; delete x.approx; }
-await writeFile(gcUrl, JSON.stringify(gc));
 if (process.env.MEDIA_DEBUG) { console.log(drop, 'carried', carried); console.log(dropped.join('\n')); }
 out.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 
@@ -286,6 +287,12 @@ for (const x of out) {
 for (const m of merged) delete m._w;
 out.length = 0; out.push(...merged);
 // Every feed failing means we're offline (or blocked), not that the news stopped: keep the last good file.
-if (status.length && !status.some((x) => x.ok && !x.skipped)) { console.error('every feed failed; keeping the previous file'); process.exit(1); }
-await writeFile(new URL('../data/media.json', import.meta.url), JSON.stringify({ updated: new Date().toISOString(), status, feeds: FEEDS.map(({ outlet, lang, home }) => ({ outlet, lang, home })), items: out }));
+// Feeds skipped this run (read less often, `every`) neither worked nor failed. The kept file still drops
+// outlets we no longer read, so a removed feed can't come back through an outage.
+const tried = status.filter((x) => !x.skipped);
+if (tried.length && !tried.some((x) => x.ok)) {
+  await writeFile(new URL('../data/media.json', import.meta.url), JSON.stringify({ ...prevFile, items: prev }));
+  console.error('every feed failed; keeping the previous file'); process.exit(1);
+}
+await writeFile(new URL('../data/media.json', import.meta.url), JSON.stringify({ updated: new Date().toISOString(), status, feeds: FEEDS.map(({ outlet, lang, home, group, state }) => ({ outlet, lang, home, ...(group && { group, state }) })), items: out }));
 console.log(status.map((s) => `${s.outlet} [${s.lang}]: ${s.ok ? `${s.kept}/${s.total}` : 'FAILED ' + s.error}`).join('\n'));

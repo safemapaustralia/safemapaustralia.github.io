@@ -1,0 +1,30 @@
+{
+  "slug": "launceston",
+  "state": "TAS",
+  "at": [
+    -41.4332,
+    147.1441
+  ],
+  "name": {
+    "en": "Launceston and the Tamar Valley",
+    "zh": "朗塞斯顿及塔玛河谷"
+  },
+  "intro": {
+    "en": "Tasmania's second city, at the head of the Tamar River, with Cataract Gorge a short walk from the centre and wineries along the Tamar Valley. Cool temperate: mild summers, cold frosty winters.",
+    "zh": "塔斯马尼亚州第二大城市，位于塔玛河源头，市中心步行不远即可到达卡塔拉特峡谷，塔玛河谷沿岸有酒庄。属凉温带气候：夏季温和，冬季寒冷多霜。"
+  },
+  "photo": {
+    "file": "launceston",
+    "alt": {
+      "en": "The South Esk River flowing through the rocky cliffs of Cataract Gorge",
+      "zh": "南埃斯克河流经卡塔拉特峡谷的岩石峭壁"
+    },
+    "author": "Mattinbgn",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Launceston_Cataract_Gorge_007.JPG"
+  },
+  "hazards": [
+    "bushfire-tas"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "slug": "sydney",
+  "state": "NSW",
+  "coast": true,
+  "at": [
+    -33.8568,
+    151.2153
+  ],
+  "name": {
+    "en": "Sydney Harbour",
+    "zh": "悉尼市区"
+  },
+  "intro": {
+    "en": "Australia's largest city, built around a deep natural harbour with the Opera House and Harbour Bridge at its centre. Temperate climate: warm, humid summers (Dec–Feb) and mild winters.",
+    "zh": "澳大利亚最大的城市，围绕一个天然深水港而建，悉尼歌剧院和海港大桥位于港口中心。属温带气候：夏季（12月至2月）温暖潮湿，冬季温和。"
+  },
+  "photo": {
+    "file": "sydney",
+    "alt": {
+      "en": "Sydney Opera House with the Harbour Bridge and city skyline behind it, seen across the harbour",
+      "zh": "隔着海港望去的悉尼歌剧院，后方是海港大桥和城市天际线"
+    },
+    "author": "DXR",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Sydney_Opera_House_and_Harbour_Bridge,_southeast_view_20230224_1.jpg"
+  },
+  "hazards": []
+}

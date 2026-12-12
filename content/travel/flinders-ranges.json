@@ -1,0 +1,31 @@
+{
+  "slug": "flinders-ranges",
+  "state": "SA",
+  "at": [
+    -31.527,
+    138.605
+  ],
+  "name": {
+    "en": "Flinders Ranges",
+    "zh": "弗林德斯山脉"
+  },
+  "intro": {
+    "en": "An ancient mountain range in South Australia's outback, about five hours north of Adelaide, centred on the natural amphitheatre of Wilpena Pound. Semi-arid: hot summers, mild days and cold nights in winter; best visited Apr–Oct.",
+    "zh": "位于南澳大利亚州内陆的古老山脉，在阿德莱德以北约五小时车程，以天然圆形盆地威尔皮纳庞德为中心。属半干旱气候：夏季炎热，冬季白天温和、夜晚寒冷；最佳游览时间为4月至10月。"
+  },
+  "photo": {
+    "file": "flinders-ranges",
+    "alt": {
+      "en": "A gravel road winding through dry hills towards the Flinders Ranges, seen from Bunyeroo Valley Lookout",
+      "zh": "从邦耶鲁谷观景台望去，一条砂石路穿过干燥的丘陵通向弗林德斯山脉"
+    },
+    "author": "Afisch80",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Bunyeroo_Valley_Lookout,_Ikara-Flinders_Ranges_National_Park.jpg"
+  },
+  "hazards": [
+    "bushfire-sa-flinders",
+    "heat-flinders"
+  ]
+}

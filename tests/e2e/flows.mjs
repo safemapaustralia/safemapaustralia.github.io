@@ -6,7 +6,7 @@ try { ({ chromium } = await import('playwright')); } catch {
   console.error('Playwright is not installed: npm i -D playwright && npx playwright install chromium'); process.exit(2);
 }
 const BASE = process.env.BASE || 'http://localhost:4400';
-const TABS = ['news', 'live', 'roads', 'transit', 'safety', 'schools'];
+const TABS = ['news', 'live', 'roads', 'transit', 'safety', 'schools', 'travel'];
 const browser = await chromium.launch();
 let problems = 0;
 const fail = (msg) => { problems++; console.log(`  ✗ ${msg}`); };
@@ -36,7 +36,7 @@ console.log('Visitor flow (desktop)');
     ok((await page.getAttribute('link[rel=canonical]', 'href'))?.endsWith(`/${k}/`), `tab ${k}: canonical ends /${k}/`);
   }
   await page.goBack(); await page.waitForTimeout(600);
-  ok(await page.locator('#tabs [data-tab="safety"].on').count() === 1, 'Back button returns to the previous tab');
+  ok(await page.locator(`#tabs [data-tab="${TABS.at(-2)}"].on`).count() === 1, 'Back button returns to the previous tab');
 
   await page.click('#tabs [data-tab="news"]'); await page.waitForTimeout(600);
   await page.locator('#list .card').first().click(); await page.waitForTimeout(800);

@@ -1,0 +1,31 @@
+{
+  "slug": "bruny-island",
+  "state": "TAS",
+  "coast": true,
+  "at": [
+    -43.355,
+    147.32
+  ],
+  "name": {
+    "en": "Bruny Island",
+    "zh": "布鲁尼岛"
+  },
+  "intro": {
+    "en": "An island south of Hobart, made of north and south parts joined by a narrow sandy isthmus called The Neck, known for local food and coastal walks. Cool temperate: mild summers, cold winters.",
+    "zh": "霍巴特以南的岛屿，由南北两部分组成，中间以名为“地峡”（The Neck）的狭窄沙洲相连，以当地美食和海岸步道闻名。属凉温带气候：夏季温和，冬季寒冷。"
+  },
+  "photo": {
+    "file": "bruny-island",
+    "alt": {
+      "en": "The Neck on Bruny Island, a narrow strip of dunes between two bays, seen from the lookout",
+      "zh": "从观景台望去的布鲁尼岛地峡，两片海湾之间一条狭长的沙丘带"
+    },
+    "author": "Chuq",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:North_view_from_The_Neck_lookout,_Bruny_Island,_Tasmania.jpg"
+  },
+  "hazards": [
+    "bushfire-tas"
+  ]
+}

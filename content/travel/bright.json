@@ -1,0 +1,31 @@
+{
+  "slug": "bright",
+  "state": "VIC",
+  "at": [
+    -36.73,
+    146.96
+  ],
+  "name": {
+    "en": "Bright and the High Country",
+    "zh": "布莱特及高地乡村"
+  },
+  "intro": {
+    "en": "A small town in Victoria's alpine valleys, a base for cycling, Mount Buffalo and the Falls Creek and Mount Hotham ski fields. Four clear seasons: hot summers, cold frosty winters, autumn colour around Apr–May.",
+    "zh": "维多利亚州高山河谷中的小镇，是骑行、布法罗山以及福尔斯溪和霍瑟姆山滑雪场的出发地。四季分明：夏季炎热，冬季寒冷多霜，4月至5月左右有秋色。"
+  },
+  "photo": {
+    "file": "bright",
+    "alt": {
+      "en": "A street in Bright lined with yellow autumn trees and fallen leaves",
+      "zh": "布莱特街道两旁是金黄的秋树和满地落叶"
+    },
+    "author": "bennovakovic",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Bright,_Vic_autumn.jpg"
+  },
+  "hazards": [
+    "bushfire-vic",
+    "chains-vic"
+  ]
+}

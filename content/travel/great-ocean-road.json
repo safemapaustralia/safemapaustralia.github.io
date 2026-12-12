@@ -1,0 +1,32 @@
+{
+  "slug": "great-ocean-road",
+  "state": "VIC",
+  "coast": true,
+  "at": [
+    -38.662,
+    143.104
+  ],
+  "name": {
+    "en": "Great Ocean Road",
+    "zh": "大洋路"
+  },
+  "intro": {
+    "en": "A coastal road in western Victoria past surf beaches, rainforest and limestone cliffs, including the Twelve Apostles sea stacks. Temperate and often windy: mild summers, cool wet winters.",
+    "zh": "维多利亚州西部的一条海岸公路，沿途有冲浪海滩、雨林和石灰岩悬崖，包括十二门徒石。属温带气候，常有大风：夏季温和，冬季凉爽多雨。"
+  },
+  "photo": {
+    "file": "great-ocean-road",
+    "alt": {
+      "en": "Limestone sea stacks of the Twelve Apostles beside tall cliffs and a sandy beach",
+      "zh": "十二门徒石的石灰岩海柱，旁边是高耸的悬崖和沙滩"
+    },
+    "author": "Bernard Gagnon",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:The_Twelve_Apostles_(Victoria).jpg"
+  },
+  "hazards": [
+    "rips",
+    "bushfire-vic"
+  ]
+}

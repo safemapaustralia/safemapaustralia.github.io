@@ -1,0 +1,32 @@
+{
+  "slug": "uluru",
+  "state": "NT",
+  "at": [
+    -25.24,
+    130.986
+  ],
+  "name": {
+    "en": "Uluru",
+    "zh": "乌鲁鲁"
+  },
+  "intro": {
+    "en": "A large sandstone monolith in the central Australian desert, sacred to the Anangu people, in Uluru-Kata Tjuta National Park. Arid: very hot summers (often above 35 °C), mild winter days with cold nights.",
+    "zh": "位于澳大利亚中部沙漠的巨大砂岩独石，是阿南古人的圣地，位于乌鲁鲁-卡塔丘塔国家公园内。属干旱气候：夏季非常炎热（常超过35°C），冬季白天温和、夜晚寒冷。"
+  },
+  "photo": {
+    "file": "uluru",
+    "alt": {
+      "en": "Uluru glowing red at sunset above dry grassland",
+      "zh": "日落时分泛着红光的乌鲁鲁，前方是干燥的草地"
+    },
+    "author": "Dietmar Rabich",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Petermann_Ranges_(AU),_Uluru-Kata_Tjuta_National_Park,_Uluru_--_2019_--_3688.jpg"
+  },
+  "hazards": [
+    "heat-centre",
+    "heat-uluru-walks",
+    "bushfire-nt-centre"
+  ]
+}

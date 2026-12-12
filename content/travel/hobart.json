@@ -1,0 +1,31 @@
+{
+  "slug": "hobart",
+  "state": "TAS",
+  "coast": true,
+  "at": [
+    -42.8821,
+    147.3272
+  ],
+  "name": {
+    "en": "Hobart",
+    "zh": "霍巴特"
+  },
+  "intro": {
+    "en": "Tasmania's capital, on the Derwent River estuary below kunanyi/Mount Wellington, known for Salamanca Place and MONA. Cool temperate: mild summers, cold winters with snow on the mountain.",
+    "zh": "塔斯马尼亚州首府，位于德文特河口、惠灵顿山（kunanyi）脚下，以萨拉曼卡广场和MONA博物馆闻名。属凉温带气候：夏季温和，冬季寒冷，山顶会下雪。"
+  },
+  "photo": {
+    "file": "hobart",
+    "alt": {
+      "en": "Fishing boats at Hobart's Constitution Dock with city buildings and kunanyi/Mount Wellington behind",
+      "zh": "霍巴特宪法码头的渔船，后方是城市建筑和惠灵顿山"
+    },
+    "author": "Paris Buttfield-Addison",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Hobart_waterfront_2015.jpg"
+  },
+  "hazards": [
+    "bushfire-tas"
+  ]
+}

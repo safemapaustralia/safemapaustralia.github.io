@@ -1,0 +1,124 @@
+{
+  "slug": "cairns",
+  "state": "QLD",
+  "coast": true,
+  "at": [
+    -16.92,
+    145.77
+  ],
+  "name": {
+    "en": "Cairns",
+    "zh": "凯恩斯"
+  },
+  "intro": {
+    "en": "Gateway to the Great Barrier Reef and the Daintree. Tropical: a dry season from about May to October and a wet season from December to March, with marine stingers in the sea for much of the year.",
+    "zh": "去大堡礁和戴恩树雨林的门户城市。热带气候：大约 5 月到 10 月是旱季，12 月到 3 月是雨季，一年里有大半时间海里有水母。"
+  },
+  "photo": {
+    "file": "cairns",
+    "alt": {
+      "en": "The Esplanade Lagoon in Cairns, a free saltwater pool with a lifeguard tower",
+      "zh": "凯恩斯滨海泳池（Esplanade Lagoon），免费的咸水泳池，有救生员"
+    },
+    "author": "Chris Olszewski",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Esplanade_Lagoon,_Cairns,_2025,_05.jpg"
+  },
+  "hazards": [
+    {
+      "key": "stinger",
+      "months": [
+        11,
+        12,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "name": {
+        "en": "Marine stingers",
+        "zh": "水母"
+      },
+      "text": {
+        "en": "Box jellyfish and Irukandji are in tropical Queensland waters all year, with a higher risk from November to May. Swim at patrolled beaches inside stinger nets, wear a full-body stinger suit, or use the Esplanade Lagoon.",
+        "zh": "箱形水母和伊鲁坎吉水母全年都可能出现在热带昆州海域，11 月到 5 月风险更高。请在有救生员、有防水母网的海滩游泳，穿全身防蛰服，或者去滨海泳池（Esplanade Lagoon）。"
+      },
+      "source": {
+        "name": "Queensland Government",
+        "url": "https://www.qld.gov.au/emergency/safety/recreation/dangerous-marine"
+      }
+    },
+    {
+      "key": "cyclone",
+      "months": [
+        11,
+        12,
+        1,
+        2,
+        3,
+        4
+      ],
+      "name": {
+        "en": "Cyclone season",
+        "zh": "旋风季"
+      },
+      "text": {
+        "en": "The Australian cyclone season runs from 1 November to 30 April. Reef trips and flights can be cancelled at short notice when a cyclone is near.",
+        "zh": "澳洲的旋风季是每年 11 月 1 日到 4 月 30 日。有旋风靠近时，出海看大堡礁的行程和航班可能临时取消。"
+      },
+      "source": {
+        "name": "Bureau of Meteorology",
+        "url": "https://www.bom.gov.au/climate/cyclones/australia/"
+      }
+    },
+    {
+      "key": "croc",
+      "months": [
+        9,
+        10,
+        11,
+        12,
+        1,
+        2,
+        3,
+        4
+      ],
+      "all": true,
+      "name": {
+        "en": "Crocodiles",
+        "zh": "鳄鱼"
+      },
+      "text": {
+        "en": "Saltwater crocodiles live in rivers, creeks and beaches around Cairns all year, even where there is no sign. Take extra care near water at night and in the breeding season, September to April.",
+        "zh": "凯恩斯周边的河流、小溪和海滩全年都有咸水鳄，没有警告牌的地方也可能有。晚上和繁殖季（9 月到 4 月）在水边要格外小心。"
+      },
+      "source": {
+        "name": "Queensland Government",
+        "url": "https://www.qld.gov.au/emergency/safety/recreation/dangerous-marine"
+      }
+    },
+    {
+      "key": "wet",
+      "months": [
+        12,
+        1,
+        2,
+        3
+      ],
+      "name": {
+        "en": "Wet-season roads",
+        "zh": "雨季封路"
+      },
+      "text": {
+        "en": "Heavy rain can flood roads to the Daintree, Cape Tribulation and the Tablelands. Check road conditions before you drive.",
+        "zh": "大雨可能让去戴恩树、苦难角和高原（Tablelands）的路被淹。开车前先查路况。"
+      },
+      "source": {
+        "name": "QLDTraffic",
+        "url": "https://qldtraffic.qld.gov.au"
+      }
+    }
+  ]
+}

@@ -1,0 +1,837 @@
+{
+ "alpine-tas": {
+  "key": "alpine",
+  "months": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12
+  ],
+  "all": true,
+  "name": {
+   "en": "Alpine weather",
+   "zh": "高山天气"
+  },
+  "text": {
+   "en": "Weather at Cradle Mountain can change quickly, and snow, rain, wind and sun are all possible at any time of the year.",
+   "zh": "摇篮山的天气变化很快，一年四季都可能下雪、下雨、刮风或出太阳。"
+  },
+  "source": {
+   "name": "Tasmania Parks and Wildlife Service: Cradle Mountain",
+   "url": "https://parks.tas.gov.au/explore-our-parks/cradle-mountain"
+  }
+ },
+ "bushfire-act": {
+  "key": "fire",
+  "months": [
+   10,
+   11,
+   12,
+   1,
+   2,
+   3
+  ],
+  "all": false,
+  "name": {
+   "en": "Bushfire season",
+   "zh": "山火季"
+  },
+  "text": {
+   "en": "The ACT bushfire season runs from 1 October to 31 March, unless the ESA Commissioner varies it because of conditions.",
+   "zh": "首都领地的山火季是10月1日至3月31日，紧急服务局局长可根据实际情况调整。"
+  },
+  "source": {
+   "name": "ACT Emergency Services Agency: Bushfires",
+   "url": "https://esa.act.gov.au/be-emergency-ready/bushfires"
+  }
+ },
+ "bushfire-nsw": {
+  "key": "fire",
+  "months": [
+   10,
+   11,
+   12,
+   1,
+   2,
+   3
+  ],
+  "all": false,
+  "name": {
+   "en": "Bushfire season",
+   "zh": "山火季"
+  },
+  "text": {
+   "en": "In NSW the statutory Bush Fire Danger Period runs from 1 October to 31 March, though the dates can change with local conditions. Check the fire danger rating and any Total Fire Ban before heading into the bush.",
+   "zh": "新州法定的山火危险期是10月1日至3月31日，但会根据当地情况调整。进入丛林地区前，请先查看火险等级和是否有全面禁火令。"
+  },
+  "source": {
+   "name": "NSW Rural Fire Service: Bush Fire Danger Period and Fire Permits",
+   "url": "https://www.rfs.nsw.gov.au/fire-information/BFDP"
+  }
+ },
+ "bushfire-nt": {
+  "key": "fire",
+  "months": [
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11
+  ],
+  "all": false,
+  "name": {
+   "en": "Bushfire season",
+   "zh": "山火季"
+  },
+  "text": {
+   "en": "In the Top End, bushfire season runs from April to November, through the dry season.",
+   "zh": "在北领地北部（Top End），山火季是4月到11月，也就是整个旱季。"
+  },
+  "source": {
+   "name": "NT Government: Bushfire seasons",
+   "url": "https://nt.gov.au/emergency/bushfire/prepare-and-plan/bushfire-seasons"
+  }
+ },
+ "bushfire-nt-centre": {
+  "key": "fire",
+  "months": [
+   10,
+   11,
+   12,
+   1,
+   2,
+   3
+  ],
+  "all": false,
+  "name": {
+   "en": "Bushfire season",
+   "zh": "山火季"
+  },
+  "text": {
+   "en": "In Central Australia, bushfire season runs from October to March.",
+   "zh": "在澳大利亚中部，山火季是10月到次年3月。"
+  },
+  "source": {
+   "name": "NT Government: Bushfire seasons",
+   "url": "https://nt.gov.au/emergency/bushfire/prepare-and-plan/bushfire-seasons"
+  }
+ },
+ "bushfire-qld": {
+  "key": "fire",
+  "months": [
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   1,
+   2
+  ],
+  "all": false,
+  "name": {
+   "en": "Bushfire season",
+   "zh": "山火季"
+  },
+  "text": {
+   "en": "Queensland's fire season usually starts in the far north around July and moves south as spring approaches. In southern areas it can run through to February.",
+   "zh": "昆州的山火季通常7月前后从最北部开始，随着春天到来逐渐向南推移。南部地区可能一直持续到2月。"
+  },
+  "source": {
+   "name": "Queensland Government: When is fire season in Queensland?",
+   "url": "https://www.qld.gov.au/emergency/dealing-disasters/disaster-types/bushfires/bushfire-aware/when-is-fire-season-in-queensland"
+  }
+ },
+ "bushfire-sa": {
+  "key": "fire",
+  "months": [
+   12,
+   1,
+   2,
+   3,
+   4
+  ],
+  "all": false,
+  "name": {
+   "en": "Fire Danger Season",
+   "zh": "火灾危险季"
+  },
+  "text": {
+   "en": "South Australia sets Fire Danger Season dates for each district every year. For 2026–27 the Adelaide Metropolitan, Mount Lofty Ranges and Kangaroo Island districts run from 1 December to 30 April; most country districts start earlier, from mid-October or November.",
+   "zh": "南澳每年为各个禁火区分别设定火灾危险季日期。2026–27年，阿德莱德市区、洛夫蒂山脉和袋鼠岛区为12月1日至4月30日；大多数乡村地区开始得更早，从10月中旬或11月开始。"
+  },
+  "source": {
+   "name": "SA Country Fire Service: Fire Danger Season dates & permits",
+   "url": "https://www.cfs.sa.gov.au/warnings-restrictions/restrictions/fire-danger-season-dates-permits/"
+  }
+ },
+ "bushfire-sa-flinders": {
+  "key": "fire",
+  "months": [
+   10,
+   11,
+   12,
+   1,
+   2,
+   3,
+   4
+  ],
+  "all": false,
+  "name": {
+   "en": "Fire Danger Season",
+   "zh": "火灾危险季"
+  },
+  "text": {
+   "en": "In the Flinders fire ban district the 2026–27 Fire Danger Season runs from 15 October to 15 April. Dates are set each year by the CFS.",
+   "zh": "弗林德斯禁火区2026–27年的火灾危险季为10月15日至4月15日。具体日期每年由南澳乡村消防局（CFS）确定。"
+  },
+  "source": {
+   "name": "SA Country Fire Service: Fire Danger Season dates & permits",
+   "url": "https://www.cfs.sa.gov.au/warnings-restrictions/restrictions/fire-danger-season-dates-permits/"
+  }
+ },
+ "bushfire-tas": {
+  "key": "fire",
+  "months": [
+   10,
+   11,
+   12,
+   1,
+   2,
+   3,
+   4
+  ],
+  "all": false,
+  "name": {
+   "en": "Bushfire season",
+   "zh": "山火季"
+  },
+  "text": {
+   "en": "Tasmania's bushfire danger period is generally October to April. Fire permit periods and Total Fire Bans are declared by Tasmania Fire Service as conditions require.",
+   "zh": "塔州的山火危险期一般是10月到次年4月。消防许可期和全面禁火令由塔州消防局根据实际情况宣布。"
+  },
+  "source": {
+   "name": "TasALERT (Tasmanian Government): Bushfire",
+   "url": "https://alert.tas.gov.au/get-ready/bushfire"
+  }
+ },
+ "bushfire-vic": {
+  "key": "fire",
+  "months": [
+   11,
+   12,
+   1,
+   2,
+   3,
+   4
+  ],
+  "all": false,
+  "name": {
+   "en": "Bushfire season",
+   "zh": "山火季"
+  },
+  "text": {
+   "en": "CFA declares Victoria's Fire Danger Period council by council; it can begin as early as October and last until as late as May. For 2026–27 the declared start dates run from late November to late December, ending on 1 May 2027.",
+   "zh": "维州的火灾危险期由CFA按地方政府区域分别宣布，最早可从10月开始，最晚可持续到5月。2026–27年已宣布的开始日期在11月下旬至12月下旬之间，结束日期为2027年5月1日。"
+  },
+  "source": {
+   "name": "CFA: Fire restriction dates",
+   "url": "https://www.cfa.vic.gov.au/warnings-and-restrictions/fire-danger-period-and-restriction-dates/fire-restriction-dates"
+  }
+ },
+ "bushfire-wa-north": {
+  "key": "fire",
+  "months": [
+   6,
+   7,
+   8
+  ],
+  "all": false,
+  "name": {
+   "en": "Bushfire season",
+   "zh": "山火季"
+  },
+  "text": {
+   "en": "In north-western Australia the bushfire risk comes in the dry winter months, not in summer as in the south.",
+   "zh": "西澳西北部的山火风险出现在干燥的冬季月份，而不是像南部那样在夏季。"
+  },
+  "source": {
+   "name": "WA Department of Biodiversity, Conservation and Attractions: Fire facts",
+   "url": "https://www.dbca.wa.gov.au/wildlife-and-ecosystems/fire-and-environment/fire-facts"
+  }
+ },
+ "bushfire-wa-south": {
+  "key": "fire",
+  "months": [
+   12,
+   1,
+   2
+  ],
+  "all": false,
+  "name": {
+   "en": "Bushfire season",
+   "zh": "山火季"
+  },
+  "text": {
+   "en": "South-western Australia is most at risk of bushfire in the dry summer months. Check the fire danger rating and any Total Fire Ban for the area before you travel.",
+   "zh": "西澳西南部在干燥的夏季月份山火风险最高。出发前请查看当地火险等级和是否有全面禁火令。"
+  },
+  "source": {
+   "name": "WA Department of Biodiversity, Conservation and Attractions: Fire facts",
+   "url": "https://www.dbca.wa.gov.au/wildlife-and-ecosystems/fire-and-environment/fire-facts"
+  }
+ },
+ "chains-nsw": {
+  "key": "chains",
+  "months": [
+   6,
+   7,
+   8,
+   9,
+   10
+  ],
+  "all": false,
+  "name": {
+   "en": "Snow chains required",
+   "zh": "须携带防滑链"
+  },
+  "text": {
+   "en": "All 2WD vehicles must carry snow chains in Kosciuszko National Park between the June and October long weekends, on Kosciuszko Road, Guthega Road and the Alpine Way between Thredbo and Tom Groggin. Chains are not compulsory for 4WD and AWD vehicles but are recommended.",
+   "zh": "6月长周末至10月长周末期间，所有两驱车在科修斯科国家公园的科修斯科路、Guthega路，以及Thredbo至Tom Groggin之间的Alpine Way上必须携带防滑链。四驱和全驱车不强制，但建议携带。"
+  },
+  "source": {
+   "name": "NSW National Parks: Driving safely in the snow",
+   "url": "https://www.nationalparks.nsw.gov.au/safety/alpine-safety/snow-driving"
+  }
+ },
+ "chains-vic": {
+  "key": "chains",
+  "months": [
+   6,
+   7,
+   8,
+   9,
+   10
+  ],
+  "all": false,
+  "name": {
+   "en": "Snow chains required",
+   "zh": "须携带防滑链"
+  },
+  "text": {
+   "en": "During the declared snow season, every vehicle entering Falls Creek, Mt Baw Baw, Mt Buller, Mt Hotham and Mt Stirling must carry diamond-pattern snow chains, including 4WD and AWD vehicles. Chains can't be hired on the mountain.",
+   "zh": "在宣布的雪季期间，进入Falls Creek、Mt Baw Baw、Mt Buller、Mt Hotham和Mt Stirling的所有车辆（包括四驱和全驱车）都必须携带菱形防滑链。山上租不到防滑链。"
+  },
+  "source": {
+   "name": "Alpine Resorts Victoria: Wheel chain requirements",
+   "url": "https://www.alpineresorts.vic.gov.au/the-resorts/wheel-chain-requirements"
+  }
+ },
+ "croc-nt": {
+  "key": "croc",
+  "months": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12
+  ],
+  "all": true,
+  "name": {
+   "en": "Saltwater crocodiles",
+   "zh": "咸水鳄"
+  },
+  "text": {
+   "en": "Saltwater crocodiles live in both salt and fresh water in the Top End. Only swim where a sign says the swimming area is open, and swimming at Top End beaches and estuaries is not advised.",
+   "zh": "北领地北部的咸水和淡水里都有咸水鳄。只在有\"游泳区开放\"标志的地方游泳；不建议在北部的海滩和河口游泳。"
+  },
+  "source": {
+   "name": "NT Government: Swimming in parks",
+   "url": "https://nt.gov.au/parks/safety-rules/swimming-in-parks"
+  }
+ },
+ "croc-qld": {
+  "key": "croc",
+  "months": [
+   9,
+   10,
+   11,
+   12,
+   1,
+   2,
+   3,
+   4
+  ],
+  "all": true,
+  "name": {
+   "en": "Crocodiles",
+   "zh": "鳄鱼"
+  },
+  "text": {
+   "en": "Saltwater crocodiles live in rivers, creeks and beaches in tropical Queensland all year, even where there is no sign. Take extra care near water at night and in the breeding season, September to April.",
+   "zh": "热带昆州的河流、小溪和海滩全年都有咸水鳄，没有警告牌的地方也可能有。晚上和繁殖季（9 月到 4 月）在水边要格外小心。"
+  },
+  "source": {
+   "name": "Queensland Government: dangerous marine animals",
+   "url": "https://www.qld.gov.au/emergency/safety/recreation/dangerous-marine"
+  }
+ },
+ "croc-wa": {
+  "key": "croc",
+  "months": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12
+  ],
+  "all": true,
+  "name": {
+   "en": "Saltwater crocodiles",
+   "zh": "咸水鳄"
+  },
+  "text": {
+   "en": "The Kimberley is crocodile country: crocodiles are common, they move around, and they can kill. If you are unsure, don't swim, canoe or use small boats in estuaries, tidal rivers or pools.",
+   "zh": "金伯利是鳄鱼出没的地区：鳄鱼很常见，会四处移动，而且可能致命。拿不准时，不要在河口、潮汐河或水潭里游泳、划独木舟或乘小船。"
+  },
+  "source": {
+   "name": "Explore Parks WA (DBCA): Kimberley",
+   "url": "https://exploreparks.dbca.wa.gov.au/tourism-region/kimberley"
+  }
+ },
+ "cyclone": {
+  "key": "cyclone",
+  "months": [
+   11,
+   12,
+   1,
+   2,
+   3,
+   4
+  ],
+  "all": false,
+  "name": {
+   "en": "Cyclone season",
+   "zh": "热带气旋季"
+  },
+  "text": {
+   "en": "The official tropical cyclone season in the Australian region runs from 1 November to 30 April. On average there are about 10 cyclones a season, and at least one has crossed the coast every season.",
+   "zh": "澳大利亚地区的官方热带气旋季是11月1日至4月30日。平均每季约有10个热带气旋，而且每一季都至少有一个登陆。"
+  },
+  "source": {
+   "name": "Bureau of Meteorology: Australian tropical cyclone season",
+   "url": "https://www.bom.gov.au/climate/cyclones/australia/"
+  }
+ },
+ "dingo-kgari": {
+  "key": "dingo",
+  "months": [
+   12,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "all": true,
+  "name": {
+   "en": "Dingo safety",
+   "zh": "澳洲野犬安全"
+  },
+  "text": {
+   "en": "K'gari's dingoes are wild predators and are more aggressive in summer and autumn. Keep children within arm's reach, stay at least 20 metres away, don't run, and never feed them.",
+   "zh": "芬瑟岛的澳洲野犬是野生掠食动物，夏季和秋季更具攻击性。孩子要始终在伸手可及的范围内，与野犬保持至少20米距离，不要跑，绝对不要喂食。"
+  },
+  "source": {
+   "name": "Queensland Parks and Wildlife Service: Be dingo-safe on K'gari",
+   "url": "https://parks.qld.gov.au/parks/kgari-fraser/about/wongari-dingoes/dingo-safe"
+  }
+ },
+ "fire-danger-rating": {
+  "key": "fire",
+  "months": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12
+  ],
+  "all": true,
+  "name": {
+   "en": "Fire danger rating",
+   "zh": "火险等级"
+  },
+  "text": {
+   "en": "Fire danger ratings (Moderate, High, Extreme, Catastrophic) are set each afternoon for the next day, and a Total Fire Ban may be declared on bad days. Check the rating for where you are going on the day; on Catastrophic days the advice is to leave bush fire risk areas.",
+   "zh": "火险等级（中等、高、极端、灾难性）每天下午发布第二天的等级，天气恶劣时可能宣布全面禁火。出行当天请查看目的地的等级；灾难性等级的日子，官方建议离开山火高风险地区。"
+  },
+  "source": {
+   "name": "NSW Rural Fire Service: Fire Danger Ratings and Total Fire Bans",
+   "url": "https://www.rfs.nsw.gov.au/fire-information/fdr-and-tobans"
+  }
+ },
+ "heat-centre": {
+  "key": "heat",
+  "months": [
+   10,
+   11,
+   12,
+   1,
+   2,
+   3
+  ],
+  "all": false,
+  "name": {
+   "en": "Extreme heat",
+   "zh": "酷热"
+  },
+  "text": {
+   "en": "At Uluru, October to March can be extremely hot, with daytime temperatures regularly above 35°C. In summer, drink plenty of water and don't walk after 11 am.",
+   "zh": "乌鲁鲁10月到3月可能非常炎热，白天气温经常超过35°C。夏天要多喝水，上午11点以后不要徒步。"
+  },
+  "source": {
+   "name": "Parks Australia, Uluṟu-Kata Tjuṯa National Park: When to come",
+   "url": "https://uluru.gov.au/plan/when-to-come"
+  }
+ },
+ "heat-flinders": {
+  "key": "heat",
+  "months": [
+   12,
+   1,
+   2
+  ],
+  "all": false,
+  "name": {
+   "en": "Summer heat",
+   "zh": "夏季酷热"
+  },
+  "text": {
+   "en": "Summer maximums in Ikara-Flinders Ranges National Park typically reach 30–45°C, and several hikes, including St Mary Peak, close in December, January and February. The park also closes on Catastrophic fire danger days.",
+   "zh": "伊卡拉-弗林德斯山脉国家公园夏季最高气温一般在30–45°C，包括圣玛丽峰在内的几条徒步路线在12月、1月和2月关闭。火险等级为灾难性的日子，公园也会关闭。"
+  },
+  "source": {
+   "name": "National Parks and Wildlife Service SA: Ikara-Flinders Ranges National Park",
+   "url": "https://www.parks.sa.gov.au/parks/ikara-flinders-ranges-national-park"
+  }
+ },
+ "heat-uluru-walks": {
+  "key": "heat",
+  "months": [
+   10,
+   11,
+   12,
+   1,
+   2,
+   3
+  ],
+  "all": false,
+  "name": {
+   "en": "Hot-weather walk closures",
+   "zh": "高温步道关闭"
+  },
+  "text": {
+   "en": "The Valley of the Winds walk at Kata Tjuta closes at Karu Lookout from 11 am when the forecast or actual temperature is 36°C or more.",
+   "zh": "当预报或实际气温达到36°C或以上时，卡塔丘塔的风之谷步道从上午11点起在Karu观景台之后关闭。"
+  },
+  "source": {
+   "name": "Parks Australia, Uluṟu-Kata Tjuṯa National Park: Valley of the Winds walks",
+   "url": "https://uluru.gov.au/do/walks/valley-of-the-winds/"
+  }
+ },
+ "rips": {
+  "key": "rip",
+  "months": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12
+  ],
+  "all": true,
+  "name": {
+   "en": "Rip currents",
+   "zh": "离岸流"
+  },
+  "text": {
+   "en": "Rip currents are the number one hazard on Australian beaches. Swim at a patrolled beach between the red and yellow flags.",
+   "zh": "离岸流是澳大利亚海滩的头号危险。请在有救生员巡逻的海滩、红黄旗之间游泳。"
+  },
+  "source": {
+   "name": "Surf Life Saving Australia, Beachsafe: Rip currents",
+   "url": "https://beachsafe.org.au/surf-safety/ripcurrents"
+  }
+ },
+ "sharks-wa": {
+  "key": "shark",
+  "months": [
+   3,
+   4,
+   5
+  ],
+  "all": true,
+  "name": {
+   "en": "Sharks",
+   "zh": "鲨鱼"
+  },
+  "text": {
+   "en": "Shark encounters in WA are rare, but check SharkSmart for recent sightings before you swim. In autumn the salmon run brings schools of fish close to shore, which can draw sharks with them.",
+   "zh": "在西澳遇到鲨鱼的情况很少，但下水前请在SharkSmart查看最近的目击记录。秋季鲑鱼洄游会把大量鱼群带到近岸，也可能引来鲨鱼。"
+  },
+  "source": {
+   "name": "SharkSmart WA (WA Government): Stay safe during the WA salmon run",
+   "url": "https://www.sharksmart.com.au/news/stay-safe-during-the-wa-salmon-run/"
+  }
+ },
+ "snow-nsw": {
+  "key": "snow",
+  "months": [
+   6,
+   7,
+   8,
+   9,
+   10
+  ],
+  "all": false,
+  "name": {
+   "en": "Snow season",
+   "zh": "雪季"
+  },
+  "text": {
+   "en": "The Snowy Mountains snow season usually runs from the June long weekend to the October long weekend. In winter, park entry fees apply and Kosciuszko Road is closed between Perisher and Charlotte Pass.",
+   "zh": "雪山的雪季通常从6月长周末持续到10月长周末。冬季要交公园门票，科修斯科路在Perisher和Charlotte Pass之间封闭。"
+  },
+  "source": {
+   "name": "NSW National Parks: Thredbo-Perisher area",
+   "url": "https://www.nationalparks.nsw.gov.au/visit-a-park/parks/thredbo-perisher-area/visitor-info"
+  }
+ },
+ "snow-vic": {
+  "key": "snow",
+  "months": [
+   6,
+   7,
+   8,
+   9,
+   10
+  ],
+  "all": false,
+  "name": {
+   "en": "Snow season",
+   "zh": "雪季"
+  },
+  "text": {
+   "en": "Victoria's declared snow season usually runs from the King's Birthday weekend in June until the first weekend of October.",
+   "zh": "维州宣布的雪季通常从6月的国王生日长周末持续到10月的第一个周末。"
+  },
+  "source": {
+   "name": "Mt Buller: Wheel chain requirements",
+   "url": "https://www.mtbuller.com.au/winter/wheel-chain-requirements"
+  }
+ },
+ "stinger-nt": {
+  "key": "stinger",
+  "months": [
+   10,
+   11,
+   12,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "all": true,
+  "name": {
+   "en": "Box jellyfish season",
+   "zh": "箱水母季"
+  },
+  "text": {
+   "en": "Box jellyfish are more likely in NT waters from 1 October to 1 June, but stings have been recorded in every month. Stay out of the sea where jellyfish may be, or wear a stinger suit.",
+   "zh": "10月1日至6月1日期间，北领地海域更容易出现箱水母，但全年每个月都有蜇伤记录。可能有水母的海域不要下水，下水请穿防蜇服。"
+  },
+  "source": {
+   "name": "NT Government: Box jellyfish",
+   "url": "https://nt.gov.au/wellbeing/emergencies-injuries-and-accidents/bites-and-stings/box-jellyfish"
+  }
+ },
+ "stinger-qld": {
+  "key": "stinger",
+  "months": [
+   11,
+   12,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "name": {
+   "en": "Marine stingers",
+   "zh": "水母"
+  },
+  "text": {
+   "en": "Box jellyfish and Irukandji are in tropical Queensland waters all year, with a higher risk from November to May. Swim at patrolled beaches inside stinger nets, or wear a full-body stinger suit.",
+   "zh": "箱形水母和伊鲁坎吉水母全年都可能出现在热带昆州海域，11 月到 5 月风险更高。请在有救生员、有防水母网的海滩游泳，或者穿全身防蛰服。"
+  },
+  "source": {
+   "name": "Queensland Government: dangerous marine animals",
+   "url": "https://www.qld.gov.au/emergency/safety/recreation/dangerous-marine"
+  }
+ },
+ "stinger-wa": {
+  "key": "stinger",
+  "months": [
+   11,
+   12,
+   1,
+   2,
+   3,
+   4
+  ],
+  "all": true,
+  "name": {
+   "en": "Box jellyfish and Irukandji",
+   "zh": "箱水母和伊鲁坎吉水母"
+  },
+  "text": {
+   "en": "In the Kimberley, box jellyfish and Irukandji can be present all year but are most common from November to April. Wear a full-length stinger suit to swim, and treat stings with vinegar and urgent medical help.",
+   "zh": "金伯利地区全年都可能有箱水母和伊鲁坎吉水母，11月到4月最多。游泳请穿全身防蜇服；被蜇后用醋冲洗，并立即就医。"
+  },
+  "source": {
+   "name": "Explore Parks WA (DBCA): Kimberley",
+   "url": "https://exploreparks.dbca.wa.gov.au/tourism-region/kimberley"
+  }
+ },
+ "stinger-wa-ningaloo": {
+  "key": "stinger",
+  "months": [
+   11,
+   12,
+   1,
+   2,
+   3,
+   4
+  ],
+  "all": false,
+  "name": {
+   "en": "Box jellyfish and Irukandji",
+   "zh": "箱水母和伊鲁坎吉水母"
+  },
+  "text": {
+   "en": "Box jellyfish and Irukandji are not usually present on the Ningaloo coast, but they are most likely from November to April.",
+   "zh": "宁格鲁海岸通常没有箱水母和伊鲁坎吉水母，但11月到4月最有可能出现。"
+  },
+  "source": {
+   "name": "Explore Parks WA (DBCA): Exmouth",
+   "url": "https://exploreparks.dbca.wa.gov.au/tourism-region/exmouth"
+  }
+ },
+ "wet-fnq": {
+  "key": "wet",
+  "months": [
+   12,
+   1,
+   2,
+   3
+  ],
+  "name": {
+   "en": "Wet-season roads",
+   "zh": "雨季封路"
+  },
+  "text": {
+   "en": "Heavy rain can flood roads to the Daintree, Cape Tribulation and the Tablelands. Check road conditions before you drive.",
+   "zh": "大雨可能让去戴恩树、苦难角和高原（Tablelands）的路被淹。开车前先查路况。"
+  },
+  "source": {
+   "name": "QLDTraffic: road conditions",
+   "url": "https://qldtraffic.qld.gov.au"
+  }
+ },
+ "wet-nt": {
+  "key": "wet",
+  "months": [
+   11,
+   12,
+   1,
+   2,
+   3,
+   4
+  ],
+  "all": false,
+  "name": {
+   "en": "Wet-season road closures",
+   "zh": "雨季封路"
+  },
+  "text": {
+   "en": "In the wet season (November to April) heavy rain can flood roads in the Top End, and some roads close. Check roadreport.nt.gov.au daily, and never drive on a closed road.",
+   "zh": "雨季（11月到4月）的大雨可能淹没北领地北部的道路，部分道路会封闭。请每天查看 roadreport.nt.gov.au，不要驶入已封闭的道路。"
+  },
+  "source": {
+   "name": "Tourism NT (NT Government): Road safety",
+   "url": "https://northernterritory.com/plan/useful-information/safety-information/roads"
+  }
+ },
+ "wet-wa": {
+  "key": "wet",
+  "months": [
+   12,
+   1,
+   2,
+   3,
+   4
+  ],
+  "all": false,
+  "name": {
+   "en": "Wet-season road closures",
+   "zh": "雨季封路"
+  },
+  "text": {
+   "en": "The Gibb River Road is often closed in the wet season, which generally runs from December to April. It is typically open from May to November.",
+   "zh": "吉布河路在雨季（一般为12月到4月）经常封闭，通常5月到11月开放。"
+  },
+  "source": {
+   "name": "Main Roads WA: Gibb River Road",
+   "url": "https://www.mainroads.wa.gov.au/travel-information/driving-in-wa/gibb-river-road/"
+  }
+ }
+}

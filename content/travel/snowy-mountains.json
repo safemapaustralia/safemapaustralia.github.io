@@ -1,0 +1,40 @@
+{
+  "slug": "snowy-mountains",
+  "state": "NSW",
+  "at": [
+    -36.416,
+    148.623
+  ],
+  "name": {
+    "en": "Snowy Mountains (Thredbo, Perisher)",
+    "zh": "雪山"
+  },
+  "intro": {
+    "en": "Australia's highest mountains, in Kosciuszko National Park, with the ski resorts of Thredbo and Perisher. Alpine climate: snow season roughly June–September, cold nights all year, mild summers used for hiking.",
+    "zh": "澳大利亚最高的山脉，位于科修斯科国家公园内，有斯雷德博和佩里舍等滑雪场。属高山气候：雪季大约在6月至9月，全年夜间寒冷，夏季温和，适合徒步。"
+  },
+  "photo": {
+    "file": "snowy-mountains",
+    "alt": {
+      "en": "Thredbo village and the surrounding forested ranges seen from the top of the chairlift in summer",
+      "zh": "夏季从缆车顶站望去的斯雷德博村和周围的森林山脉"
+    },
+    "author": "Ymblanter",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Kosciuszko_NP_Thredbo_seen_from_Kosciuszko_Express_top_station.jpg"
+  },
+  "hazards": [
+    "snow-nsw",
+    "chains-nsw",
+    "bushfire-nsw"
+  ],
+  "best": [
+    7,
+    8
+  ],
+  "bestWhy": {
+    "en": "For snow, July and August are the surest months; the ski season runs from the June to the October long weekend.",
+    "zh": "想看雪、滑雪，7 月和 8 月最稳；雪季从 6 月长周末持续到 10 月长周末。"
+  }
+}

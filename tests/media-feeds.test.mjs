@@ -1,21 +1,14 @@
-// Which outlet's home state may stand in for a story's place when the headline names none.
+// The feeds we read, and which outlet's home state may stand in for a story's place.
 import { describe, expect, it } from 'vitest';
 import { FEEDS, fallbackState } from '../scripts/media-feeds.mjs';
 
-describe('fallbackState', () => {
-  it('a local paper: its home state', () => {
-    expect(fallbackState('Bendigo Advertiser')).toBe('VIC');
-    expect(fallbackState('ABC Hobart')).toBe('TAS');
+describe('media feeds', () => {
+  it('reads only feeds whose terms allow it: none of the news outlets, no YouTube channel feeds', () => {
+    expect(FEEDS.map((f) => f.outlet)).toEqual(['Australian Cyber Security Centre']);
+    expect(FEEDS.some((f) => f.video || /youtube\.com\/feeds/.test(f.url))).toBe(false);
   });
-  it('outlets that run national syndicated copy: none ("Pair charged over fatal shooting of former UFC fighter" in PerthNow is a Sydney story)', () => {
-    expect(fallbackState('PerthNow')).toBe('');
-    expect(fallbackState('The West Australian')).toBe('');
-  });
-  it('their own state is still known, for telling same-named suburbs apart', () => {
-    expect(FEEDS.find((f) => f.outlet === 'PerthNow').state).toBe('WA');
-  });
-  it('an unknown outlet or a national one: none', () => {
+  it('an outlet with no home state, or an unknown one: no fallback state', () => {
+    expect(fallbackState('Australian Cyber Security Centre')).toBe('');
     expect(fallbackState('Nobody')).toBe('');
-    expect(fallbackState('7NEWS')).toBe('');
   });
 });

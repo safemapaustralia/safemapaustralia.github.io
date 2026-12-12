@@ -1,0 +1,88 @@
+{
+ "QLD": {
+  "name": {
+   "en": "Queensland Parks and Wildlife Service: park alerts",
+   "zh": "昆州公园与野生动物管理局：公园警报"
+  },
+  "url": "https://parks.qld.gov.au/park-alerts"
+ },
+ "NSW": {
+  "name": {
+   "en": "NSW National Parks: alerts",
+   "zh": "新州国家公园：警报和关闭"
+  },
+  "url": "https://www.nationalparks.nsw.gov.au/alerts/alerts-list"
+ },
+ "VIC": {
+  "name": {
+   "en": "Parks Victoria: changes of conditions",
+   "zh": "维州公园局：开放情况变更和关闭"
+  },
+  "url": "https://www.parks.vic.gov.au/coc-listing"
+ },
+ "SA": {
+  "name": {
+   "en": "National Parks and Wildlife Service SA: closures and alerts",
+   "zh": "南澳国家公园：关闭和警报"
+  },
+  "url": "https://www.parks.sa.gov.au/know-before-you-go/closures-and-alerts"
+ },
+ "WA": {
+  "name": {
+   "en": "Parks and Wildlife Service WA: park alerts",
+   "zh": "西澳公园与野生动物局：公园警报"
+  },
+  "url": "https://alerts.dbca.wa.gov.au/"
+ },
+ "TAS": {
+  "name": {
+   "en": "Parks and Wildlife Service Tasmania: alerts",
+   "zh": "塔州公园与野生动物局：警报和关闭"
+  },
+  "url": "https://parks.tas.gov.au/explore-our-parks/know-before-you-go/alerts"
+ },
+ "NT": {
+  "name": {
+   "en": "NT Parks: check if a park is open (Darwin region)",
+   "zh": "北领地公园：查看公园是否开放（达尔文地区）"
+  },
+  "url": "https://nt.gov.au/parks/regions/darwin/check-park-open-darwin"
+ },
+ "ACT": {
+  "name": {
+   "en": "ACT Parks: alerts",
+   "zh": "首都领地公园：警报和关闭"
+  },
+  "url": "https://www.parks.act.gov.au/before-you-go/alerts"
+ },
+ "byPlace": {
+  "kakadu": {
+   "name": {
+    "en": "Parks Australia: Kakadu access report",
+    "zh": "澳大利亚国家公园局：卡卡杜开放情况"
+   },
+   "url": "https://kakadu.gov.au/news/access-and-alerts/"
+  },
+  "uluru": {
+   "name": {
+    "en": "Parks Australia: Uluru-Kata Tjuta access report",
+    "zh": "澳大利亚国家公园局：乌鲁鲁-卡塔丘塔开放情况"
+   },
+   "url": "https://uluru.gov.au/news/access-and-alerts/"
+  },
+  "alice-springs": {
+   "name": {
+    "en": "NT Parks: check if a park is open (Alice Springs region)",
+    "zh": "北领地公园：查看公园是否开放（爱丽丝泉地区）"
+   },
+   "url": "https://nt.gov.au/leisure/parks-reserves/check-park-open-alice-springs"
+  },
+  "namadgi": {
+   "name": {
+    "en": "ACT Parks: alerts",
+    "zh": "首都领地公园：警报和关闭"
+   },
+   "url": "https://www.parks.act.gov.au/before-you-go/alerts"
+  }
+ }
+}

@@ -1,6 +1,6 @@
 # SafeMap Australia
 
-A map of safety news and information across Australia, in English and Chinese: police news, news media, live emergencies, roads and transport, suburb crime rates and schools. Every item links back to its original source.
+A map of safety news and information across Australia, in English and Chinese: police news, live emergencies, roads and transport, suburb crime rates and schools. Every item links back to its original source.
 
 ## Run locally
 
@@ -19,10 +19,10 @@ The scripts in `scripts/` each write one file to `data/`:
 
 | Script | Writes | Source |
 |---|---|---|
-| `fetch.mjs` | `news.json` | Police news feeds and state emergency services |
-| `media.mjs` | `media.json` | News media RSS and YouTube feeds (headline and link only) |
+| `fetch.mjs` | `news.json` | Police news feeds, NSW RFS and Queensland Fire Department |
+| `media.mjs` | `media.json` | Advisory RSS feeds whose licence allows it (news outlets' terms don't; see `scripts/media-feeds.mjs`) |
 | `incidents.mjs` | `incidents.json` | 90-day archive of crime reports from the two files above |
-| `roads.mjs` | `roads.json`, `floodgeo.json` | QLDTraffic, TransLink, Adelaide Metro, BoM |
+| `roads.mjs` | `roads.json` | QLDTraffic, TransLink, Adelaide Metro, Main Roads WA, SA outback roads |
 | `translate.mjs` | `translations.json` | Headline translations (Azure, DeepL, Google or MyMemory) |
 | `hotspots.mjs` | `hotspots.json` | Digital Earth Australia hotspots |
 | `air.mjs` | `air.json` | State air quality monitoring |

@@ -26,7 +26,7 @@ const langOf = (x) => (x.lang || (/[一-鿿]/.test(x.title) ? 'zh' : 'en')).spli
 export function wanted(items) {
   const out = [];
   for (const x of items) {
-    if (!x?.title) continue;
+    if (!x?.title || x.verbatim) continue; // the publisher's terms don't allow changing it
     const from = langOf(x);
     if (from !== 'zh') out.push({ key: `zh|${x.title}`, text: x.title, from, to: 'zh' });
     if (from !== 'en') out.push({ key: `en|${x.title}`, text: x.title, from, to: 'en' });

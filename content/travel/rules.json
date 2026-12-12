@@ -1,0 +1,476 @@
+{
+  "drones-casa": {
+    "places": [
+      "sydney",
+      "bondi",
+      "blue-mountains",
+      "hunter-valley",
+      "byron-bay",
+      "jervis-bay",
+      "port-stephens",
+      "snowy-mountains",
+      "central-coast",
+      "melbourne",
+      "great-ocean-road",
+      "phillip-island",
+      "yarra-valley",
+      "mornington-peninsula",
+      "grampians",
+      "bright",
+      "wilsons-prom",
+      "gold-coast",
+      "brisbane",
+      "noosa",
+      "cairns",
+      "great-barrier-reef",
+      "whitsundays",
+      "port-douglas",
+      "kgari",
+      "townsville",
+      "toowoomba",
+      "perth",
+      "rottnest",
+      "margaret-river",
+      "ningaloo",
+      "broome",
+      "pinnacles",
+      "kimberley",
+      "adelaide",
+      "barossa",
+      "kangaroo-island",
+      "flinders-ranges",
+      "fleurieu",
+      "hobart",
+      "cradle-mountain",
+      "freycinet",
+      "bruny-island",
+      "launceston",
+      "uluru",
+      "kakadu",
+      "darwin",
+      "alice-springs",
+      "canberra",
+      "namadgi"
+    ],
+    "name": {
+      "en": "Drone safety rules (CASA)",
+      "zh": "无人机安全规定（CASA）"
+    },
+    "text": {
+      "en": "Keep your drone below 120 m, at least 30 m away from other people, and always within your own line of sight. If it weighs more than 250 g, stay at least 5.5 km from controlled airports, and don't fly anywhere emergency operations are under way.",
+      "zh": "无人机飞行高度不能超过 120 米，要和其他人保持至少 30 米距离，并且始终在你自己的视线范围内。重量超过 250 克的无人机必须离有塔台管制的机场至少 5.5 公里；有紧急救援行动的地方不要飞。"
+    },
+    "source": {
+      "name": "Tasmania Legal Aid: Drones (summary of CASA's drone safety rules)",
+      "url": "https://www.legalaid.tas.gov.au/drones"
+    }
+  },
+  "drones-parks-au": {
+    "places": [
+      "uluru",
+      "kakadu",
+      "jervis-bay"
+    ],
+    "name": {
+      "en": "Drones in Uluru-Kata Tjuta, Kakadu and Booderee",
+      "zh": "乌鲁鲁-卡塔丘塔、卡卡杜和布德里国家公园的无人机规定"
+    },
+    "text": {
+      "en": "Parks Australia's entry conditions for Uluru-Kata Tjuta, Kakadu and Booderee national parks say: do not use drones. Recreational drone flying isn't allowed in these three parks.",
+      "zh": "澳大利亚国家公园管理局（Parks Australia）的入园条款写明：在乌鲁鲁-卡塔丘塔、卡卡杜和布德里国家公园内不得使用无人机。这三个公园都不允许娱乐性质的无人机飞行。"
+    },
+    "source": {
+      "name": "Parks Australia: Terms and conditions for park entry",
+      "url": "https://book.parksaustralia.gov.au/entry-terms-and-conditions/"
+    }
+  },
+  "drones-nsw-parks": {
+    "places": [
+      "sydney",
+      "blue-mountains",
+      "snowy-mountains",
+      "jervis-bay",
+      "port-stephens",
+      "central-coast",
+      "byron-bay"
+    ],
+    "name": {
+      "en": "Drones in NSW national parks",
+      "zh": "新南威尔士州国家公园的无人机规定"
+    },
+    "text": {
+      "en": "You need NPWS approval before you launch, land or fly a drone from within a NSW park for fun, and some parks or parts of parks are drone exclusion areas where it isn't allowed at all. Keep any drone more than 100 m above and away from whales and other marine mammals, or you can be fined.",
+      "zh": "在新州的国家公园里，出于娱乐目的起飞、降落或操作无人机之前，必须先获得国家公园与野生动物管理局（NPWS）的批准；有些公园或公园的部分区域是禁飞区，完全不允许。无人机必须与鲸鱼等海洋哺乳动物在各个方向上保持 100 米以上的距离，否则可能被罚款。"
+    },
+    "source": {
+      "name": "NSW Department of Climate Change, Energy, the Environment and Water: Drones in parks policy",
+      "url": "https://www.environment.nsw.gov.au/topics/parks-reserves-and-protected-areas/park-policies/drones-in-parks"
+    }
+  },
+  "drones-vic-parks": {
+    "places": [
+      "melbourne",
+      "great-ocean-road",
+      "yarra-valley",
+      "mornington-peninsula",
+      "grampians",
+      "bright",
+      "wilsons-prom"
+    ],
+    "name": {
+      "en": "Drones in Victorian parks",
+      "zh": "维多利亚州公园的无人机规定"
+    },
+    "text": {
+      "en": "Members of the public can't fly drones for fun on land managed by Parks Victoria, which includes its national parks, and visitors who do may be fined. Commercial drone filming needs a permit.",
+      "zh": "普通游客不能在维州公园管理局（Parks Victoria）管理的土地上（包括国家公园）娱乐性地飞无人机，违者可能被罚款。商业无人机拍摄需要许可。"
+    },
+    "source": {
+      "name": "Parks Victoria: Visitor safety tips in parks",
+      "url": "https://www.parks.vic.gov.au/get-into-nature/safety-in-nature/visitor-safety-tips-in-parks"
+    }
+  },
+  "drones-qld-parks": {
+    "places": [
+      "gold-coast",
+      "brisbane",
+      "noosa",
+      "kgari",
+      "cairns",
+      "great-barrier-reef",
+      "whitsundays",
+      "port-douglas",
+      "townsville"
+    ],
+    "name": {
+      "en": "Drones in Queensland national parks",
+      "zh": "昆士兰州国家公园的无人机规定"
+    },
+    "text": {
+      "en": "In Queensland national parks you can't have or fly a drone in a camping area, or in any other part of a park where a notice bans drones, unless it's packed away in a container in your vehicle or boat. The maximum penalty is 50 penalty units.",
+      "zh": "在昆州的国家公园里，露营区以及任何有公告禁止无人机的区域内，都不能携带或操作无人机，除非它装在容器里放在车上或船上。最高罚款为 50 个罚款单位。"
+    },
+    "source": {
+      "name": "Queensland Legislation: Nature Conservation (Protected Areas Management) Regulation 2024, s 250 Unauthorised possession or operation of drones",
+      "url": "https://www.legislation.qld.gov.au/view/whole/html/inforce/current/sl-2024-0198"
+    }
+  },
+  "drones-wa-parks": {
+    "places": [
+      "margaret-river",
+      "ningaloo",
+      "pinnacles",
+      "kimberley"
+    ],
+    "name": {
+      "en": "Drones in WA national parks",
+      "zh": "西澳国家公园的无人机规定"
+    },
+    "text": {
+      "en": "You don't need approval to fly a drone for fun in WA parks, but you must follow CASA's rules, not disturb wildlife or bother other visitors, and contact the local district office before each flight. Keep drones at least 60 m from whales, whale sharks, dolphins, dugongs and seals.",
+      "zh": "在西澳的公园里娱乐性飞无人机不需要审批，但必须遵守 CASA 的规定，不能惊扰野生动物或打扰其他游客，而且每次起飞前都要联系当地的管理处。无人机要和鲸鱼、鲸鲨、海豚、儒艮和海豹保持至少 60 米距离。"
+    },
+    "source": {
+      "name": "Explore Parks WA (DBCA): Drones in parks",
+      "url": "https://exploreparks.dbca.wa.gov.au/drones-parks"
+    }
+  },
+  "drones-sa-parks": {
+    "places": [
+      "adelaide",
+      "kangaroo-island",
+      "flinders-ranges",
+      "fleurieu"
+    ],
+    "name": {
+      "en": "Drones in SA national parks",
+      "zh": "南澳国家公园的无人机规定"
+    },
+    "text": {
+      "en": "It's an offence to fly a drone over South Australia's national parks without a permit, and permits are only considered for scientific research and commercial filming. In practice, you can't fly one there for fun.",
+      "zh": "在南澳的国家公园上空，没有许可飞无人机属于违法，而许可只发给科研和商业拍摄。也就是说，游客不能在那里娱乐性地飞无人机。"
+    },
+    "source": {
+      "name": "National Parks and Wildlife Service South Australia: Drones and aircraft",
+      "url": "https://www.parks.sa.gov.au/permits-and-licences/drones-and-aircraft"
+    }
+  },
+  "drones-tas-parks": {
+    "places": [
+      "cradle-mountain",
+      "freycinet",
+      "bruny-island"
+    ],
+    "name": {
+      "en": "Drones in Tasmanian national parks",
+      "zh": "塔斯马尼亚国家公园的无人机规定"
+    },
+    "text": {
+      "en": "Visitors aren't allowed to fly drones on reserved land in Tasmania, and that includes all national parks.",
+      "zh": "游客不得在塔斯马尼亚的保护区土地上使用无人机，所有国家公园都包括在内。"
+    },
+    "source": {
+      "name": "Parks & Wildlife Service Tasmania: Drones",
+      "url": "https://parks.tas.gov.au/explore-our-parks/know-before-you-go/drones-in-parks"
+    }
+  },
+  "drones-whales": {
+    "places": [
+      "gold-coast",
+      "brisbane",
+      "noosa",
+      "kgari",
+      "cairns",
+      "great-barrier-reef",
+      "whitsundays",
+      "port-douglas",
+      "townsville"
+    ],
+    "name": {
+      "en": "Drones near whales (Queensland)",
+      "zh": "无人机与鲸鱼的距离（昆士兰）"
+    },
+    "text": {
+      "en": "In Queensland a drone must not come within 100 m of a whale or a dolphin, and penalties apply.",
+      "zh": "在昆州，无人机不得进入鲸鱼或海豚周围 100 米范围内，违者会被处罚。"
+    },
+    "source": {
+      "name": "Queensland Government: Rules for watching marine mammals",
+      "url": "https://www.qld.gov.au/environment/plants-animals/animals/discovering-wildlife/watching-wildlife/watching-marine-mammals/rules-for-watching-marine-mammals"
+    }
+  },
+  "biosecurity-tas": {
+    "places": [
+      "hobart",
+      "cradle-mountain",
+      "freycinet",
+      "bruny-island",
+      "launceston"
+    ],
+    "name": {
+      "en": "Fruit and vegetables into Tasmania",
+      "zh": "带水果蔬菜进塔斯马尼亚"
+    },
+    "text": {
+      "en": "You can't bring fresh fruit and vegetables into Tasmania, including potatoes, fresh herbs, garlic, ginger and onion; cooked, frozen, canned or commercially dried food is fine. Fresh produce must be declared for inspection on arrival, and Spirit of Tasmania passengers have to bin it on board or at the inspection point when leaving the terminal.",
+      "zh": "新鲜水果和蔬菜不能带进塔斯马尼亚，包括土豆、新鲜香草、大蒜、姜和洋葱；煮熟、冷冻、罐装或商业烘干的食品可以带。新鲜农产品到达时必须申报并接受检查；乘坐塔斯马尼亚精神号渡轮的旅客要在船上的垃圾箱或下船出站时的检疫点把它们扔掉。"
+    },
+    "source": {
+      "name": "Biosecurity Tasmania (NRE Tas): Traveller's guide – Food",
+      "url": "https://nre.tas.gov.au/biosecurity-tasmania/travellers-guide-to-tasmanian-biosecurity-what-you-can-and-cant-bring-into-tasmania/food"
+    }
+  },
+  "biosecurity-wa": {
+    "places": [
+      "perth",
+      "rottnest",
+      "margaret-river",
+      "ningaloo",
+      "broome",
+      "pinnacles",
+      "kimberley"
+    ],
+    "name": {
+      "en": "Quarantine checks entering WA",
+      "zh": "进入西澳的检疫检查"
+    },
+    "text": {
+      "en": "WA runs 24-hour road checkpoints on the South Australian border at Eucla, and at the airport inspectors with sniffer dogs may check your bags. Honey isn't allowed in unless it has a health certificate, fruit and vegetables must be free of soil, pests, disease and sprouting, and if you're unsure about something you can drop it in the airport bins.",
+      "zh": "西澳在与南澳交界的 Eucla 设有 24 小时公路检疫站，机场也会有检疫人员带着嗅探犬检查行李。蜂蜜除非附有健康证书，否则不能带入；水果蔬菜必须没有泥土、虫害、病害，也不能发芽。拿不准的东西可以扔进机场的检疫箱。"
+    },
+    "source": {
+      "name": "WA Department of Primary Industries and Regional Development: What can I bring into WA – quarantine information for private travellers",
+      "url": "https://www.dpird.wa.gov.au/individuals/what-can-i-bring-into-wa/"
+    }
+  },
+  "beach-driving-kgari": {
+    "places": [
+      "kgari"
+    ],
+    "name": {
+      "en": "Vehicle access permit for K'gari",
+      "zh": "K'gari（芬瑟岛）车辆通行证"
+    },
+    "text": {
+      "en": "You must buy a vehicle access permit before you drive on K'gari (Fraser Island).",
+      "zh": "在 K'gari（芬瑟岛）上开车之前，必须先购买车辆通行证。"
+    },
+    "source": {
+      "name": "Queensland Government: Vehicle access permits",
+      "url": "https://www.qld.gov.au/recreation/activities/areas-facilities/permits/vehicle"
+    }
+  },
+  "beach-driving-other": {
+    "places": [
+      "noosa",
+      "brisbane"
+    ],
+    "name": {
+      "en": "Vehicle access permits for other Queensland sand islands and beaches",
+      "zh": "昆士兰其他沙岛和海滩的车辆通行证"
+    },
+    "text": {
+      "en": "You also need to buy a vehicle access permit before driving in Cooloola, north of Noosa, and on Bribie Island, Mulgumpin (Moreton Island) and Minjerribah (North Stradbroke Island) near Brisbane.",
+      "zh": "在努萨以北的 Cooloola，以及布里斯班附近的布里比岛、Mulgumpin（摩顿岛）和 Minjerribah（北斯特拉德布鲁克岛）开车，同样需要先购买车辆通行证。"
+    },
+    "source": {
+      "name": "Queensland Government: Vehicle access permits",
+      "url": "https://www.qld.gov.au/recreation/activities/areas-facilities/permits/vehicle"
+    }
+  },
+  "national-park-fees-uluru": {
+    "places": [
+      "uluru"
+    ],
+    "name": {
+      "en": "Uluru-Kata Tjuta park pass",
+      "zh": "乌鲁鲁-卡塔丘塔国家公园门票"
+    },
+    "text": {
+      "en": "You need a park pass to visit Uluru-Kata Tjuta National Park. Under-18s go free.",
+      "zh": "进入乌鲁鲁-卡塔丘塔国家公园需要购买公园通行证，18 岁以下免费。"
+    },
+    "source": {
+      "name": "Parks Australia: Buy your pass – Uluru-Kata Tjuta National Park",
+      "url": "https://uluru.gov.au/plan/buy-your-pass/"
+    }
+  },
+  "national-park-fees-kakadu": {
+    "places": [
+      "kakadu"
+    ],
+    "name": {
+      "en": "Kakadu park pass",
+      "zh": "卡卡杜国家公园门票"
+    },
+    "text": {
+      "en": "You need a park pass to visit Kakadu National Park. Prices are higher in the dry season (15 May to 31 October) than in the tropical summer, and Northern Territory residents get free passes.",
+      "zh": "进入卡卡杜国家公园需要购买公园通行证。旱季（5 月 15 日至 10 月 31 日）票价比热带夏季高，北领地居民免费。"
+    },
+    "source": {
+      "name": "Parks Australia: Park passes – Kakadu National Park",
+      "url": "https://kakadu.gov.au/plan/passes/"
+    }
+  },
+  "national-park-fees-booderee": {
+    "places": [
+      "jervis-bay"
+    ],
+    "name": {
+      "en": "Booderee park pass",
+      "zh": "布德里国家公园门票"
+    },
+    "text": {
+      "en": "You need a park pass to drive into Booderee National Park at Jervis Bay. You don't need one if you come in on foot or by bike.",
+      "zh": "开车进入杰维斯湾的布德里国家公园需要购买公园通行证；步行或骑自行车进入则不需要。"
+    },
+    "source": {
+      "name": "Parks Australia: Park passes & permits – Booderee National Park",
+      "url": "https://booderee.gov.au/plan/park-passes-permits/"
+    }
+  },
+  "national-park-fees-tas": {
+    "places": [
+      "cradle-mountain",
+      "freycinet",
+      "bruny-island"
+    ],
+    "name": {
+      "en": "Tasmanian parks pass",
+      "zh": "塔斯马尼亚国家公园通行证"
+    },
+    "text": {
+      "en": "You need a valid parks pass to enter any of Tasmania's national parks, including Freycinet. The 24-hour Daily Pass doesn't cover Cradle Mountain; there you buy a Cradle Mountain Daily Pass at the visitor centre, which includes the shuttle bus.",
+      "zh": "进入塔斯马尼亚的任何国家公园（包括菲欣纳）都需要有效的公园通行证。24 小时的 Daily Pass 不包括摇篮山；去摇篮山要在游客中心买摇篮山专用的 Daily Pass，里面含接驳巴士。"
+    },
+    "source": {
+      "name": "Parks & Wildlife Service Tasmania: Park passes and entry fees",
+      "url": "https://parks.tas.gov.au/explore-our-parks/know-before-you-go/park-passes-and-entry-fees"
+    }
+  },
+  "national-park-fees-wa": {
+    "places": [
+      "pinnacles"
+    ],
+    "name": {
+      "en": "Nambung National Park (Pinnacles) entry fee",
+      "zh": "楠邦国家公园（尖峰石阵）门票"
+    },
+    "text": {
+      "en": "Standard WA park entry fees apply at Nambung National Park, home of the Pinnacles, and a valid WA park pass covers them.",
+      "zh": "尖峰石阵所在的楠邦国家公园收取西澳标准入园费，持有效的西澳公园通行证即可免交。"
+    },
+    "source": {
+      "name": "Explore Parks WA (DBCA): Nambung National Park",
+      "url": "https://exploreparks.dbca.wa.gov.au/park/nambung-national-park"
+    }
+  },
+  "national-park-fees-wilsons-prom": {
+    "places": [
+      "wilsons-prom"
+    ],
+    "name": {
+      "en": "Wilsons Prom entry",
+      "zh": "威尔逊岬国家公园入园"
+    },
+    "text": {
+      "en": "There's no entrance fee for Wilsons Promontory National Park, but camping and accommodation cost extra. Arrive before 10am to get parking at the popular spots, and campers can bring at most two cars per site.",
+      "zh": "威尔逊岬国家公园不收门票，但露营和住宿要另外付费。想在热门景点找到停车位，最好上午 10 点前到；露营者每个营位最多只能带两辆车。"
+    },
+    "source": {
+      "name": "Parks Victoria: What you need to know before visiting Wilsons Prom this summer",
+      "url": "https://www.parks.vic.gov.au/places-to-see/parks/wilsons-promontory-national-park/summer-2025"
+    }
+  },
+  "national-park-fees-kosciuszko": {
+    "places": [
+      "snowy-mountains"
+    ],
+    "name": {
+      "en": "Kosciuszko National Park vehicle pass",
+      "zh": "科修斯科国家公园车辆通行证"
+    },
+    "text": {
+      "en": "If you drive into Kosciuszko National Park you must have a valid NSW National Parks pass for your vehicle, and you may get a reminder notice to pay if you don't.",
+      "zh": "开车进入科修斯科国家公园，车辆必须有有效的新州国家公园通行证；没有的话可能会收到催缴通知。"
+    },
+    "source": {
+      "name": "NSW National Parks: Park passes for Kosciuszko National Park",
+      "url": "https://www.nationalparks.nsw.gov.au/passes-and-fees/kosciuszko-national-park"
+    }
+  },
+  "national-park-fees-blue-mountains": {
+    "places": [
+      "blue-mountains"
+    ],
+    "name": {
+      "en": "Blue Mountains National Park vehicle fee",
+      "zh": "蓝山国家公园车辆费"
+    },
+    "text": {
+      "en": "In Blue Mountains National Park the vehicle entry fee is charged only in the Glenbrook area. NSW park fees are per motor vehicle, so walkers and cyclists don't pay.",
+      "zh": "蓝山国家公园只在 Glenbrook 区域收取车辆入园费。新州公园按机动车收费，步行和骑车进入不用付钱。"
+    },
+    "source": {
+      "name": "NSW National Parks: Fee collecting national parks",
+      "url": "https://www.nationalparks.nsw.gov.au/passes-and-fees/fee-collecting-parks"
+    }
+  },
+  "national-park-fees-flinders": {
+    "places": [
+      "flinders-ranges"
+    ],
+    "name": {
+      "en": "Ikara-Flinders Ranges National Park entry",
+      "zh": "伊卡拉-弗林德斯山脉国家公园门票"
+    },
+    "text": {
+      "en": "Ikara-Flinders Ranges National Park charges a vehicle entry fee, and it must be paid before you enter the park.",
+      "zh": "伊卡拉-弗林德斯山脉国家公园收取车辆入园费，必须在进园之前付清。"
+    },
+    "source": {
+      "name": "National Parks and Wildlife Service South Australia: Ikara-Flinders Ranges National Park",
+      "url": "https://www.parks.sa.gov.au/parks/ikara-flinders-ranges-national-park"
+    }
+  }
+}

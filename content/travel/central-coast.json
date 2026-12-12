@@ -1,0 +1,31 @@
+{
+  "slug": "central-coast",
+  "state": "NSW",
+  "coast": true,
+  "at": [
+    -33.425,
+    151.342
+  ],
+  "name": {
+    "en": "Central Coast",
+    "zh": "中央海岸"
+  },
+  "intro": {
+    "en": "A string of beaches, lakes and coastal towns between Sydney and Newcastle, about an hour north of Sydney. Temperate: warm summers, mild winters.",
+    "zh": "位于悉尼和纽卡斯尔之间的一连串海滩、湖泊和海滨小镇，距悉尼约一小时车程。属温带气候：夏季温暖，冬季温和。"
+  },
+  "photo": {
+    "file": "central-coast",
+    "alt": {
+      "en": "North Avoca Beach curving along the coast, seen from a rocky lookout",
+      "zh": "从岩石观景点望去，北阿沃卡海滩沿海岸弯曲延伸"
+    },
+    "author": "Mxfab$",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:North_Avoca_Beach.jpg"
+  },
+  "hazards": [
+    "rips"
+  ]
+}

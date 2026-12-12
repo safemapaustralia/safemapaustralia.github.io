@@ -1,6 +1,7 @@
 import { LANGS, T } from './i18n.js';
 import { scene } from './scenes.js';
 import { countPage, optOutToggle } from './lib/analytics.js';
+import { CONTACT, contactUrl, sendContact } from './lib/contact.js';
 import { km, zhKind, zhStatus, zhImpact, zhYears, zhPeriod, yearTo, nswLevel } from './lib/labels.js';
 const per = (p) => (lang === 'zh-Hans' ? zhPeriod(p) : p);
 
@@ -10,13 +11,17 @@ const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v
 
 // Sections: each has its own accent colour. Add a new section here.
 const SECTIONS = {
-  news: { accent: '#2f4bd6', soft: '#eef1ff' },
+  // Order on the tab bar: Area safety (the home page), then what is happening now, most urgent first,
+  // then the planning sections after a divider (PLAN_FROM).
+  safety: { accent: '#16865a', soft: '#e7f6ee' },
   live: { accent: '#e8590c', soft: '#fff1e6' },
   roads: { accent: '#0b7285', soft: '#e3f6f8' },
   transit: { accent: '#1971c2', soft: '#e7f1fc' }, // trains, trams, buses, ferries: shares the roads list and panel
-  safety: { accent: '#16865a', soft: '#e7f6ee' },
+  news: { accent: '#2f4bd6', soft: '#eef1ff' },
   schools: { accent: '#7048e8', soft: '#f1edff' },
+  travel: { accent: '#0f8a6c', soft: '#e3f5ef' }, // where to go, month by month; each place also has its own page
 };
+const PLAN_FROM = 'schools';
 const CATS = ['violence', 'property', 'road', 'missing', 'fire', 'drugs', 'rescue', 'scam', 'cyber', 'wildlife', 'court', 'notice', 'other'];
 // Finer crime type and case progress, read from the English headline and summary (other languages keep the broad type).
 const SUBS = [['homicide', /murder|manslaughter|homicide|killed|fatal(ly)? (stab|shot|assault)|dies after|body found/i], ['stabbing', /stab|knife|machete/i], ['shooting', /\bshot\b|shooting|firearm|gunman|\bgun\b/i],
@@ -85,7 +90,7 @@ const roadTab = () => tab === 'roads' || tab === 'transit'; // the two tabs draw
 // Each section has its own address (/schools) so search engines can index it; old #hash links still work.
 const tabFromUrl = () => { const h = pathNoLang().slice(1).replace(/\/$/, '') || location.hash.slice(1); return OLD_TABS[h] || h; };
 const h0 = tabFromUrl();
-let tab = Object.keys(SECTIONS).includes(h0) ? h0 : 'news';
+let tab = Object.keys(SECTIONS).includes(h0) ? h0 : 'safety'; // the home page is Area safety
 let src = '';
 let watch = JSON.parse(localStorage.getItem('watch') || '[]'); // [{ n, st, at? }] places the user follows
 // Earlier versions let "Near me" be saved as a place named "My location": a frozen GPS point. Drop those.
@@ -198,14 +203,19 @@ const hashStr = (x) => { let h = 7; for (const c of String(x)) h = (h * 31 + c.c
 // ---------- title translation ----------
 // Uses the browser's own on-device Translator API (Chrome 138+): free, no key, titles never leave the device.
 // Other browsers keep the original title plus the "machine translation" link.
-const TR_KEY = 'tr-zh-v1';
+// v2: v1 could hold on-device guesses saved before the server's translations arrived.
+const TR_KEY = 'tr-zh-v2';
+try { localStorage.removeItem('tr-zh-v1'); } catch { /* storage off */ }
 const trCache = new Map(Object.entries(JSON.parse(localStorage.getItem(TR_KEY) || '{}')));
-const trQueue = new Set(); const translators = {}; let trBusy = false, trSave = 0;
+// The on-device model is weaker (it gave 'rafters' as roof beams), so it waits for the server's file
+// and only translates what that file lacks.
+const trQueue = new Set(); const translators = {}; let trBusy = false, trSave = 0, trServer = false;
 // Titles are translated into the reader's language: Chinese mode translates everything not in Chinese,
 // English mode translates the SBS language programmes (Thai, Korean, ...) into English.
 const trTo = () => (lang === 'zh-Hans' ? 'zh' : 'en');
 const trKey = (t0) => (trTo() === 'zh' ? t0 : `en|${t0}`);
-const wants = (x) => { const from = (x?.lang || 'en').split('-')[0]; return !!x?.title && from !== trTo() && !(trTo() === 'zh' && from === 'zh'); };
+// `verbatim` items (Tasmania and NT police) may not be changed under their terms, so they are never translated.
+const wants = (x) => { const from = (x?.lang || 'en').split('-')[0]; return !!x?.title && !x.verbatim && from !== trTo() && !(trTo() === 'zh' && from === 'zh'); };
 function title(x) {
   if (lang === 'zh-Hans' && x?.source === 'Geoscience Australia' && x.mag != null) {
     const m = x.title.match(/(\d+) km ([NSEW]{1,3}) of (.+?), ([A-Z]{2,3})$/);
@@ -215,7 +225,7 @@ function title(x) {
   if (lang === 'zh-Hans' && x?.source === 'Bureau of Meteorology' && x.kind && !/flood/i.test(x.kind)) return `${stName(x.state)}${kindName(x.kind)}`;
   if (!wants(x)) return x?.title || '';
   const hit = trCache.get(trKey(x.title)); if (hit) return hit;
-  trQueue.add(x); if (!trBusy) setTimeout(runTr, 0);
+  trQueue.add(x); if (!trBusy && trServer) setTimeout(runTr, 0);
   return x.title;
 }
 async function translatorFor(from, to = trTo()) {
@@ -494,7 +504,8 @@ document.addEventListener('click', (e) => { if (!e.target.closest('[data-nmore]'
 function renderNews() {
   const langs = [...new Set(media.items.map((x) => x.lang))];
   $('npills').innerHTML = pill('range', range, [1, 7, 30, 0].map((r) => [r, t().range[r]]), 0, t().pTime)
-    + pill('src', src, ['', 'police', 'media', 'video'].map((k) => [k, t().srcs[k]]), '', t().pSource)
+    // Only the kinds of source that have items (no news outlet passed the terms check, see media-feeds.mjs).
+    + pill('src', src, ['', 'police', ...(media.items.some((x) => !x.video) ? ['media'] : []), ...(media.items.some((x) => x.video) ? ['video'] : [])].map((k) => [k, t().srcs[k]]), '', t().pSource)
     + (src !== 'police' && langs.length > 1 ? pill('lang', mediaLang, ['', ...langs].map((l) => [l, l ? t().langNames[l] || l : t().allLangs]), '', t().pLang) : '');
   const base = newsFiltered(true);
   const counts = Object.fromEntries(CATS.map((c) => [c, base.filter((i) => i.x.category === c).length]));
@@ -562,9 +573,9 @@ const LAYERS = { live: ['hot', 'air', 'beach'], roads: ['crash', 'cam'] };
 const layOn = (k) => (k === 'hot' ? hotOn : lay[k]);
 // Which states each dataset covers; used to warn before and after a state is picked.
 // live: state emergency services we read; roads: live road and transit feeds.
-const COVER = { beach: ['NSW'], live: ['NSW', 'VIC', 'QLD', 'SA', 'WA', 'TAS', 'NT', 'ACT'], roads: ['QLD', 'SA'], transit: ['QLD', 'SA'], schools: ['NSW', 'VIC', 'QLD'], safety: ['NSW', 'VIC', 'QLD', 'SA', 'ACT', 'NT'], air: ['NSW', 'QLD', 'ACT'], cam: ['NSW'], crash: ['NSW', 'VIC', 'QLD', 'SA'] };
+const COVER = { beach: ['NSW'], live: ['NSW', 'QLD'], roads: ['QLD', 'SA', 'WA'], transit: ['QLD', 'SA'], schools: ['NSW', 'VIC', 'QLD'], safety: ['NSW', 'VIC', 'QLD', 'SA', 'ACT', 'NT'], air: ['NSW', 'QLD', 'ACT'], cam: ['NSW'], crash: ['NSW', 'VIC', 'QLD', 'SA'] };
 const pickedState = () => $('state').value || scope?.state || '';
-// A state also counts as covered when the current data has items there (BoM floods in NSW on Roads, say).
+// A state also counts as covered when the current data has items there.
 const dataStates = (k) => (k === 'live' ? news.live : k === 'roads' ? roads.items.filter((x) => !TRANSIT.has(x.type)) : k === 'transit' ? roads.items.filter((x) => TRANSIT.has(x.type)) : []).map((x) => x.state);
 const cov = (k) => (COVER[k] ? [...new Set([...COVER[k], ...dataStates(k)])].filter(Boolean) : null);
 const lacks = (k, st = pickedState()) => { const c = cov(k); return !!(st && c && !c.includes(st)); };
@@ -716,7 +727,8 @@ function roadRow({ kind, i, x, type }) {
   const sel = selected?.kind === kind && selected.i === i;
   const c = coverColor(x, kind === 'live' ? 'live' : 'road');
   const impact = (x.status || '').split(' · ')[0];
-  const severe = /closed|all lanes|blocked/i.test(impact);
+  // "All lanes blocked" is severe; "All Lanes Open" and a blocked emergency lane are not.
+  const severe = /closed|all lanes|blocked/i.test(impact) && !/\bopen\b|emergency lane/i.test(impact);
   return `<article tabindex="0" class="card rrow2${sel ? ' sel' : ''}" data-kind="${kind}" data-i="${i}" style="--c:${c}">
     <span class="rico">${icon(coverKey(x, kind === 'live' ? 'live' : 'road'), 16)}</span>
     <div class="card-main">
@@ -848,6 +860,61 @@ function schoolDetail(x, i) {
 }
 $('schoolf').addEventListener('click', (e) => { const b = e.target.closest('[data-sl]'); if (b) { schoolLevel = b.dataset.sl; schoolMore = 0; selected = null; renderDetail(); renderSchools(); } });
 $('schools').addEventListener('click', (e) => { if (e.target.closest('[data-smore]')) { schoolMore += 40; renderSchools(); } });
+
+// ---------- travel ----------
+// Where to go, month by month: every travel place with a verdict for each month (travel.json, from
+// scripts/travel.mjs). The list sorts the picked month's best places first; each card opens the place's page.
+let travel = null, travelLoading = null, tvMonth = new Date().getMonth(), tvSel = '';
+const TV_C = { best: '#2b9a66', good: '#d99a00', wet: '#4d7fd6', hot: '#e8590c', cool: '#6c7fa8' };
+const TV_RANK = { best: 0, good: 1, cool: 2, hot: 2, wet: 3 };
+const tvMonths = () => Array.from({ length: 12 }, (_, m) => new Intl.DateTimeFormat(lang, { month: 'short' }).format(new Date(2026, m, 15)));
+function loadTravel() {
+  travelLoading ??= getData('/travel.json', ['places']).then((d) => { if (!d) { travelLoading = null; return; } travel = d; render(); });
+  return travelLoading;
+}
+const tvName = (p) => (lang === 'zh-Hans' ? p.name.zh : p.name.en);
+function travelFiltered() {
+  const st = $('state').value;
+  return (travel?.places || []).filter((p) => (!st || p.state === st) && inScope(p.at) && (!kw || hit(`${p.name.en} ${p.name.zh} ${p.slug}`, kw)))
+    .sort((a, b) => TV_RANK[a.v[tvMonth]] - TV_RANK[b.v[tvMonth]] || tvName(a).localeCompare(tvName(b), lang));
+}
+function travelRow(p) {
+  const v = p.v[tvMonth], W = t().tv;
+  return `<a class="card tvrow${p.slug === tvSel ? ' sel' : ''}" data-tv="${p.slug}" href="${lang === 'zh-Hans' ? '/zh' : ''}/travel/${p.slug}/#m${tvMonth + 1}" style="--v:${TV_C[v]}">
+    <img src="/travel/img/${esc(p.img)}-800.jpg" alt="" loading="lazy" width="96" height="72">
+    <div class="card-main"><div class="rt"><b>${esc(tvName(p))}</b><span class="tv-badge">${W.verdict[v]}</span></div>
+      <div class="rs"><span>${W.short.replace('{hi}', p.hi[tvMonth]).replace('{r}', p.rain[tvMonth])}</span><span class="muted">${stName(p.state)}</span></div>
+      <span class="tv-strip" aria-hidden="true">${p.v.map((x, m) => `<i class="${m === tvMonth ? 'on' : ''}" style="--v:${TV_C[x]}"></i>`).join('')}</span></div>
+  </a>`;
+}
+function renderTravel() {
+  if (tab !== 'travel') return;
+  if (!travel) { loadTravel(); $('travelf').innerHTML = ''; $('travel').innerHTML = skeleton(6); return; }
+  const W = t().tv, list = travelFiltered();
+  $('travelf').innerHTML = `<div class="tv-months" role="group" aria-label="${W.month}">${tvMonths().map((mn, m) => `<button class="chip${m === tvMonth ? ' on' : ''}" data-tvm="${m}" aria-pressed="${m === tvMonth}">${mn}</button>`).join('')}</div>
+    <p class="tv-legend">${['best', 'good', 'hot', 'cool', 'wet'].map((v) => `<span><i style="--v:${TV_C[v]}"></i>${W.verdict[v]}</span>`).join('')}</p>`;
+  $('travel').innerHTML = `<p class="meta">${tn('count', list.length).replace('{n}', num(list.length))}</p>`
+    + (list.map(travelRow).join('') || emptyMsg(t().noResults, () => travelFiltered().length))
+    + `<p class="note">${W.why}</p>`
+    + `<details class="note tv-credits"><summary>${W.credits}</summary><ul>${list.map((p) => `<li>${esc(tvName(p))}: <a href="${esc(p.credit.source)}" target="_blank" rel="noopener">${esc(p.credit.author)}</a>, <a href="${esc(p.credit.licenceUrl)}" target="_blank" rel="noopener">${esc(p.credit.licence)}</a></li>`).join('')}</ul></details>`;
+  requestAnimationFrame(() => { const box = document.querySelector('.tv-months'), on = box?.querySelector('.on'); if (box && on && box.scrollWidth > box.clientWidth) box.scrollLeft = on.offsetLeft - (box.clientWidth - on.offsetWidth) / 2; });
+}
+function applyTravelLayer() {
+  if (!map?.getSource('travel')) return;
+  const onTab = tab === 'travel' && !!travel;
+  const pts = onTab ? travelFiltered() : [];
+  map.getSource('travel').setData({ type: 'FeatureCollection', features: pts.map((p) => ({ type: 'Feature',
+    properties: { s: p.slug, n: tvName(p), c: TV_C[p.v[tvMonth]], sel: p.slug === tvSel ? 1 : 0 }, geometry: { type: 'Point', coordinates: [p.at[1], p.at[0]] } })) });
+  for (const id of ['tv-pt', 'tv-lb']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', onTab ? 'visible' : 'none');
+}
+// A pin picks its card (and scrolls to it); hovering a card lights its pin.
+function tvPick(slug, scroll) {
+  tvSel = slug; applyTravelLayer();
+  document.querySelectorAll('.tvrow').forEach((c) => c.classList.toggle('sel', c.dataset.tv === slug));
+  if (scroll) document.querySelector(`.tvrow[data-tv="${slug}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+$('travelf').addEventListener('click', (e) => { const b = e.target.closest('[data-tvm]'); if (!b) return; tvMonth = +b.dataset.tvm; renderTravel(); applyTravelLayer(); });
+$('travel').addEventListener('mouseover', (e) => { const c = e.target.closest('.tvrow'); if (c && c.dataset.tv !== tvSel) tvPick(c.dataset.tv, false); });
 
 // Load one of our data files. Any failure (offline, server error, half-written or wrong-shaped JSON)
 // gives null, so a single bad file leaves its section empty instead of breaking the page.
@@ -1368,6 +1435,16 @@ function initMap() {
     map.on('mouseenter', 'school-pt', () => { if (tab === 'schools') map.getCanvas().style.cursor = 'pointer'; });
     map.on('mouseleave', 'school-pt', () => { map.getCanvas().style.cursor = ''; });
     map.addLayer({ id: 'school-lb', type: 'symbol', source: 'schools', minzoom: 14, layout: { visibility: 'none', 'text-field': ['get', 'n'], 'text-size': 11, 'text-offset': [0, 1.1], 'text-anchor': 'top', 'text-font': ['Noto Sans Regular'] }, paint: { 'text-color': '#5b3cc4', 'text-halo-color': '#fff', 'text-halo-width': 1.4 } });
+    map.addSource('travel', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({ id: 'tv-pt', type: 'circle', source: 'travel', layout: { visibility: 'none' }, paint: {
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 3, ['case', ['==', ['get', 'sel'], 1], 10, 7], 8, ['case', ['==', ['get', 'sel'], 1], 14, 10]],
+      'circle-color': ['get', 'c'], 'circle-stroke-color': '#fff', 'circle-stroke-width': ['case', ['==', ['get', 'sel'], 1], 3, 2] } });
+    map.addLayer({ id: 'tv-lb', type: 'symbol', source: 'travel', minzoom: 5, layout: { visibility: 'none', 'text-field': ['get', 'n'], 'text-size': 12, 'text-offset': [0, 1.2], 'text-anchor': 'top',
+      'text-font': ['Noto Sans Regular'] }, paint: { 'text-color': '#1f3b33', 'text-halo-color': '#fff', 'text-halo-width': 1.5 } });
+    map.on('click', 'tv-pt', (e) => { if (tab === 'travel') tvPick(e.features[0].properties.s, true); });
+    map.on('mouseenter', 'tv-pt', () => { if (tab === 'travel') map.getCanvas().style.cursor = 'pointer'; });
+    map.on('mouseleave', 'tv-pt', () => { map.getCanvas().style.cursor = ''; });
+    applyTravelLayer();
     for (const [id, tiles] of Object.entries(HAZARDS)) {
       // NSW only draws these maps when zoomed in (the service's own scale limits); Vicmap draws at any zoom.
       const mz = HZ_MINZOOM[id] || 5;
@@ -1651,7 +1728,7 @@ function renderLegend() {
     <div class="row">${BAND_VARS.map((v) => `<span style="background:var(${v})"></span>`).join('')}</div>
     <div class="lab"><span>${t().band[1]}</span><span>${t().band[3]}</span><span>${t().band[5]}</span></div>
     <p class="nodata"><span></span>${t().noData}</p><p class="lg-note">${t().mapNote}</p>`;
-  document.querySelector('.mapnote')?.toggleAttribute('hidden', tab === 'safety' || tab === 'schools');
+  document.querySelector('.mapnote')?.toggleAttribute('hidden', tab === 'safety' || tab === 'schools' || tab === 'travel');
 }
 
 // Section counts follow the picked state and searched place, like the lists they lead to.
@@ -1701,13 +1778,13 @@ function emptyMsg(base, countAt) {
 function kSearch() {
   // News sorts by distance with its own Near me; the other lists narrow to 10 km around the reader.
   return `<div class="ksearch"><label>${icon('search', 15)}<input id="kq" type="search" value="${esc(kws[tab] || '')}" placeholder="${t().kSearch[tab] || t().kSearch.news}" autocomplete="off"></label>
-  ${tab !== 'news' && !scope ? `<button class="pill-btn ks-near" data-scope="me">${icon('pin', 14)} ${t().near}</button>` : ''}</div>`;
+  ${tab !== 'news' && tab !== 'travel' && !scope ? `<button class="pill-btn ks-near" data-scope="me">${icon('pin', 14)} ${t().near}</button>` : ''}</div>`;
 }
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'kq') dropKeyboard(); });
 document.addEventListener('input', (e) => {
   if (e.target.id !== 'kq') return;
   kw = kws[tab] = e.target.value.trim().toLowerCase(); selected = null; renderDetail();
-  renderNews(); renderLive(); renderRoads(); renderSchools(); if (tab === 'safety' && !areaName) renderStats(); drawMarkers();
+  renderNews(); renderLive(); renderRoads(); renderSchools(); renderTravel(); applyTravelLayer(); if (tab === 'safety' && !areaName) renderStats(); drawMarkers();
 });
 // ---------- my places ----------
 // Suburbs the reader follows (localStorage 'watch': { n, st, at? }), shown on every list tab with what is
@@ -1844,7 +1921,7 @@ function onView() {
   stateFromView();
   if (!follow) return vbar();
   const f = focusKey(); // a redraw must not drop keyboard focus
-  renderNews(); renderLive(); renderRoads(); renderSchools(); if (tab === 'safety' && !areaName) renderStats(); drawMarkers(); vbar(); requestAnimationFrame(watchThumbs);
+  renderNews(); renderLive(); renderRoads(); renderSchools(); renderTravel(); applyTravelLayer(); if (tab === 'safety' && !areaName) renderStats(); drawMarkers(); vbar(); requestAnimationFrame(watchThumbs);
   restoreFocus(f);
 }
 // Small bar under the title while the list follows the map, with a way out.
@@ -1869,7 +1946,7 @@ if (localStorage.getItem('wide') && innerWidth > 900) document.body.classList.ad
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-vfollow]'); if (!b) return;
   follow = b.dataset.vfollow === '1';
-  renderNews(); renderLive(); renderRoads(); renderSchools(); if (tab === 'safety' && !areaName) renderStats(); drawMarkers(); vbar();
+  renderNews(); renderLive(); renderRoads(); renderSchools(); renderTravel(); applyTravelLayer(); if (tab === 'safety' && !areaName) renderStats(); drawMarkers(); vbar();
 });
 // Data that arrives late re-renders the panel. Whatever had keyboard focus there (the list search, a chip,
 // a card) gets it back, with the caret where it was, so typing and tabbing carry on.
@@ -1909,12 +1986,12 @@ function renderAll() {
   $('q').placeholder = qw < 130 ? t().searchTiny : qw < 230 ? t().searchShort : t().search;
   $('lang').innerHTML = Object.entries(LANGS).map(([k, v]) => `<button data-lang="${k}" class="${k === lang ? 'on' : ''}">${v.label}</button>`).join('');
   const urgent = news.live.filter((x) => (x.level === 'emergency' || x.level === 'watch') && inPick(x)).length;
-  $('tabs').innerHTML = Object.keys(SECTIONS).map((k) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}"${k === tab ? ' aria-current="page"' : ''} style="--a:${SECTIONS[k].accent}">
+  $('tabs').innerHTML = Object.keys(SECTIONS).map((k) => `${k === PLAN_FROM ? '<span class="tab-sep" aria-hidden="true"></span>' : ''}<button data-tab="${k}" class="${k === tab ? 'on' : ''}"${k === tab ? ' aria-current="page"' : ''} style="--a:${SECTIONS[k].accent}">
     ${k === 'live' && urgent ? '<span class="live-dot"></span>' : ''}${t().tabs[k]}${tabBadge(k)}</button>`).join('');
   requestAnimationFrame(() => { const n = $('tabs'), on = n.querySelector('.on'); if (on && n.scrollWidth > n.clientWidth) n.scrollLeft = Math.max(0, on.offsetLeft - (n.clientWidth - on.offsetWidth) / 2); tabsFade(); });
   const rated = stats ? stats.suburbs.filter((x) => x.band).length : '…';
   const [h1, h2] = t().hero[tab];
-  $('hero').innerHTML = `<button class="share-btn" data-share>${t().share}</button><button class="wide-btn" data-wide aria-pressed="${document.body.classList.contains('wide')}">${document.body.classList.contains('wide') ? t().wideOff : t().wideOn}</button><h2>${h1}</h2>${tab === 'safety' ? scopeBar() : `${kSearch()}${scope ? scopeBar() : ''}`}${tab === 'safety' || tab === 'schools' ? '' : placesStrip()}${heroStrip()}`; vbar();
+  $('hero').innerHTML = `<button class="share-btn" data-share>${t().share}</button><button class="wide-btn" data-wide aria-pressed="${document.body.classList.contains('wide')}">${document.body.classList.contains('wide') ? t().wideOff : t().wideOn}</button><h2>${h1}</h2>${tab === 'safety' ? scopeBar() : `${kSearch()}${scope ? scopeBar() : ''}`}${tab === 'safety' || tab === 'schools' || tab === 'travel' ? '' : placesStrip()}${heroStrip()}`; vbar();
   const st = $('state').value || pendingSt;
   $('state').innerHTML = `<option value="">${narrow() ? t().allShort : t().allStates}</option>` + ['NSW', 'VIC', 'QLD', 'SA', 'WA', 'TAS', 'ACT', 'NT'].map((s) => `<option value="${s}">${stName(s)}${lacks(tab, s) ? ` · ${t().noDataShort}` : ''}</option>`).join('');
   $('state').value = st;
@@ -1926,7 +2003,7 @@ function renderAll() {
   $('srcs').innerHTML = sourcesHtml();
   requestAnimationFrame(watchThumbs);
   if (pendingSt && $('state').value === pendingSt) pendingSt = '';
-  renderLegend(); renderNews(); renderLive(); renderRoads(); renderSchools(); applySchoolLayer(); renderArea(); renderStats(); drawMarkers(); applyLayers(); applyHazards(); applyExtraLayers(); renderLayers(); drawLink();
+  renderLegend(); renderNews(); renderLive(); renderRoads(); renderSchools(); applySchoolLayer(); renderTravel(); applyTravelLayer(); renderArea(); renderStats(); drawMarkers(); applyLayers(); applyHazards(); applyExtraLayers(); renderLayers(); drawLink();
 }
 
 // Where every layer comes from and what it covers, grouped; feeds that failed on the last run are named.
@@ -1946,11 +2023,15 @@ function srcRow(name, what, lic, st, href) {
     <span class="sr-main"><b>${esc(name)}</b><small>${what}</small></span>
     <span class="sr-side"><em>${t().lic[lic] || lic}</em>${status}</span></a>`;
 }
-function renderSourcesPage() {
+const srcCount = (html) => (html.match(/class="sr"/g) || []).length;
+// Every source row, grouped; the Sources page draws them and the list's "where the data comes from" link counts them.
+function sourceGroups() {
   const g = t().srcGroups, W = t().srcWhat;
   spGroup = 'police';
   const pol = news.sources.map((x) => { const st = news.status.find((s) => s.state === x.state && !s.live); return srcRow(x.name, x.feed ? W.police : W.policeLink, x.feed ? 'gov' : 'linkonly', x.feed ? (st && { ok: st.ok, n: st.count }) : null, x.news); }).join('');
-  const LIVE_SRC = { NSW: ['NSW Rural Fire Service', 'https://www.rfs.nsw.gov.au'], VIC: ['VicEmergency', 'https://emergency.vic.gov.au'], QLD: ['Queensland Fire Department', 'https://www.fire.qld.gov.au'], WA: ['Emergency WA (DFES)', 'https://www.emergency.wa.gov.au'], TAS: ['TasALERT', 'https://alert.tas.gov.au'], ACT: ['ACT Emergency Services Agency', 'https://esa.act.gov.au'] };
+  // Only emergency feeds whose terms allow republishing (checked Dec 2026); VicEmergency, Emergency WA, TasALERT
+  // and ACT ESA don't grant it clearly, and BoM's FTP warnings are for personal use only.
+  const LIVE_SRC = { NSW: ['NSW Rural Fire Service', 'https://www.rfs.nsw.gov.au'], QLD: ['Queensland Fire Department', 'https://www.fire.qld.gov.au'] };
   spGroup = 'emergency';
   const emg = Object.entries(LIVE_SRC).map(([st, [n, h]]) => { const s = news.status.find((x) => x.state === st && x.live); return srcRow(n, W.live, 'gov', s && { ok: s.ok, n: s.count }, h); }).join('');
   const feeds = media.feeds || [], mst = media.status || [];
@@ -1959,15 +2040,23 @@ function renderSourcesPage() {
   const ls = (n) => { const s = news.status.find((x) => x.name === n); return s && { ok: s.ok, n: s.count }; };
   const ACSC = 'Australian Cyber Security Centre';
   const natl = [['Geoscience Australia (earthquakes)', W.quake, 'cc', ls('Geoscience Australia earthquakes'), 'https://earthquakes.ga.gov.au'],
-    ['Bureau of Meteorology (weather warnings)', W.warn, 'gov', ls('Bureau of Meteorology warnings'), 'https://www.bom.gov.au/australia/warnings/'],
     [ACSC, W.cyber, 'cc', feeds.some((f) => f.outlet === ACSC) ? one(feeds.find((f) => f.outlet === ACSC)) : null, 'https://www.cyber.gov.au/about-us/view-all-content/alerts-and-advisories']].map((r) => srcRow(...r)).join('');
-  const med = uniq(feeds.filter((f) => !/youtube/.test(f.home || '') && f.outlet !== ACSC)).map((f) => srcRow(f.outlet + (f.lang !== 'en' ? ` · ${t().langNames[f.lang] || f.lang}` : ''), W.media, 'link', one(f), f.home)).join('');
+  // Feeds with a `group` (the ABC's regional stations) share one row: how many work, and the stories they gave.
+  const grouped = new Map();
+  for (const f of feeds) if (f.group) { if (!grouped.has(f.group)) grouped.set(f.group, []); grouped.get(f.group).push(f); }
+  const groupRows = [...grouped].map(([name, fs]) => {
+    const ss = fs.map(one).filter(Boolean);
+    const st = ss.length ? { ok: ss.some((x) => x.ok), n: ss.reduce((a, x) => a + (x.n || 0), 0) } : null;
+    return srcRow(`${name} (${fs.length})`, t().srcWhatGroup.replace('{s}', [...new Set(fs.map((f) => f.state).filter(Boolean))].map(stName).join(t().listSep)), 'link', st, fs[0].home);
+  }).join('');
+  const med = uniq(feeds.filter((f) => !/youtube/.test(f.home || '') && f.outlet !== ACSC && !f.group)).map((f) => srcRow(f.outlet + (f.lang !== 'en' ? ` · ${t().langNames[f.lang] || f.lang}` : ''), W.media, 'link', one(f), f.home)).join('') + groupRows;
   spGroup = 'video';
   const vid = uniq(feeds.filter((f) => /youtube/.test(f.home || ''))).map((f) => srcRow(f.outlet, W.video, 'yt', one(f), f.home)).join('');
   const rs = (n) => { const s = (roads.status || []).find((x) => x.name === n); return s && { ok: s.ok, n: s.n, last: s.last }; };
   spGroup = 'roads';
   const road = [['QLDTraffic', W.roads, 'cc', rs('QLDTraffic'), 'https://qldtraffic.qld.gov.au'], ['TransLink', W.transit, 'cc', rs('TransLink'), 'https://translink.com.au'],
-    ['Adelaide Metro', W.transit, 'cc', rs('Adelaide Metro'), 'https://www.adelaidemetro.com.au'], ['Bureau of Meteorology', W.flood, 'gov', rs('BoM flood warnings'), 'http://www.bom.gov.au'],
+    ['Main Roads WA', W.roads, 'cc', rs('Main Roads WA'), 'https://www.mainroads.wa.gov.au/travelmap/'], ['SA Outback Road Warnings', W.outback, 'cc', rs('SA Outback Road Warnings'), 'https://www.dit.sa.gov.au/outbackroads'],
+    ['Adelaide Metro', W.transit, 'cc', rs('Adelaide Metro'), 'https://www.adelaidemetro.com.au'],
     ['Transport for NSW', W.cams, 'cc', null, 'https://opendata.transport.nsw.gov.au']].map((r) => srcRow(...r)).join('');
   const as = (n) => { const s = (air?.status || []).find((x) => x.name === n); return s && { ok: s.ok, n: s.n }; };
   spGroup = 'env';
@@ -1978,14 +2067,34 @@ function renderSourcesPage() {
   const crime = [['BOCSAR (NSW)', 'https://www.bocsar.nsw.gov.au'], ['Crime Statistics Agency (VIC)', 'https://www.crimestatistics.vic.gov.au'], ['Queensland Police Service', 'https://www.police.qld.gov.au/maps-and-statistics'],
     ['SA Police via data.sa.gov.au', 'https://data.sa.gov.au'], ['ACT Policing', 'https://www.police.act.gov.au'], ['NT Police via data.nt.gov.au', 'https://data.nt.gov.au'], ['ABS (population)', 'https://www.abs.gov.au', W.pop]].map(([n, h, w]) => srcRow(n, w || W.crime, 'cc', null, h)).join('');
   spGroup = 'school';
-  const school = [['NSW Department of Education', 'https://data.nsw.gov.au', W.schoolNsw], ['Victorian Department of Education', 'https://www.education.vic.gov.au', W.school], ['Queensland Department of Education', 'https://www.data.qld.gov.au', W.school]].map(([n, h, w]) => srcRow(n, w, 'cc', null, h)).join('');
+  const school = [['NSW Department of Education', 'https://data.nsw.gov.au', W.school], ['Victorian Department of Education', 'https://www.education.vic.gov.au', W.school], ['Queensland Department of Education', 'https://www.data.qld.gov.au', W.school]].map(([n, h, w]) => srcRow(n, w, 'cc', null, h)).join('');
   spGroup = 'map';
   const mapS = [['OpenStreetMap', W.map, 'odbl', null, 'https://www.openstreetmap.org/copyright'], ['OpenFreeMap', W.tiles, 'odbl', null, 'https://openfreemap.org'], ['Natural Earth', W.outline, 'gov', null, 'https://www.naturalearthdata.com']].map((r) => srcRow(...r)).join('');
   const groups = [['police', g.police, pol, t().srcPoliceNote], ['emergency', g.emergency, emg + natl], ['media', g.media, med, t().srcMediaNote], ['video', g.video, vid, t().srcVideoNote],
-    ['roads', g.roads, road, t().srcRoadsNote], ['env', g.env, env], ['crime', g.crime, crime], ['school', t().spSchools, school, t().schoolNote], ['map', g.map, mapS]];
-  const count = (html) => (html.match(/class="sr"/g) || []).length;
+    ['roads', g.roads, road, t().srcRoadsNote], ['env', g.env, env], ['crime', g.crime, crime], ['school', t().spSchools, school, t().schoolNote], ['map', g.map, mapS]].filter((x) => x[2]);
+  return { groups, LIVE_SRC };
+}
+// Source history from scripts/health.mjs, loaded the first time the Sources page opens.
+let health;
+const STALLED_DAYS = 14;
+function stalledNames() {
+  const out = [];
+  for (const [k, v] of Object.entries(health?.sources || {})) {
+    if (v.ok || !v.since || Date.now() - Date.parse(v.since) < STALLED_DAYS * 864e5) continue;
+    const [file, ...rest] = k.split(':'), n = rest.join(':'), st = n.split(' ')[0];
+    out.push(file === 'news' && HOT_STATES.includes(st) ? `${stName(st)} · ${n.endsWith(' live') ? t().srcGroups.emergency : t().srcGroups.police}` : file === 'air' ? `${t().lay.air} ${n}` : n);
+  }
+  return out;
+}
+function renderSourcesPage() {
+  if (health === undefined) { health = null; getData('/health.json').then((d) => { health = d; if (d && page === 'sources') renderSourcesPage(); }); }
+  const g = t().srcGroups, { groups, LIVE_SRC } = sourceGroups();
+  const stalled = stalledNames();
+  const count = srcCount;
   const total = groups.reduce((n, x) => n + count(x[2]), 0);
-  const open = groups.reduce((n, x) => n + (x[2].match(/CC BY|ODbL|官方公开|开放数据|Official public|Open data/g) || []).length, 0);
+  // Rows whose terms label (the <em> in each row) is open data or an official public feed; one per row.
+  const LIC = t().lic, OPEN = [LIC.cc, LIC.gov, LIC.odbl].map((x) => `<em>${x}</em>`);
+  const open = groups.reduce((n, x) => n + x[2].split('class="sr"').slice(1).filter((r) => OPEN.some((o) => r.includes(o))).length, 0);
   // Which state each group of sources actually covers, from the data we hold now.
   const ALL = ['NSW', 'VIC', 'QLD', 'SA', 'WA', 'TAS', 'ACT', 'NT'];
   const sts = (arr) => new Set(arr.map((x) => x?.state).filter(Boolean));
@@ -1994,7 +2103,7 @@ function renderSourcesPage() {
     emergency: new Set([...Object.keys(LIVE_SRC), ...sts(news.live)]),
     media: sts(media.items.filter((x) => !x.video)),
     video: sts(media.items.filter((x) => x.video)),
-    roads: roads.items?.length ? sts(roads.items) : new Set(['QLD', 'SA']),
+    roads: roads.items?.length ? sts(roads.items) : new Set(COVER.roads),
     env: new Set(ALL),
     crime: stats ? sts(stats.suburbs) : new Set(COVER.safety),
     school: new Set(['NSW', 'VIC', 'QLD']),
@@ -2007,7 +2116,10 @@ function renderSourcesPage() {
   </figure>`;
   // The hero: every group of sources wired into the map in the middle, each tile showing how many sources it has.
   const GICON = { police: 'violence', emergency: 'fire', media: 'notice', video: 'live', roads: 'road', env: 'flood', crime: 'property', school: 'school', map: 'pin' };
-  const ANG = [180, 208, 152, 236, 124, -15, 15, -45, 45]; // five on the left, four on the right, evenly spread
+  // Half the groups on the left, the rest on the right, each side spread evenly (centre outwards).
+  const L = Math.ceil(groups.length / 2), R = groups.length - L;
+  const spread = (n, mid, span) => Array.from({ length: n }, (_, i) => mid + (n === 1 ? 0 : (i / (n - 1) - 0.5) * span));
+  const ANG = [...spread(L, 180, Math.min(112, 28 * (L - 1))), ...spread(R, 0, Math.min(90, 30 * (R - 1)))];
   const nodes = groups.map(([k, h, rows], i) => { const a = ANG[i] * Math.PI / 180; return { k, h, n: count(rows), x: 50 + Math.cos(a) * 40, y: 50 - Math.sin(a) * 38 }; });
   const hub = `<div class="hub" aria-hidden="true">
     <svg class="hub-lines" viewBox="0 0 100 100" preserveAspectRatio="none">${nodes.map((o) => `<path d="M50 50 C ${(50 + o.x) / 2} 50, ${(50 + o.x) / 2} ${o.y}, ${o.x} ${o.y}" style="--sc:${SP_C[o.k]}"/>`).join('')}</svg>
@@ -2030,6 +2142,7 @@ function renderSourcesPage() {
     </header>
     ${matrix}
     <ul class="sp-princ">${t().spRules.map((r) => `<li>${r}</li>`).join('')}</ul>
+    ${stalled.length ? `<p class="sp-stalled" role="status">${t().spStalled.replace('{s}', stalled.map(esc).join(t().listSep))}</p>` : ''}
     <div class="sp-body">
       <nav class="sp-nav">${groups.map(([k, h, rows]) => `<a href="#sp-${k}" style="--sc:${SP_C[k]}"><i></i>${h}<em>${count(rows)}</em></a>`).join('')}</nav>
       <div class="sp-groups">${groups.map(([k, h, rows, note]) => `<section class="sp-group" id="sp-${k}" style="--sc:${SP_C[k]}">
@@ -2044,26 +2157,6 @@ function renderSourcesPage() {
 const SP_CONTACT = '';
 // ---------- about page (/about) ----------
 // Where partners and readers reach us. Fill in when ready; an empty value hides that option.
-// Contact goes straight into a Google Form (responses stay private to the owner), the same way
-// PickMySubjects does it. Entry ids come from the form's public page. issues: GitHub repo "owner/name".
-const CONTACT = {
-  formId: '1FAIpQLSe3cV6if2IeZnvlli1Uhzl6OECVQVdKoR5TdqePOyuV6tNDlg',
-  entry: { topic: 'entry.383287165', message: 'entry.60749707', email: 'entry.1787078175' },
-  topics: ['Something is wrong / 报错', 'Suggest a data source / 推荐数据来源', 'Data partnership or logo permission / 数据合作或标志授权', 'Other / 其他'],
-  issues: 'safemapaustralia/safemapaustralia.github.io',
-  liveHost: 'safemapaustralia.github.io',
-};
-const contactUrl = () => `https://docs.google.com/forms/d/e/${CONTACT.formId}/viewform`;
-async function sendContact(form) {
-  const body = new URLSearchParams();
-  const topic = form.querySelector('[name=topic]:checked');
-  if (topic) body.append(CONTACT.entry.topic, CONTACT.topics[+topic.value]);
-  body.append(CONTACT.entry.message, form.message.value.trim());
-  if (form.email.value.trim()) body.append(CONTACT.entry.email, form.email.value.trim());
-  // Only the deployed site writes to the real form; local and preview runs just pretend.
-  if (location.hostname !== CONTACT.liveHost) { console.info('[contact] not the live site: skipped', [...body]); return; }
-  await fetch(`https://docs.google.com/forms/d/e/${CONTACT.formId}/formResponse`, { method: 'POST', mode: 'no-cors', keepalive: true, body });
-}
 document.addEventListener('submit', async (e) => {
   const f = e.target;
   if (f.id !== 'abForm') return;
@@ -2109,7 +2202,7 @@ function renderAbout() {
       ${floats.slice(0, 2).map((f, i) => `<div class="ab-f l${i}" style="--d:${i * 120}ms">${f}</div>`).join('')}
       ${floats.slice(2).map((f, i) => `<div class="ab-f r${i}" style="--d:${(i + 2) * 120}ms">${f}</div>`).join('')}
       <div class="ab-mid"><p class="sp-eyebrow">${t().title}</p><h2 id="aboutpage-h">${A.title}</h2><p class="sp-lead">${A.lead}</p>
-        <div class="ab-cta"><a class="btn" href="${urlFor('news')}" data-ab-close>${A.open}</a><a class="btn ghost2" href="${urlFor('sources')}" data-sp-open>${t().spTitle}</a></div></div>
+        <div class="ab-cta"><a class="btn" href="${urlFor('safety')}" data-ab-close>${A.open}</a><a class="btn ghost2" href="${urlFor('sources')}" data-sp-open>${t().spTitle}</a><a class="btn ghost2" href="${urlFor('travel')}">${t().abTravel}</a></div></div>
     </header>
     <section class="ab-why"><h3>${A.why[0]}</h3>${A.why[1].map((x) => `<p>${x}</p>`).join('')}</section>
     <div class="ab-grid">${A.blocks.map(([h, p]) => `<section><h3>${h}</h3><p>${p}</p></section>`).join('')}</div>
@@ -2150,7 +2243,7 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && page) closePage()
 function sourcesHtml() {
   const feeds = media.feeds || [];
   const down = [...(media.status || []).filter((x) => !x.ok).map((x) => x.outlet), ...(roads.status || []).filter((x) => !x.ok).map((x) => x.name), ...(air?.status || []).filter((x) => !x.ok).map((x) => `${t().lay.air} ${x.name}`)];
-  return `<a class="srcbtn" href="${urlFor('sources')}" data-sp-open><b>${t().srcSummary.replace('{n}', feeds.length + news.sources.filter((x) => x.feed).length)}</b><span>${t().spOpen} →</span></a>
+  return `<a class="srcbtn" href="${urlFor('sources')}" data-sp-open><b>${t().srcSummary.replace('{n}', sourceGroups().groups.reduce((n, x) => n + srcCount(x[2]), 0))}</b><span>${t().spOpen} →</span></a>
     ${down.length ? `<p class="src-down">${t().srcDown.replace('{s}', [...new Set(down)].map(esc).join(t().listSep))}</p>` : ''}`;
 }
 
@@ -2183,6 +2276,7 @@ $('tabs').onclick = (e) => {
   if (k === 'safety') stateFromView();
   if (k === 'roads' && lay.crash) loadCrashes();
   if (k === 'schools') { loadSchools(); loadStats(); }
+  if (k === 'travel') loadTravel();
   render(); $('body').scrollTop = 0;
 };
 $('body').addEventListener('click', (e) => {
@@ -2479,7 +2573,7 @@ getData('/translations.json').then((d) => {
   if (!d) return;
   for (const [k, v] of Object.entries(d)) trCache.set(k.startsWith('zh|') ? k.slice(3) : k, v);
   render(); if (selected) renderDetail();
-}).catch(() => {});
+}).catch(() => {}).finally(() => { trServer = true; if (trQueue.size && !trBusy) runTr(); });
 news = { ...news, ...(await getData('/news.json', ['items'])) };
 for (const k of ['live', 'sources', 'status']) if (!Array.isArray(news[k])) news[k] = [];
 render();
@@ -2596,4 +2690,4 @@ document.addEventListener('click', (e) => {
   setState(b.dataset.gapSt);
 });
 // If the translation model still needs downloading, the first tap anywhere starts it.
-addEventListener('pointerdown', function once() { removeEventListener('pointerdown', once); for (const k in translators) if (!translators[k]) delete translators[k]; primeTr(); if (trQueue.size && !trBusy) runTr(); });
+addEventListener('pointerdown', function once() { removeEventListener('pointerdown', once); for (const k in translators) if (!translators[k]) delete translators[k]; primeTr(); if (trServer && trQueue.size && !trBusy) runTr(); });

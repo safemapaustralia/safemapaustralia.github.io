@@ -1,0 +1,32 @@
+{
+  "slug": "fleurieu",
+  "state": "SA",
+  "coast": true,
+  "at": [
+    -35.552,
+    138.617
+  ],
+  "name": {
+    "en": "Fleurieu Peninsula and Victor Harbor",
+    "zh": "菲尔半岛及维克托港"
+  },
+  "intro": {
+    "en": "A peninsula south of Adelaide with beaches, the McLaren Vale wine region and the seaside town of Victor Harbor, linked to Granite Island by a causeway. Mediterranean climate: warm, dry summers and cool, wet winters.",
+    "zh": "阿德莱德以南的半岛，有海滩、麦克拉伦谷葡萄酒产区和海滨小镇维克托港，维克托港有堤道通往花岗岩岛。属地中海气候：夏季温暖干燥，冬季凉爽多雨。"
+  },
+  "photo": {
+    "file": "fleurieu",
+    "alt": {
+      "en": "Horseshoe Bay beach at Port Elliot, near Victor Harbor, under a blue sky",
+      "zh": "维克托港附近埃利奥特港的马蹄湾海滩，蓝天白云"
+    },
+    "author": "RegionVisitor90",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Horseshoe_Bay,_Port_Elliot_20250527-114108.jpg"
+  },
+  "hazards": [
+    "bushfire-sa",
+    "rips"
+  ]
+}

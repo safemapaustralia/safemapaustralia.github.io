@@ -1,0 +1,32 @@
+{
+  "slug": "kgari",
+  "state": "QLD",
+  "coast": true,
+  "at": [
+    -25.5113,
+    153.1261
+  ],
+  "name": {
+    "en": "K'gari (Fraser Island)",
+    "zh": "芬瑟岛"
+  },
+  "intro": {
+    "en": "The world's largest sand island, off the Queensland coast, with freshwater lakes, rainforest and a long ocean beach used as a road; most of it is 4WD-only. Subtropical: warm, wetter summers (Jan–Mar), mild dry winters.",
+    "zh": "世界上最大的沙岛，位于昆士兰海岸外，有淡水湖、雨林和一条作为公路使用的长海滩；岛上大部分地区只能驾驶四驱车。属亚热带气候：夏季（1月至3月）温暖多雨，冬季温和干燥。"
+  },
+  "photo": {
+    "file": "kgari",
+    "alt": {
+      "en": "Clear blue water and white sand at Lake McKenzie on K'gari",
+      "zh": "芬瑟岛麦肯齐湖的清澈蓝色湖水和白沙"
+    },
+    "author": "Rhain",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Lake_McKenzie,_Fraser_Island_(May_2016).jpg"
+  },
+  "hazards": [
+    "dingo-kgari",
+    "rips"
+  ]
+}

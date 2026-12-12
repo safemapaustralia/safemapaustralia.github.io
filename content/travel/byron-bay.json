@@ -1,0 +1,31 @@
+{
+  "slug": "byron-bay",
+  "state": "NSW",
+  "coast": true,
+  "at": [
+    -28.6474,
+    153.602
+  ],
+  "name": {
+    "en": "Byron Bay",
+    "zh": "拜伦湾"
+  },
+  "intro": {
+    "en": "A coastal town on mainland Australia's most easterly point, Cape Byron, known for its beaches and lighthouse. Subtropical: warm, humid summers with most rain Jan–Mar, mild and drier winters.",
+    "zh": "位于澳大利亚大陆最东端拜伦角的海滨小镇，以海滩和灯塔著称。属亚热带气候：夏季温暖潮湿，1月至3月降雨最多；冬季温和、较干燥。"
+  },
+  "photo": {
+    "file": "byron-bay",
+    "alt": {
+      "en": "Aerial view of Cape Byron with its lighthouse, rocky headland and beaches",
+      "zh": "拜伦角航拍：灯塔、岩石岬角和海滩"
+    },
+    "author": "Kpravin2",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Byron_Bay_Lighthouse,_Beach_and_Hinterland_in_the_Northern_Rivers,_NSW,_Australia.jpg"
+  },
+  "hazards": [
+    "rips"
+  ]
+}

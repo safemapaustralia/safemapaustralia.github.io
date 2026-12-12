@@ -1,31 +1,47 @@
 # Data sources and how often we read them
 
-Every hosted run (GitHub Actions, every 15 minutes) calls only what is due. Intervals are set in `JOBS` in `scripts/update.mjs`; change them there and here together. Calls per day assume the hosted site only: a local `npm start` fetches nothing unless `REFRESH=1` is set.
+Every hosted run (GitHub Actions, on each push or by hand) calls only what is due. Intervals are set in `JOBS` in `scripts/update.mjs`; change them there and here together. Calls per day assume the hosted site only: a local `npm start` fetches nothing unless `REFRESH=1` is set.
 
 | Script | Source | Key | Interval | Calls a day | Limit / notes |
 |---|---|---|---|---|---|
-| `fetch.mjs` | Police RSS (QLD, TAS, NT), emergency feeds (NSW RFS, VicEmergency, QFD, DFES, TasALERT, ACT ESA) | none | 15 min | ~1,400 (15 feeds × 96) | Public feeds, no published limit. Nominatim lookups cached in `geocache.json`, 1 request a second. |
-| `media.mjs` | 60 news and YouTube RSS feeds | none | 30 min | ~2,900 (60 × 48) | Headline + link only. Up to 120 Nominatim lookups a run, cached. |
+| `fetch.mjs` | Police RSS (QLD, TAS, NT), emergency feeds (NSW RFS, QFD) | none | 15 min | ~480 (5 feeds × 96) | Public feeds, no published limit. Places come from the ABS localities list (`localities.json`), no geocoding service. TAS and NT police items are marked `verbatim` (their terms allow copying but not changing), so they are never translated. |
+| `media.mjs` | No news outlet feeds: none of the outlets' terms allowed headlines on a public site, and YouTube's robots.txt disallows channel feeds (checked Dec 2026, reasons in `scripts/media-feeds.mjs`) | none | 30 min | 0 | A feed is added only with a licence or written permission. A removed feed's stories leave `media.json` and the incident archive (`scripts/lib/outlets.mjs`). |
 | `media.mjs` | ACSC (ASD's Australian Cyber Security Centre) alerts RSS, `https://www.cyber.gov.au/rss/alerts` | none | 60 min (`every: 60` in `media-feeds.mjs`) | 24 | CC BY 4.0. Shown in News under Cyber, national (no map position), not archived as incidents. |
 | `incidents.mjs` | reads `news.json` + `media.json` | — | 30 min | 0 | Local only. |
 | `roads.mjs` | QLDTraffic events v2 | `QLDTRAFFIC_KEY` | 15 min | 96 | The shared key from the docs runs out (HTTP 429). Ask QLDTraffic@tmr.qld.gov.au for our own key. |
 | `roads.mjs` | Transport for NSW GTFS-realtime alerts (trains, buses, light rail, ferries, Metro) | `TFNSW_KEY` | 15 min | 96 | Off until a key is set. Free key: register at opendata.transport.nsw.gov.au, add an application. |
 | `roads.mjs` | Transport Victoria GTFS-realtime service alerts (metro trains, trams, buses) | `TRANSPORT_VIC_KEY` | 15 min | 288 (3 feeds) | Off until a key is set. Free key from the Transport Victoria Open Data Portal (opendata.transport.vic.gov.au); limit about 24 calls a minute. |
-| `roads.mjs` | TransLink SEQ, Adelaide Metro (GTFS-realtime alerts), BoM flood warnings | none | 15 min | ~290 | Open feeds. |
+| `roads.mjs` | TransLink SEQ, Adelaide Metro (GTFS-realtime alerts) | none | 15 min | ~190 | Open feeds. |
+| `roads.mjs` | Main Roads WA WebEOC (ArcGIS FeatureServer `WebEocFeatureLayerViewPRD`, layers 1 incidents and 4 closures); SA DIT Outback Road Warnings (`maps.sa.gov.au/.../FNRR2/MapServer/0`) | none | 15 min | ~290 (WA 2 + SA 1 a run) | CC BY 4.0 / CC BY. WA times are Perth time strings; the SA layer has no times and keeps only closed (status 5) and 4WD-only (3–4) sections, "open with warnings" is left out. Parsing in `scripts/lib/road-feeds.mjs`. |
 | `hotspots.mjs` | Digital Earth Australia hotspots | none | 30 min | 48 | Satellite passes are hours apart. |
 | `quakes.mjs` | Geoscience Australia earthquakes WFS, `earthquakes:earthquakes_seven_days` (GeoJSON) | none | 30 min | 48 | CC BY 4.0. One request a run. Keeps quakes GA locates in Australia with magnitude ≥ 2.5 or felt reports. |
-| `warnings.mjs` | BoM weather warnings (CAP-AU `*.cap.xml` on `ftp://ftp.bom.gov.au/anon/gen/fwo/`): severe weather, severe thunderstorm, heatwave, fire weather, marine wind, tropical cyclone | none | 15 min | ~100–300 (96 listings + changed files only; at most 60 files a run) | Public anonymous FTP, © Bureau of Meteorology, attribution. Floods stay in `roads.mjs`. Areas placed from `scripts/lib/bom-areas.json` (made once by `node scripts/bom-areas.mjs` from the Bureau's spatial data, `anon/home/adfd/spatial/`). |
 | `beaches.mjs` | Beachwatch NSW API, `https://api.beachwatch.nsw.gov.au/public/sites/geojson` (Swagger at `/swagger/`) | none | 3 hours | 8 | CC BY (DCCEEW NSW). One request a run. Forecast issued daily, samples weekly. |
 | `air.mjs` | NSW, QLD, ACT air quality | none | 60 min | ~100 | Hourly averages. |
+| `health.mjs` | the status lists in `news.json`, `media.json`, `roads.json`, `air.json` | none | every run | 0 | Keeps `health.json`: when each source last worked and since when it has failed. A source failing for 14 days or more is listed on the Sources page and in the update log, to be fixed or removed. |
 | `translate.mjs` | Translation provider (see below) | one of the keys | 30 min | only new titles | `TRANSLATE_BUDGET` caps characters a run. |
 | `stats.mjs`, `areas.mjs` | State crime statistics, ABS boundaries | none | daily | a few | Published quarterly. |
 | `places.mjs` | OpenStreetMap Overpass (police stations) | none | weekly | 1 | |
 | `localities.mjs` | ABS ASGS 2021 Suburbs and Localities (SAL), ArcGIS REST `geo.abs.gov.au/arcgis/rest/services/ASGS2021/SAL/MapServer/0` | none | 30 days | 8 a run (~0.3 a day) | CC BY 4.0. Pages of 2,000, simplified shapes, only a centre kept. |
-| `crashes.mjs`, `schools.mjs`, `cameras.mjs` | State open data | none | weekly | a few | Published yearly. |
+| `crashes.mjs`, `schools.mjs`, `cameras.mjs` | State open data | none | weekly | a few | Published yearly. ICSEA is not kept: it is ACARA's and not under the state data's licence. |
+| `travel-climate.mjs` (by hand) | Open-Meteo historical weather API (ERA5), `archive-api.open-meteo.com/v1/archive` | none | once per new travel destination | 0 | CC BY 4.0, non-commercial free tier: 600 calls a minute, 5,000 an hour, 10,000 a day, where every 2 weeks of data counts as a call (7 years ≈ 180). The script waits 25 s between places; `LIMIT=n` stops after n places. Writes `content/travel/climate.json`. |
+| `public/travel.js` (in the visitor's browser) | Open-Meteo forecast, air-quality (CAMS) and marine APIs | none | when a travel page is opened, kept 1 hour in `localStorage` | 0 from our side | 3 small requests per visitor per hour at most (2 inland). Limits apply per visitor, so they don't add up across visitors. |
+
+## Sources we removed (Dec 2026)
+
+Every source must work and its terms must clearly allow automated reading and showing on a public site. These were taken out because that wasn't clear:
+
+- News outlets (ABC, SBS, Nine, Seven West, ACM, News Corp and smaller ones) and YouTube channel feeds: terms or robots.txt don't allow it. Reasons per outlet in `scripts/media-feeds.mjs`.
+- BoM weather and flood warnings: the anonymous FTP products are for personal use; redistribution needs a registered service.
+- VicEmergency, Emergency WA, TasALERT, ACT ESA live feeds: no clear licence for republishing.
+- QPWS park alerts: licence couldn't be confirmed. Travel pages link to each state's park alerts page instead (`content/travel/parkpages.json`).
+- ICSEA (school index): ACARA's terms.
+- Nominatim (OpenStreetMap geocoding): its policy doesn't suit regular bulk lookups. Places now come from the ABS localities list.
+
+A source can come back with a licence or written permission.
 
 ## Quiet hours
 
-Between 1am and 6am Sydney time (10pm/11pm to 3am/4am in Perth) `media.mjs`, `incidents.mjs` and `translate.mjs` wait four times their interval, and `roads.mjs` twice, except on Friday and Saturday nights. Emergencies, BoM warnings, quakes, hotspots and air never slow down. Rule and tests: `scripts/lib/schedule.mjs`, `tests/schedule.test.mjs`.
+Between 1am and 6am Sydney time (10pm/11pm to 3am/4am in Perth) `media.mjs`, `incidents.mjs` and `translate.mjs` wait four times their interval, and `roads.mjs` twice, except on Friday and Saturday nights. Emergencies, quakes, hotspots and air never slow down. Rule and tests: `scripts/lib/schedule.mjs`, `tests/schedule.test.mjs`.
 
 ## Keys (repository secrets)
 
@@ -46,7 +62,7 @@ Set in GitHub: Settings → Secrets and variables → Actions → Secrets. All o
 
 - `fetch.mjs` and `media.mjs` exit without writing when every feed fails (offline or blocked): the previous file stays.
 - `roads.mjs` keeps a failed source's items from its last good run for up to 6 hours, marked `stale`, and records `last` (when it last worked). The sources page shows "not reachable" with that time.
-- `quakes.mjs`, `warnings.mjs` and `beaches.mjs` exit without writing when their source fails, so the previous file stays. `fetch.mjs` only takes the still-current items from `quakes.json` (last 7 days) and `warnings.json` (not past `expires`) into the Live list, so an old file never shows ended warnings. A single BoM file that fails to download keeps what it said last run.
+- `quakes.mjs` and `beaches.mjs` exit without writing when their source fails, so the previous file stays. `fetch.mjs` only takes the still-current items from `quakes.json` (last 7 days) into the Live list.
 - `update.mjs` carries on past a failed script; the file downloaded from the live site at the start of the run stays in place.
 
 ## The 15-minute timer
@@ -76,17 +92,6 @@ Earthquakes and weather warnings are Live items: `quakes.mjs` and `warnings.mjs`
 
 `level` by magnitude (no agency issues earthquake warning levels; this only sorts them among other live items): below 5 `advice`, 5 to 5.9 `watch`, 6 and over `emergency`. `depth` in km, `felt` = felt reports.
 
-`data/warnings.json` `{ updated, status, items, files }` (`files` is the download cache: file name → listing stamp and parsed items), each item:
-
-```json
-{ "state": "NSW", "source": "Bureau of Meteorology", "title": "Severe heatwave warning for New South Wales",
-  "kind": "Severe Heatwave Warning", "level": "watch", "status": "", "place": "Northern Rivers, Hunter, … Districts",
-  "at": [-33.091, 148.9931], "approx": true, "date": "2026-12-11T03:47:07.000Z", "until": "2026-12-12T03:47:07.000Z",
-  "link": "https://www.bom.gov.au/weather-and-climate/warnings-and-alerts" }
-```
-
-One item per CAP `<info>` block. `at` is the middle of the warning's forecast districts, or the state's middle when no district is known; always `approx`. `level` from CAP severity: Extreme → `emergency`, Severe → `watch`, otherwise `advice`; the lowest marine warning (Strong Wind Warning) is `info`. `kind` names are translated in `public/lib/labels.js` (`KIND_WORDS`).
-
 `data/beaches.json` (not shown on the site yet) `{ updated, source, link, items }`, each item:
 
 ```json
@@ -104,3 +109,14 @@ One item per CAP `<info>` block. `at` is the middle of the warning's forecast di
 Road and transit items in `roads.json` carry `until` (end of the active window, or a road event's planned end) when the feed gives one. `roads.mjs` leaves out alerts that are over (`scripts/lib/stale.mjs`): an ended window, and a cancelled trip whose title names its departure ("6:15pm route 741 ... cancelled") once that time is an hour past, in the state's time zone. A QLDTraffic event updated after its planned end is kept (it is still published as current). QLDTraffic also carries larger NSW Live Traffic events (council field "Nsw"); those are labelled NSW. A transit alert that started more than 120 days ago with no end is a permanent change and is left out. The Bureau's new website retired the old `/products/ID*.shtml` pages, so BoM items link to its warnings page. Items kept from a failed run go through the same check.
 
 ACSC alerts are ordinary `media.json` items with `national: true`, `category: "cyber"`, `advisory: true` and `outlet: "Australian Cyber Security Centre"`.
+
+## Travel pages (`content/travel/`)
+
+Hand-checked content, not a scheduled job. `scripts/travel.mjs` renders `/travel/` and `/travel/<place>/` (and `/zh/…`) at build time.
+
+- `<place>.json`: name, intro, coordinates, photo credit, `coast` (adds sea temperature and waves), `hazards` (ids from `hazards.json`, or a place's own entries), optional `best` months with `bestWhy` when the best time isn't about mild weather (the snowfields).
+- `holidays.json`: school and public holidays per state from each state's education department and public-holiday page (2026–2027; regional show days list the places they apply to in `only`). Update when a state publishes the next year.
+- `hazards.json`: seasonal risks (stingers, cyclones, bushfire seasons, crocodiles, snow chains, heat), each with the official page it comes from. A few quote one season's dates (VIC and SA fire danger periods) and need a yearly check.
+- `climate.json`: monthly averages from `travel-climate.mjs`, with the years used.
+- `comments.json`: visitors' notes, added by hand after they arrive through the contact form.
+- Photos: Wikimedia Commons, CC BY / BY-SA / CC0 / public domain only, credited on the page; files in `public/travel/img/` (1600 px and 800 px).

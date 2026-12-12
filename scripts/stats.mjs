@@ -16,7 +16,7 @@ import { createRequire } from 'node:module';
 import { yearTo } from '../public/lib/labels.js';
 
 const XLSX = createRequire(import.meta.url)('xlsx');
-const UA = 'au-safety-news/0.1 (reads government open data)';
+const UA = 'SafeMapAustralia/1.0 (+https://safemapaustralia.github.io; reads government open data)';
 const get = async (url) => {
   const res = await fetch(url, { headers: { 'User-Agent': UA } });
   if (!res.ok) throw new Error(`${res.status} ${url}`);

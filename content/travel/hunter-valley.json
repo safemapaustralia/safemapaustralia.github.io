@@ -1,0 +1,30 @@
+{
+  "slug": "hunter-valley",
+  "state": "NSW",
+  "at": [
+    -32.7983,
+    151.2844
+  ],
+  "name": {
+    "en": "Hunter Valley",
+    "zh": "猎人谷"
+  },
+  "intro": {
+    "en": "One of Australia's oldest wine regions, about two hours north of Sydney, with most cellar doors around Pokolbin. Warm summers and mild winters; grape harvest runs roughly Jan–Mar.",
+    "zh": "澳大利亚历史最悠久的葡萄酒产区之一，位于悉尼以北约两小时车程，大部分酒庄集中在波高宾一带。夏季温暖，冬季温和；葡萄采收期大约在1月至3月。"
+  },
+  "photo": {
+    "file": "hunter-valley",
+    "alt": {
+      "en": "Rows of grapevines in the Hunter Valley with low hills behind",
+      "zh": "猎人谷成排的葡萄藤，远处是低矮的山丘"
+    },
+    "author": "thinkrorbot",
+    "licence": "Public domain",
+    "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Hunter_Valley_Vineyards_(23127601783).jpg"
+  },
+  "hazards": [
+    "bushfire-nsw"
+  ]
+}

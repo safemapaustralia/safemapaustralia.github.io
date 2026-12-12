@@ -12,9 +12,9 @@ const SITE = (process.env.SITE_URL || '').replace(/\/$/, '');
 const data = new URL('../data/', import.meta.url);
 mkdirSync(data, { recursive: true });
 
-const FILES = ['news.json', 'media.json', 'incidents.json', 'geocache.json', 'roads.json', 'hotspots.json', 'air.json',
-  'quakes.json', 'warnings.json', 'beaches.json', 'localities.json',
-  'translations.json', 'stats.json', 'areas.geojson', 'floodgeo.json', 'places.json', 'crashes.json', 'schools.json', 'cameras.json', 'runs.json'];
+const FILES = ['news.json', 'media.json', 'incidents.json', 'roads.json', 'hotspots.json', 'air.json',
+  'quakes.json', 'beaches.json', 'localities.json',
+  'translations.json', 'stats.json', 'areas.geojson', 'places.json', 'crashes.json', 'schools.json', 'cameras.json', 'health.json', 'runs.json'];
 // In CI a run without the live site's files would rebuild every archive from nothing and publish that.
 if (!SITE && process.env.GITHUB_ACTIONS) { console.error('SITE_URL is not set: refusing to rebuild from nothing'); process.exit(1); }
 // A file the site doesn't have yet (404) is built below. A file the site has but we couldn't fetch (network
@@ -55,9 +55,8 @@ const JOBS = [
   ['crashes.mjs', every(30 * DAY), ['crashes.json']], // crash datasets: published once a year
   ['schools.mjs', every(30 * DAY), ['schools.json']], // school lists: yearly
   ['cameras.mjs', every(7 * DAY), ['cameras.json']], // speed camera list: changes now and then
-  // Earthquakes and weather warnings run before fetch.mjs, which adds their current items to the Live list.
+  // Earthquakes run before fetch.mjs, which adds their current items to the Live list.
   ['quakes.mjs', every(30 * MIN), ['quakes.json']], // Geoscience Australia, 1 request a run
-  ['warnings.mjs', every(15 * MIN), ['warnings.json']], // BoM CAP warnings: 1 listing + only changed files (max 60) a run
   ['fetch.mjs', every(15 * MIN), ['news.json']], // police news + live emergencies: fires and floods need to be current
   ['media.mjs', every(30 * MIN, 'news'), ['media.json']], // 60 outlet RSS feeds
   ['incidents.mjs', every(30 * MIN, 'news'), ['incidents.json']], // built from news and media, no API of its own
@@ -66,6 +65,7 @@ const JOBS = [
   ['air.mjs', every(HOUR), ['air.json']], // hourly averages
   ['beaches.mjs', every(3 * HOUR), ['beaches.json']], // Beachwatch NSW: pollution forecast is issued daily, samples weekly
   ['translate.mjs', every(30 * MIN, 'news'), ['translations.json']], // new headlines only, capped by TRANSLATE_BUDGET
+  ['health.mjs', () => true, ['health.json']], // no network: notes which sources failed, and for how long
 ];
 let failed = 0;
 for (const [script, due, out] of JOBS) {
@@ -80,6 +80,6 @@ for (const [script, due, out] of JOBS) {
     failed++; console.log(`${script} FAILED: ${String(e.message).split('\n')[0]}`);
   }
 }
-const missing = FILES.filter((f) => !have(f) && f !== 'floodgeo.json');
+const missing = FILES.filter((f) => !have(f));
 if (missing.length) console.log(`missing: ${missing.join(', ')}`);
 console.log(`done, ${failed} failed`);

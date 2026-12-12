@@ -1,0 +1,32 @@
+{
+  "slug": "ningaloo",
+  "state": "WA",
+  "coast": true,
+  "at": [
+    -21.931,
+    114.124
+  ],
+  "name": {
+    "en": "Ningaloo Reef and Exmouth",
+    "zh": "宁格鲁礁及埃克斯茅斯"
+  },
+  "intro": {
+    "en": "A fringing coral reef on Western Australia's north-west coast, reachable from the beach, with Exmouth as the base. Arid and hot: very hot summers, warm dry winters; whale sharks visit roughly Mar–Jul; cyclone season Nov–Apr.",
+    "zh": "西澳大利亚州西北海岸的岸礁，可从海滩直接下水，以埃克斯茅斯为基地。气候干旱炎热：夏季非常炎热，冬季温暖干燥；鲸鲨大约在3月至7月出现；11月至次年4月为气旋季节。"
+  },
+  "photo": {
+    "file": "ningaloo",
+    "alt": {
+      "en": "White sand and clear turquoise water at Turquoise Bay on the Ningaloo coast",
+      "zh": "宁格鲁海岸绿松石湾的白沙和清澈碧绿海水"
+    },
+    "author": "Robert Young from Belfast, Northern Ireland",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Turquoise_Bay_Bundera.jpg"
+  },
+  "hazards": [
+    "stinger-wa-ningaloo",
+    "cyclone"
+  ]
+}

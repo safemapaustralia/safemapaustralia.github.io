@@ -1,0 +1,31 @@
+{
+  "slug": "rottnest",
+  "state": "WA",
+  "coast": true,
+  "at": [
+    -31.9958,
+    115.5406
+  ],
+  "name": {
+    "en": "Rottnest Island",
+    "zh": "罗特尼斯岛"
+  },
+  "intro": {
+    "en": "A car-free island about 20 km off Fremantle, known for its bays, cycling and quokkas. Mediterranean climate: hot, dry summers and mild, wet winters.",
+    "zh": "距弗里曼特尔约20公里的无车岛屿，以海湾、骑行和短尾矮袋鼠闻名。属地中海气候：夏季炎热干燥，冬季温和多雨。"
+  },
+  "photo": {
+    "file": "rottnest",
+    "alt": {
+      "en": "A sheltered turquoise bay with moored boats on Rottnest Island, seen from a scrubby hill",
+      "zh": "从灌木丛生的山坡望去，罗特尼斯岛一处停泊着船只的碧绿避风海湾"
+    },
+    "author": "Jtay2222",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Rottnest_Island,_January_2020.jpg"
+  },
+  "hazards": [
+    "sharks-wa"
+  ]
+}

@@ -7,7 +7,7 @@
 import { writeFile } from 'node:fs/promises';
 
 const FEED = 'https://hotspots.dea.ga.gov.au/data/recent-hotspots.json';
-const res = await fetch(FEED, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; au-safety-news/0.1)' }, signal: AbortSignal.timeout(5 * 60e3) }); // ~150 MB
+const res = await fetch(FEED, { headers: { 'User-Agent': 'SafeMapAustralia/1.0 (+https://safemapaustralia.github.io)' }, signal: AbortSignal.timeout(5 * 60e3) }); // ~150 MB
 if (!res.ok) throw new Error(`hotspots HTTP ${res.status}`);
 const { features } = await res.json();
 

@@ -1,7 +1,10 @@
 // Live road events and public transport alerts from feeds that are open without a key.
 // QLD roads: QLDTraffic API v2 (TMR, CC BY 4.0). Set QLDTRAFFIC_KEY to our own key(s); the fallback is the
 // shared key from the API docs, which runs out of quota when many sites use it (HTTP 429).
-// Transit alerts (GTFS-realtime): TransLink SEQ, Adelaide Metro.
+// WA roads: Main Roads WA WebEOC incidents and closures (ArcGIS, CC BY 4.0, no key).
+// SA outback roads: DIT Outback Road Warnings (ArcGIS, CC BY, no key): closed and 4WD-only sections.
+// Transit alerts (GTFS-realtime): TransLink SEQ, Adelaide Metro. (BoM flood warnings are not used: the Bureau's
+// FTP terms allow personal use only.)
 // NSW and VIC need a free API key: set TFNSW_KEY / TRANSPORT_VIC_KEY in the environment to add them later.
 // Writes data/roads.json { updated, status, items: [{ type, kind, title, status, place, state, at, date, until, source, link }] }.
 // `until` is when the alert's active window (or a road event's planned duration) ends, when the feed gives one.
@@ -11,12 +14,10 @@ import GtfsRt from 'gtfs-realtime-bindings';
 import { suburbCentres, suburbIn } from './lib/suburb-at.mjs';
 import { dropRepeats } from './lib/dedupe.mjs';
 import { isOver } from './lib/stale.mjs';
+import { waItem, outbackItem } from './lib/road-feeds.mjs';
 import { readFile } from 'node:fs/promises';
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
-const run = promisify(execFile);
 
-const UA = { 'User-Agent': 'Mozilla/5.0 (compatible; au-safety-news/0.1)' };
+const UA = { 'User-Agent': 'SafeMapAustralia/1.0 (+https://safemapaustralia.github.io)' };
 // QLDTRAFFIC_KEY holds one key or several, comma-separated (a GitHub secret, never in the repo). Runs take
 // turns between keys, and a key that answers 429 (over quota) hands over to the next.
 const keys = (v) => (v || '').split(',').map((k) => k.trim()).filter(Boolean);
@@ -92,6 +93,38 @@ async function qld() {
   return n;
 }
 
+// An ArcGIS layer as GeoJSON in WGS84: every feature, every field.
+const arcgis = (layer) => getJson(`${layer}/query?where=1%3D1&outFields=*&outSR=4326&f=geojson`).then((d) => {
+  if (d.error || !Array.isArray(d.features)) throw new Error(d.error?.message || 'no features');
+  return d.features;
+});
+
+async function wa() {
+  const base = 'https://services2.arcgis.com/cHGEnmsJ165IBJRM/ArcGIS/rest/services/WebEocFeatureLayerViewPRD/FeatureServer';
+  const [inc, close] = await Promise.all([arcgis(`${base}/1`), arcgis(`${base}/4`)]);
+  const seen = new Set();
+  let n = 0;
+  for (const f of [...close, ...inc]) {
+    const p = f.properties || {};
+    if (p.publishExt && p.publishExt !== 'Yes') continue;
+    const key = `${p.Location}|${p.IncidentTy}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const item = waItem(p, point(f.geometry));
+    if (!item.at) continue;
+    items.push(item); n++;
+  }
+  return n;
+}
+async function outback() {
+  let n = 0;
+  for (const f of await arcgis('https://maps.sa.gov.au/arcgis/rest/services/DPTIExtTransport/FNRR2/MapServer/0')) {
+    const item = outbackItem(f.properties || {}, point(f.geometry));
+    if (item?.at) { items.push(item); n++; }
+  }
+  return n;
+}
+
 // GTFS route_type when the feed gives it (0 tram/light rail, 1 metro, 2 train, 3 bus, 4 ferry), else words.
 const ROUTE_TYPE = { 0: 'tram', 1: 'train', 2: 'train', 3: 'bus', 4: 'ferry', 700: 'bus', 900: 'tram', 100: 'train', 400: 'train', 1000: 'ferry' };
 const MODE = (text, route, routeType) => ROUTE_TYPE[routeType] || (/ferry|citycat/i.test(text) ? 'ferry' : /tram|g:link|light rail/i.test(text) || /^GCLR|^GLNELG|^BTANIC/i.test(route) ? 'tram'
@@ -138,59 +171,10 @@ async function gtfsAlerts(url, state, source, home, headers = {}) {
   return n;
 }
 
-// BoM flood warnings (river floods and flood watches) from the Bureau's anonymous FTP, in CAP-AU format.
-// Node's fetch has no FTP, so curl does the transfer. The warnings carry no coordinates, only the gauge
-// name ("Paroo River at Willara Crossing"); we look that name up (cached, 1 req/s) and mark it approximate.
-const BOM = 'ftp://ftp.bom.gov.au/anon/gen/fwo/';
-const STATE_OF = { N: 'NSW', V: 'VIC', Q: 'QLD', S: 'SA', W: 'WA', T: 'TAS', D: 'NT' };
-const STATE_NAME = { QLD: 'Queensland', TAS: 'Tasmania', NT: 'Northern Territory', NSW: 'New South Wales', VIC: 'Victoria', SA: 'South Australia', WA: 'Western Australia', ACT: 'Australian Capital Territory' };
-const geoUrl = new URL('../data/floodgeo.json', import.meta.url);
-const geo = JSON.parse(await readFile(geoUrl, 'utf8').catch(() => '{}'));
-async function lookup(name, state) {
-  const key = `${name}|${state}`;
-  if (key in geo) return geo[key];
-  await new Promise((r) => setTimeout(r, 1100));
-  const q = new URLSearchParams({ q: `${name}, ${STATE_NAME[state]}, Australia`, format: 'jsonv2', limit: '1', countrycodes: 'au' });
-  try {
-    const res = await fetch(`https://nominatim.openstreetmap.org/search?${q}`, { headers: UA });
-    if (!res.ok) return null; // rate-limited or down: not "no such place", so don't cache it
-    const [hit] = await res.json();
-    geo[key] = hit ? [r4(+hit.lat), r4(+hit.lon)] : null;
-  } catch { return null; }
-  return geo[key];
-}
-const tag = (x, k) => (x.match(new RegExp(`<${k}>([\\s\\S]*?)</${k}>`)) || [])[1]?.trim() || '';
-async function bom() {
-  const { stdout } = await run('curl', ['-s', '-m', '30', '-l', BOM]);
-  const files = stdout.split('\n').filter((f) => /^ID[NVQSWTD]\d+\.cap\.xml$/.test(f.trim())).map((f) => f.trim());
-  let n = 0;
-  for (const f of files) {
-    const { stdout: x } = await run('curl', ['-s', '-m', '20', BOM + f]).catch(() => ({ stdout: '' }));
-    const event = tag(x, 'event');
-    if (!/flood/i.test(event) || tag(x, 'status') !== 'Actual' || /Cancel/i.test(tag(x, 'msgType'))) continue;
-    if (Date.parse(tag(x, 'expires')) < Date.now()) continue;
-    const state = STATE_OF[f[2]];
-    const headline = tag(x, 'headline');
-    // "... for Paroo River (NSW) and Paroo River at Willara Crossing" -> "Willara Crossing"
-    const gauge = (headline.match(/\bat ([A-Z][\w' ]+?)(?:,| and |$)/) || [])[1];
-    const river = (headline.match(/for (?:the )?([A-Z][\w' ]+? (?:River|Creek))/) || [])[1];
-    const at = (gauge && await lookup(gauge, state)) || (river && await lookup(river, state)) || null;
-    const sev = tag(x, 'severity');
-    items.push({
-      type: 'river', kind: /watch/i.test(headline) ? 'Flood Watch' : /Minor|Moderate|Major/.test(sev) ? `${sev} flood warning` : 'Flood warning', title: headline.replace(/^(Minor|Moderate|Major|Initial|Final)?\s*Flood (Warning|Watch) for /i, ''),
-      status: tag(x, 'description').split('\n\n')[0].slice(0, 400), place: gauge || river || '', state, at, approx: true,
-      level: /major/i.test(sev + headline) ? 'emergency' : /moderate/i.test(sev + headline) ? 'watch' : 'advice',
-      date: tag(x, 'sent'), source: 'Bureau of Meteorology', link: 'https://www.bom.gov.au/weather-and-climate/warnings-and-alerts',
-    });
-    n++;
-  }
-  await writeFile(geoUrl, JSON.stringify(geo));
-  return n;
-}
-
 const jobs = [
-  ['BoM flood warnings', bom],
   ['QLDTraffic', qld],
+  ['Main Roads WA', wa],
+  ['SA Outback Road Warnings', outback],
   ['TransLink', () => gtfsAlerts('https://gtfsrt.api.translink.com.au/api/realtime/SEQ/alerts', 'QLD', 'TransLink', 'https://translink.com.au/updates')],
   // NSW (Transport for NSW) and VIC (Transport Victoria) need a free key each; without one the job is
   // left out rather than shown as failing. Several keys may be given, comma-separated.
@@ -204,8 +188,8 @@ const jobs = [
 ];
 // A source that fails keeps its items from the last good run for up to 6 hours, marked stale, so one
 // outage or quota error doesn't empty the map. `last` is when the source last worked.
-const SOURCE_OF = { 'BoM flood warnings': 'Bureau of Meteorology', QLDTraffic: 'QLDTraffic', TransLink: 'TransLink', 'Adelaide Metro': 'Adelaide Metro',
-  'Transport for NSW': 'Transport for NSW', 'Transport Victoria': 'Transport Victoria' };
+const SOURCE_OF = { QLDTraffic: 'QLDTraffic', TransLink: 'TransLink', 'Adelaide Metro': 'Adelaide Metro',
+  'Transport for NSW': 'Transport for NSW', 'Transport Victoria': 'Transport Victoria', 'Main Roads WA': 'Main Roads WA', 'SA Outback Road Warnings': 'SA Outback Road Warnings' };
 const prev = await readFile(new URL('../data/roads.json', import.meta.url), 'utf8').then(JSON.parse, () => ({ status: [], items: [] }));
 const now = new Date().toISOString();
 for (const [name, fn] of jobs) {
@@ -226,32 +210,22 @@ for (const x of items) if (!x.at && ['train', 'tram', 'bus', 'ferry'].includes(x
   const hit = suburbIn(x.title, x.state, centres);
   if (hit) Object.assign(x, { at: hit.at, place: hit.place }); // a suburb centre, like every other dot on the map
 }
-// Queensland's crime areas are regions, not suburbs, so its stops are looked up by name on OpenStreetMap
-// Nominatim instead: at most 1 request a second and 30 a run, cached in data/geocache.json (shared with media.mjs).
-const gcUrl = new URL('../data/geocache.json', import.meta.url);
-const gc = await readFile(gcUrl, 'utf8').then(JSON.parse, () => ({}));
-let lookups = 0;
+// Queensland's crime areas are regions, not suburbs, so its stops are placed from the ABS Suburbs and
+// Localities list (data/localities.json, CC BY 4.0), looked up locally: no online geocoder.
+const QLOC = new Map();
+for (const [n, st, lat, lon] of (JSON.parse(await readFile(new URL('../data/localities.json', import.meta.url), 'utf8').catch(() => '{"items":[]}')).items || [])) {
+  if (st !== 'QLD') continue;
+  const k = n.toLowerCase();
+  QLOC.set(k, QLOC.has(k) ? null : [r4(lat), r4(lon)]); // a name twice in QLD: unknown
+}
 for (const x of items) {
   if (x.at || x.state !== 'QLD' || !['train', 'tram', 'bus', 'ferry'].includes(x.type)) continue;
   // "Pine Road, Richlands - temporary stop closure" -> Richlands; "Moorooka station - extended closure" -> Moorooka
   const name = x.title.match(/,\s*([A-Z][\w' ]{2,30}?)\s+[-–]\s/)?.[1] || x.title.match(/^([A-Z][\w' ]{2,30}?) station\b/)?.[1];
   if (!name || /^Central$/i.test(name)) continue;
-  const key = `m:${name}|QLD`;
-  if (!(key in gc)) {
-    if (lookups >= 30) continue;
-    lookups++;
-    await new Promise((r) => setTimeout(r, 1100));
-    const q = new URLSearchParams({ q: `${name}, Queensland, Australia`, format: 'jsonv2', limit: '1', countrycodes: 'au', featureType: 'settlement', addressdetails: '1' });
-    try {
-      const r = await fetch(`https://nominatim.openstreetmap.org/search?${q}`, { headers: { 'User-Agent': 'SafeMapAustralia/1.0 (open-data news map)' }, signal: AbortSignal.timeout(15000) });
-      if (!r.ok) continue; // rate-limited or down: try again next run
-      const [h] = await r.json();
-      gc[key] = h ? { at: [Number((+h.lat).toFixed(4)), Number((+h.lon).toFixed(4))], state: 'QLD', type: h.addresstype || '' } : null;
-    } catch { continue; }
-  }
-  if (gc[key]?.at) Object.assign(x, { at: gc[key].at, place: name });
+  const at = QLOC.get(name.toLowerCase());
+  if (at) Object.assign(x, { at, place: name });
 }
-if (lookups) await writeFile(gcUrl, JSON.stringify(gc));
 // The same event listed twice at one spot (same kind, direction and wording) shows once.
 const same = (a, b) => a.type === b.type && a.kind === b.kind && (a.dir || '') === (b.dir || '') && (a.status || '') === (b.status || '');
 await writeFile(new URL('../data/roads.json', import.meta.url), JSON.stringify({ updated: new Date().toISOString(), status, items: dropRepeats(items, 0.05, same) }));

@@ -1,0 +1,31 @@
+{
+  "slug": "grampians",
+  "state": "VIC",
+  "at": [
+    -37.137,
+    142.519
+  ],
+  "name": {
+    "en": "Grampians (Gariwerd)",
+    "zh": "格兰屏国家公园"
+  },
+  "intro": {
+    "en": "A national park of sandstone ranges, waterfalls and Aboriginal rock art in western Victoria, with Halls Gap as its base. Hot, dry summers and cool, wetter winters; spring wildflowers Sep–Nov.",
+    "zh": "位于维多利亚州西部的国家公园，有砂岩山脉、瀑布和原住民岩画，以霍尔斯山口为基地。夏季炎热干燥，冬季凉爽较多雨；9月至11月春季野花盛开。"
+  },
+  "photo": {
+    "file": "grampians",
+    "alt": {
+      "en": "View from Boroka Lookout over Halls Gap, Lake Bellfield and the Grampians ranges",
+      "zh": "从博罗卡观景台俯瞰霍尔斯山口、贝尔菲尔德湖和格兰屏山脉"
+    },
+    "author": "MattSullivan17",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Halls_Gap_from_above.jpg"
+  },
+  "hazards": [
+    "bushfire-vic",
+    "fire-danger-rating"
+  ]
+}

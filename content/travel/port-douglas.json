@@ -1,0 +1,34 @@
+{
+  "slug": "port-douglas",
+  "state": "QLD",
+  "coast": true,
+  "at": [
+    -16.4836,
+    145.4652
+  ],
+  "name": {
+    "en": "Port Douglas and the Daintree",
+    "zh": "道格拉斯港及戴恩树雨林"
+  },
+  "intro": {
+    "en": "A small resort town north of Cairns, a base for the reef and for the Daintree Rainforest, one of the oldest rainforests on Earth. Tropical: hot wet season Dec–Apr, drier and milder May–Oct.",
+    "zh": "凯恩斯以北的度假小镇，是前往大堡礁和戴恩树雨林（世界上最古老的雨林之一）的基地。属热带气候：12月至4月为炎热雨季，5月至10月较干燥温和。"
+  },
+  "photo": {
+    "file": "port-douglas",
+    "alt": {
+      "en": "Four Mile Beach at Port Douglas with forested mountains behind, seen from a hilltop lookout",
+      "zh": "从山顶观景台望去的道格拉斯港四英里海滩，后方是森林覆盖的山脉"
+    },
+    "author": "Jellyhelmetfishing",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Four_Mile_Beach,_QLD.jpg"
+  },
+  "hazards": [
+    "stinger-qld",
+    "cyclone",
+    "croc-qld",
+    "wet-fnq"
+  ]
+}

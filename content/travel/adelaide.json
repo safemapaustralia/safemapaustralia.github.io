@@ -1,0 +1,31 @@
+{
+  "slug": "adelaide",
+  "state": "SA",
+  "coast": true,
+  "at": [
+    -34.9285,
+    138.6007
+  ],
+  "name": {
+    "en": "Adelaide",
+    "zh": "阿德莱德市区"
+  },
+  "intro": {
+    "en": "South Australia's capital, a planned city surrounded by parklands, close to beaches and wine regions. Mediterranean climate: hot, dry summers (Dec–Feb) and mild, wet winters.",
+    "zh": "南澳大利亚州首府，一座被公园绿地环绕的规划城市，靠近海滩和葡萄酒产区。属地中海气候：夏季（12月至2月）炎热干燥，冬季温和多雨。"
+  },
+  "photo": {
+    "file": "adelaide",
+    "alt": {
+      "en": "Adelaide city buildings beside the River Torrens, reflected in the water",
+      "zh": "托伦斯河畔的阿德莱德城市建筑及其水中倒影"
+    },
+    "author": "Yu Chu Chin",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Adelaide_CBD_skyline_across_the_River_Torrens,_July_2026_(028A8462).jpg"
+  },
+  "hazards": [
+    "bushfire-sa"
+  ]
+}

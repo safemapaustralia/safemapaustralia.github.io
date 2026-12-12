@@ -1,0 +1,31 @@
+{
+  "slug": "kangaroo-island",
+  "state": "SA",
+  "coast": true,
+  "at": [
+    -35.656,
+    137.639
+  ],
+  "name": {
+    "en": "Kangaroo Island",
+    "zh": "袋鼠岛"
+  },
+  "intro": {
+    "en": "Australia's third-largest island, off South Australia, known for wildlife, coastal cliffs and Flinders Chase National Park. Mild maritime climate: warm, dry summers and cool, wetter winters.",
+    "zh": "澳大利亚第三大岛，位于南澳大利亚州近海，以野生动物、海岸悬崖和弗林德斯蔡斯国家公园闻名。属温和的海洋性气候：夏季温暖干燥，冬季凉爽较多雨。"
+  },
+  "photo": {
+    "file": "kangaroo-island",
+    "alt": {
+      "en": "The wind-carved granite boulders of Remarkable Rocks on Kangaroo Island",
+      "zh": "袋鼠岛上被风侵蚀的花岗岩巨石——神奇岩石"
+    },
+    "author": "Vishnubonam",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Remarkable_Rocks_in_the_Flinders_Chase_National_Park,_Kangaroo_Island,_Australia.jpg"
+  },
+  "hazards": [
+    "bushfire-sa"
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "slug": "broome",
+  "state": "WA",
+  "coast": true,
+  "at": [
+    -17.9614,
+    122.2359
+  ],
+  "name": {
+    "en": "Broome",
+    "zh": "布鲁姆"
+  },
+  "intro": {
+    "en": "A town on the Kimberley coast of Western Australia, known for Cable Beach, red cliffs at Gantheaume Point and its pearling history. Tropical: wet season Dec–Mar, dry and sunny May–Oct.",
+    "zh": "西澳大利亚州金伯利海岸的小镇，以凯布尔海滩、冈索姆角的红色悬崖和采珠历史闻名。属热带气候：12月至3月为雨季，5月至10月干燥晴朗。"
+  },
+  "photo": {
+    "file": "broome",
+    "alt": {
+      "en": "Red layered rocks at Gantheaume Point beside turquoise sea",
+      "zh": "冈索姆角的红色层状岩石，旁边是碧绿海水"
+    },
+    "author": "Gérard Janot",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Gantheaume_Point.JPG"
+  },
+  "hazards": [
+    "stinger-wa",
+    "croc-wa",
+    "cyclone"
+  ]
+}

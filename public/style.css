@@ -1479,3 +1479,32 @@ body.sp-open #tabs button.on em { background: rgb(var(--tint) / .06); color: var
 
 /* The active tab's "no data" label sits on the tab's own colour: keep it readable. */
 .secnav button.on .tab-nd { color: var(--a); opacity: 1; }
+/* Travel link in the top bar: only where it fits; narrower screens reach travel from About. */
+@media (max-width: 1240px) { .toplink.tl-src { display: none; } }
+/* Sources that have failed for over two weeks (scripts/health.mjs). */
+.sp-stalled { margin: 18px 0 0; padding: 10px 14px; border-radius: 12px; font-size: 13px; line-height: 1.5; color: #a61e1e; background: rgba(201, 42, 42, .08); border: 1px solid rgba(201, 42, 42, .2); }
+:root[data-theme=dark] .sp-stalled { color: #ffa8a8; background: rgba(255, 135, 135, .1); border-color: rgba(255, 135, 135, .25); }
+
+/* Travel section: month chips, then one row per place (photo, verdict for the month, a 12-month strip). */
+.tv-months { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -14px; padding: 2px 14px; mask-image: linear-gradient(90deg, #000 90%, transparent); }
+.tv-months::-webkit-scrollbar { display: none; }
+.tv-months .chip { flex: none; min-width: 44px; justify-content: center; }
+.tv-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 0 2px; font-size: 12px; color: var(--muted); }
+.tv-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.tv-legend i { width: 9px; height: 9px; border-radius: 50%; background: var(--v); }
+.tvrow { display: flex; gap: 12px; align-items: center; text-decoration: none; color: inherit; }
+.tvrow img { flex: none; width: 88px; height: 66px; object-fit: cover; border-radius: 10px; background: var(--fill, #eef1f4); }
+.tvrow .rt { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tvrow .rt b { font-size: 14.5px; color: var(--ink); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tvrow .rs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 3px; font-size: 12.5px; color: var(--text); }
+.tvrow .rs .muted { color: var(--muted); }
+.tv-badge { flex: none; font-size: 11.5px; font-weight: 600; color: #fff; background: var(--v); border-radius: 999px; padding: 2px 8px; }
+.tv-strip { display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; margin-top: 7px; max-width: 220px; }
+.tv-strip i { height: 5px; border-radius: 2px; background: var(--v); opacity: .45; }
+.tv-strip i.on { opacity: 1; height: 7px; margin-top: -1px; }
+.tv-credits summary { cursor: pointer; }
+.tv-credits ul { margin: 6px 0 0; padding-left: 16px; }
+.tv-credits li { margin: 2px 0; }
+
+/* Tab bar: a thin line between what is happening now and the planning sections (Schools, Travel). */
+.secnav .tab-sep { flex: none; width: 1px; height: 18px; align-self: center; margin: 0 6px; background: rgb(var(--tint) / .16); }

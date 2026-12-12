@@ -1,0 +1,32 @@
+{
+  "slug": "great-barrier-reef",
+  "state": "QLD",
+  "coast": true,
+  "at": [
+    -16.923,
+    145.78
+  ],
+  "name": {
+    "en": "Great Barrier Reef (from Cairns)",
+    "zh": "大堡礁"
+  },
+  "intro": {
+    "en": "The world's largest coral reef system, stretching over 2,000 km along the Queensland coast; Cairns is the most used departure point. Tropical: wet season Dec–Mar, drier May–Oct; marine stingers are present roughly Nov–May.",
+    "zh": "世界上最大的珊瑚礁系统，沿昆士兰海岸绵延2000多公里，凯恩斯是最常用的出发地。属热带气候：12月至3月为雨季，5月至10月较干燥；大约11月至次年5月海域有水母。"
+  },
+  "photo": {
+    "file": "great-barrier-reef",
+    "alt": {
+      "en": "Aerial view of a reef and a small sand cay in turquoise water on the Great Barrier Reef",
+      "zh": "大堡礁航拍：碧绿海水中的珊瑚礁和一座小沙洲"
+    },
+    "author": "Ank Kumar",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Aerial_View_of_Great_Barrier_Reef_(Ank_Kumar)_04.jpg"
+  },
+  "hazards": [
+    "stinger-qld",
+    "cyclone"
+  ]
+}

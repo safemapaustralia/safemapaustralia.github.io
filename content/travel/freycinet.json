@@ -1,0 +1,31 @@
+{
+  "slug": "freycinet",
+  "state": "TAS",
+  "coast": true,
+  "at": [
+    -42.124,
+    148.285
+  ],
+  "name": {
+    "en": "Freycinet and Wineglass Bay",
+    "zh": "菲欣纳国家公园及酒杯湾"
+  },
+  "intro": {
+    "en": "A national park on Tasmania's east coast, with pink granite peaks and the curved white beach of Wineglass Bay. Mild maritime climate, one of the sunnier parts of Tasmania: mild summers, cool winters.",
+    "zh": "塔斯马尼亚州东海岸的国家公园，有粉色花岗岩山峰和弯月形白沙滩酒杯湾。属温和的海洋性气候，是塔斯马尼亚日照较多的地区之一：夏季温和，冬季凉爽。"
+  },
+  "photo": {
+    "file": "freycinet",
+    "alt": {
+      "en": "Wineglass Bay's curved white beach and the Hazards peaks, seen from the lookout",
+      "zh": "从观景台望去的酒杯湾弧形白沙滩和危险山"
+    },
+    "author": "Juan Jose Basagoiti Mancera",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Wineglass_Bay_Lookout.jpg"
+  },
+  "hazards": [
+    "bushfire-tas"
+  ]
+}

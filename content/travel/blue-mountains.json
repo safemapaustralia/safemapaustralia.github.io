@@ -1,0 +1,31 @@
+{
+  "slug": "blue-mountains",
+  "state": "NSW",
+  "at": [
+    -33.732,
+    150.3118
+  ],
+  "name": {
+    "en": "Blue Mountains",
+    "zh": "蓝山"
+  },
+  "intro": {
+    "en": "A sandstone plateau of eucalypt forest, cliffs and gorges about two hours west of Sydney, with Katoomba as the main town. Cooler than Sydney: mild summers, cold winters with frosts and occasional snow.",
+    "zh": "位于悉尼以西约两小时车程的砂岩高原，遍布桉树林、悬崖和峡谷，主要城镇是卡通巴。气候比悉尼凉爽：夏季温和，冬季寒冷，有霜冻，偶尔下雪。"
+  },
+  "photo": {
+    "file": "blue-mountains",
+    "alt": {
+      "en": "The Three Sisters rock formation above forested valleys in the Blue Mountains",
+      "zh": "蓝山的三姐妹峰岩石，下方是森林覆盖的山谷"
+    },
+    "author": "-jkb-",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Blue_Mountains_-_Three_Sisters.jpg"
+  },
+  "hazards": [
+    "bushfire-nsw",
+    "fire-danger-rating"
+  ]
+}

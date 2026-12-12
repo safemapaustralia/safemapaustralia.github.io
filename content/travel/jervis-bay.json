@@ -1,0 +1,32 @@
+{
+  "slug": "jervis-bay",
+  "state": "NSW",
+  "coast": true,
+  "at": [
+    -35.04,
+    150.67
+  ],
+  "name": {
+    "en": "Jervis Bay",
+    "zh": "杰维斯湾"
+  },
+  "intro": {
+    "en": "A large sheltered bay on the NSW South Coast, about three hours south of Sydney, known for white-sand beaches such as Hyams Beach and for dolphins. Temperate: warm summers, cool winters.",
+    "zh": "新南威尔士州南海岸的一个大型避风海湾，位于悉尼以南约三小时车程，以海姆斯海滩等白沙滩和海豚闻名。属温带气候：夏季温暖，冬季凉爽。"
+  },
+  "photo": {
+    "file": "jervis-bay",
+    "alt": {
+      "en": "Aerial view of the white sand and clear water at Hyams Beach, Jervis Bay",
+      "zh": "杰维斯湾海姆斯海滩的白沙和清澈海水航拍"
+    },
+    "author": "Charliekay",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Hyams_Beach_-_Jervis_Bay_Marine_Park.jpg"
+  },
+  "hazards": [
+    "rips",
+    "bushfire-nsw"
+  ]
+}

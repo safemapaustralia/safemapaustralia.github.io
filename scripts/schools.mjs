@@ -2,7 +2,7 @@
 // QLD: State and non-state school details (data.qld.gov.au, CC BY 4.0). Latest file is May 2020.
 // WA's list (DET-024) is CC BY-NC: not used, the site may become commercial.
 // VIC: School Locations, all sectors (discover.data.vic.gov.au, CC BY 4.0).
-// Writes data/schools.json { updated, schools: [{ name, level, years, sector, at, st, sub, pc, phone, web, enrol, icsea, lbote, indig, sel, gender, asOf }] }.
+// Writes data/schools.json { updated, schools: [{ name, level, years, sector, at, st, sub, pc, phone, web, enrol, lbote, indig, sel, gender, asOf }] }.
 // level: primary | secondary | combined | special | other. sector: gov | catholic | independent.
 // Results (NAPLAN, Year 12/ATAR) are not open data: ACARA's My School terms forbid republishing on a public site.
 import { writeFile } from 'node:fs/promises';
@@ -10,7 +10,7 @@ import { existsSync } from 'node:fs';
 import { nswLevel } from '../public/lib/labels.js';
 const failed = [];
 
-const UA = { 'User-Agent': 'Mozilla/5.0 (compatible; au-safety-news/0.1)' };
+const UA = { 'User-Agent': 'SafeMapAustralia/1.0 (+https://safemapaustralia.github.io)' };
 const csvLine = (l) => { const out = []; let cur = '', q = false; for (const ch of l) { if (ch === '"') q = !q; else if (ch === ',' && !q) { out.push(cur); cur = ''; } else cur += ch; } out.push(cur); return out; };
 async function csv(url) {
   const res = await fetch(url, { headers: UA });
@@ -29,7 +29,8 @@ try {
     if (!+r.Latitude) continue;
     schools.push({ name: r.School_name, level: nswLevel(levelOf(r.Level_of_schooling), r.School_subtype), years: r.School_subtype, sector: 'gov', at: [r5(+r.Latitude), r5(+r.Longitude)], st: 'NSW',
       sub: title(r.Town_suburb), pc: r.Postcode, phone: r.Phone ? `(02) ${r.Phone}` : undefined, web: r.Website || undefined,
-      enrol: num(r.latest_year_enrolment_FTE), icsea: num(r.ICSEA_value), lbote: num(r.LBOTE_pct), indig: num(r.Indigenous_pct),
+      // No ICSEA: the NSW dataset excludes it from its CC BY licence (it is ACARA's, under My School terms).
+      enrol: num(r.latest_year_enrolment_FTE), lbote: num(r.LBOTE_pct), indig: num(r.Indigenous_pct),
       sel: /selective/i.test(r.Selective_school) && !/not/i.test(r.Selective_school) ? r.Selective_school : undefined, oc: r.Opportunity_class === 'Y' || undefined,
       gender: /boys/i.test(r.School_gender) ? 'boys' : /girls/i.test(r.School_gender) ? 'girls' : undefined, asOf: (r.Date_extracted || '').slice(0, 4) });
   }

@@ -1,0 +1,31 @@
+{
+  "slug": "port-stephens",
+  "state": "NSW",
+  "coast": true,
+  "at": [
+    -32.715,
+    152.145
+  ],
+  "name": {
+    "en": "Port Stephens",
+    "zh": "史蒂芬斯港"
+  },
+  "intro": {
+    "en": "A large natural harbour about 2.5 hours north of Sydney, with Nelson Bay as its main town, beaches, sand dunes and dolphin and whale watching. Temperate coastal climate: warm summers, mild winters; whales pass roughly May–Nov.",
+    "zh": "位于悉尼以北约2.5小时车程的大型天然港湾，主要城镇是尼尔森湾，有海滩、沙丘，可观赏海豚和鲸鱼。属温带海洋性气候：夏季温暖，冬季温和；鲸鱼大约在5月至11月经过。"
+  },
+  "photo": {
+    "file": "port-stephens",
+    "alt": {
+      "en": "View from Tomaree Head over the entrance to Port Stephens and its islands",
+      "zh": "从托马瑞岬俯瞰史蒂芬斯港入口及附近岛屿"
+    },
+    "author": "Rkalingaraj",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Tomaree_Mountain_View.jpg"
+  },
+  "hazards": [
+    "rips"
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "slug": "perth",
+  "state": "WA",
+  "coast": true,
+  "at": [
+    -31.9523,
+    115.8613
+  ],
+  "name": {
+    "en": "Perth",
+    "zh": "珀斯市区"
+  },
+  "intro": {
+    "en": "Western Australia's capital, on the Swan River near the Indian Ocean, with Kings Park and nearby beaches. Mediterranean climate: hot, dry summers (Dec–Feb) and mild, wet winters (Jun–Aug).",
+    "zh": "西澳大利亚州首府，位于天鹅河畔，靠近印度洋，有国王公园和附近的海滩。属地中海气候：夏季（12月至2月）炎热干燥，冬季（6月至8月）温和多雨。"
+  },
+  "photo": {
+    "file": "perth",
+    "alt": {
+      "en": "Perth's city skyline seen from a boat on the Swan River",
+      "zh": "从天鹅河的船上望去的珀斯城市天际线"
+    },
+    "author": "JamesBromberger",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Perth_skyline_from_the_Swan_River,_August_2024.jpg"
+  },
+  "hazards": [
+    "sharks-wa"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "slug": "brisbane",
+  "state": "QLD",
+  "at": [
+    -27.4698,
+    153.0251
+  ],
+  "name": {
+    "en": "Brisbane",
+    "zh": "布里斯班"
+  },
+  "intro": {
+    "en": "Queensland's capital, built along the winding Brisbane River, with the South Bank parklands opposite the city centre. Subtropical: hot, humid summers with afternoon storms (Dec–Feb), mild dry winters.",
+    "zh": "昆士兰州首府，沿蜿蜒的布里斯班河而建，市中心对岸是南岸公园。属亚热带气候：夏季（12月至2月）炎热潮湿，午后常有雷暴；冬季温和干燥。"
+  },
+  "photo": {
+    "file": "brisbane",
+    "alt": {
+      "en": "The Story Bridge over the Brisbane River with the city skyline behind",
+      "zh": "横跨布里斯班河的故事桥，后方是城市天际线"
+    },
+    "author": "Kgbo",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Story_Bridge,_Brisbane_City_views,_2021,_02.jpg"
+  },
+  "hazards": []
+}

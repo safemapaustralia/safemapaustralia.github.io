@@ -1,0 +1,31 @@
+{
+  "slug": "namadgi",
+  "state": "ACT",
+  "at": [
+    -35.539,
+    149.066
+  ],
+  "name": {
+    "en": "Namadgi National Park",
+    "zh": "纳玛吉国家公园"
+  },
+  "intro": {
+    "en": "A national park covering much of the ACT's south-west, with granite peaks, alpine plains and Aboriginal rock art, about 45 minutes from Canberra. High-country climate: warm summers, cold winters with snow on the higher peaks.",
+    "zh": "覆盖澳大利亚首都领地西南部大片区域的国家公园，有花岗岩山峰、高山草原和原住民岩画，距堪培拉约45分钟车程。属高地气候：夏季温暖，冬季寒冷，较高的山峰会下雪。"
+  },
+  "photo": {
+    "file": "namadgi",
+    "alt": {
+      "en": "The Gudgenby River flowing over rocks past large granite boulders in Namadgi National Park",
+      "zh": "纳玛吉国家公园内古根比河流过岩石和巨大的花岗岩"
+    },
+    "author": "Neutraldensity (Andrew Taylor)",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Gudgenby_River_-_Namadgi_NP.jpg"
+  },
+  "hazards": [
+    "bushfire-act",
+    "fire-danger-rating"
+  ]
+}
