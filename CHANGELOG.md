@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Area pages show the public primary and high school zones for the suburb (NSW, VIC and SA), with a button to draw each zone on the map. Zones come from each state's education department (CC BY).
+- The Live tab is now Today: a card with how many warnings are current at each level and what each level asks you to do, and a card with the last 30 days of food recalls and cyber alerts.
+- Faster on phones: the place search keeps only the best 30 suggestions instead of 15,000, so typing no longer stalls and the page is about a quarter of its former size.
+- Security: a Content Security Policy limits the page to the sites it needs, the map library is checked against a fixed hash (SRI), and links to other sites no longer pass the full page address.
 - New name: SettleMap Australia (澳洲安居地图), as the site now covers where to live and travel, not only safety. Marked Beta next to the name.
 - Area pages show who lives in the suburb (Census 2021): residents, median age, household income and rent, renting and apartments, languages spoken at home, and the suburb's socio-economic decile in its state (ABS SEIFA).
 - Compare up to three suburbs side by side: crime rate, rent, income and more. Add them from any area page.

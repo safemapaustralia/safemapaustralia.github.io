@@ -3,12 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://tiles.openfreemap.org https://mapprod3.environment.nsw.gov.au https://opendata.maps.vic.gov.au https://docs.google.com https://safemapaustralia.goatcounter.com https://api.open-meteo.com https://air-quality-api.open-meteo.com https://marine-api.open-meteo.com; worker-src 'self' blob:; child-src blob:; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self' https://docs.google.com"><meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="theme-color" content="#ffffff">
   <title>SettleMap Australia</title>
   <!-- Colour theme first, so a dark page never flashes white (small, blocking on purpose). -->
   <script src="/lib/theme.js"></script>
   <link rel="preconnect" href="https://unpkg.com">
-  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous" media="print" onload="this.media='all'">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- Fonts and the map stylesheet don't hold up the first paint; text shows in the system font until they arrive. -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
@@ -19,7 +20,7 @@
   <!-- Anonymous visit counts (GoatCounter, no cookies). public/lib/analytics.js counts pages itself and skips crawlers. -->
   <script defer data-goatcounter="https://safemapaustralia.goatcounter.com/count" data-goatcounter-settings='{"no_onload":true}' src="/count.js"></script>
   <!-- The map engine (~270 KB) loads in parallel and never holds up the list; app.js starts the map when it arrives. -->
-  <script id="maplibre" async src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+  <script id="maplibre" async src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js" integrity="sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL" crossorigin="anonymous"></script>
   <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
   <link rel="preload" href="/news.json" as="fetch" crossorigin>
   <link rel="preload" href="/media.json" as="fetch" crossorigin>

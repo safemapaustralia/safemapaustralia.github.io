@@ -27,6 +27,12 @@ if (existsSync(new URL('stats.json', data)) && existsSync(new URL('areas.geojson
   writeFileSync(new URL('stats.json', data), JSON.stringify(stats));
 }
 if (existsSync(data)) for (const f of readdirSync(data)) if (/\.(geo)?json$/.test(f)) cpSync(new URL(f, data), new URL(f, dist));
+// One small file per school zone outline (zones/<i>.json), so a phone loads only the zone it shows.
+mkdirSync(new URL('zones/', dist), { recursive: true });
+for (const f of existsSync(data) ? readdirSync(data) : []) {
+  if (!/^zones-[A-Z]+\.json$/.test(f)) continue;
+  for (const [i, rings] of Object.entries(JSON.parse(readFileSync(new URL(f, data), 'utf8')).geo)) writeFileSync(new URL(`zones/${i}.json`, dist), JSON.stringify(rings));
+}
 // Only outlets we still read are published: a removed feed must not come back through an old data file
 // (a run that keeps the previous file, or a job that wasn't due this time).
 {

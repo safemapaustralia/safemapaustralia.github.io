@@ -1550,3 +1550,21 @@ body.sp-open #tabs button.on em { background: rgb(var(--tint) / .06); color: var
 .cmp-t td.best::after { content: ' ✓'; }
 .cmp-t tr.grp th { padding-top: 14px; font-size: 12px; font-weight: 700; color: var(--ink); text-transform: none; border-bottom: 0; }
 .cmp-t .dot { margin-right: 5px; }
+
+/* School zones on the area page */
+.zn-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line, #e5e7eb); }
+.zn-row:first-of-type { border-top: 0; }
+.zn-row small { min-width: 4.5em; color: var(--muted, #6b7280); }
+.zn-row b { flex: 1; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.zn-row .chip { flex: none; }
+
+/* Today cards on the live tab: warning levels, recalls and alerts */
+.lv-list, .al-list { display: grid; gap: 6px; }
+.lv { display: flex; align-items: flex-start; gap: 10px; padding: 8px; border: 0; border-radius: 10px; background: var(--bg); text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.lv:disabled { cursor: default; opacity: .55; }
+.lv i { flex: none; min-width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: #fff; font-style: normal; font-weight: 700; font-size: 13px; }
+.lv span, .al span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lv small, .al small { color: var(--muted); font-size: 12px; line-height: 1.45; }
+.al { display: flex; align-items: flex-start; gap: 10px; padding: 8px; border-radius: 10px; background: var(--bg); color: var(--ink); text-decoration: none; font-size: 13.5px; line-height: 1.4; }
+.al .dot { margin-top: 6px; flex: none; }
+.lv:focus-visible, .al:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }

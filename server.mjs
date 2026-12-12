@@ -30,6 +30,14 @@ createServer(async (req, res) => {
   }
   // Travel pages are rendered from content/travel/ on each request (build.mjs writes them as files).
   // /travel/ itself is a section of the map (index.html); travel.json is its list, made the same way as in build.mjs.
+  // One school zone outline, the same file build.mjs writes as zones/<i>.json.
+  const zm = url.match(/^\/zones\/(\d+)\.json$/);
+  if (zm) {
+    for (const st of ['NSW', 'VIC', 'QLD', 'SA']) {
+      const geo = await readFile(join(process.cwd(), 'data', `zones-${st}.json`), 'utf8').then((t) => JSON.parse(t).geo).catch(() => ({}));
+      if (geo[zm[1]]) { res.writeHead(200, { 'Content-Type': TYPES['.json'] }); return res.end(JSON.stringify(geo[zm[1]])); }
+    }
+  }
   if (url === '/travel.json') {
     const { travelList } = await import(`./scripts/travel.mjs?t=${Date.now()}`);
     res.writeHead(200, { 'Content-Type': TYPES['.json'], 'Cache-Control': 'no-cache' }); return res.end(JSON.stringify(travelList()));

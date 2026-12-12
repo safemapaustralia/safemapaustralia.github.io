@@ -122,3 +122,4 @@ Hand-checked content, not a scheduled job. `scripts/travel.mjs` renders `/travel
 - Photos: Wikimedia Commons, CC BY / BY-SA / CC0 / public domain only, credited on the page; files in `public/travel/img/` (1600 px and 800 px).
 
 | Food recalls | Food Standards Australia New Zealand, food-recalls-rss.xml | CC BY 4.0 | every 3 h |
+| School zones | NSW Dept of Education intake zones; VIC Dept of Education school zones 2027; QLD Dept of Education catchments 2026; SA Dept for Education zones 2025 (data.nsw, DataVic, data.qld, data.sa) | CC BY 4.0 | every 30 days (zones.mjs) |

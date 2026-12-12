@@ -641,7 +641,32 @@ function airCard() {
   </details>`;
 }
 // Hotspot and air cards start folded to one line each, so live incidents stay at the top of the list.
-const glanceOpen = { hot: false, air: false, beach: false };
+const glanceOpen = { hot: false, air: false, beach: false, levels: false, alerts: false };
+// Today: how many warnings are current at each level, and what each level asks people to do (Australian Warning System).
+function levelCard() {
+  const st = $('state').value, W = t().td;
+  const base = news.live.filter((x) => (!st || x.state === st) && x.level !== 'info');
+  const by = ['emergency', 'watch', 'advice'].map((l) => [l, base.filter((x) => x.level === l).length]);
+  const top = by.find(([, n]) => n)?.[0];
+  return `<details class="aircard glance" data-g="levels"${glanceOpen.levels ? ' open' : ''}>
+    <summary class="g-sum"><i class="g-dot" style="background:var(--l-${top || 'advice'})"></i><span class="g-lab">${W.warnings}</span><b>${top ? by.filter(([, n]) => n).map(([l, n]) => `${n} ${t().level[l]}`).join(' · ') : W.none}</b></summary>
+    <div class="lv-list">${by.map(([l, n]) => `<button class="lv" data-tlv="${l}"${n ? '' : ' disabled'}><i style="background:var(--l-${l})">${n}</i><span><b>${t().level[l]}</b><small>${W.what[l]}</small></span></button>`).join('')}</div>
+    <p class="hot-note">${W.awsNote} <a href="https://www.australianwarningsystem.com.au" target="_blank" rel="noopener">Australian Warning System ↗</a></p>
+  </details>`;
+}
+// Today: food recalls and cyber alerts from the last 30 days (national, so not filtered by state).
+function alertsCard() {
+  const W = t().td, since = Date.now() - 30 * 864e5;
+  const items = media.items.filter((x) => (x.category === 'recall' || x.category === 'cyber') && Date.parse(x.date) >= since);
+  if (!items.length) return '';
+  const n = (c) => items.filter((x) => x.category === c).length;
+  return `<details class="aircard glance" data-g="alerts"${glanceOpen.alerts ? ' open' : ''}>
+    <summary class="g-sum"><i class="g-dot" style="background:var(--c-${items[0].category})"></i><span class="g-lab">${W.alerts}</span><b>${[n('recall') && `${n('recall')} ${t().cat.recall}`, n('cyber') && `${n('cyber')} ${t().cat.cyber}`].filter(Boolean).join(' · ')}</b></summary>
+    <div class="al-list">${items.map((x) => `<a class="al" href="${esc(x.link)}" target="_blank" rel="noopener"><span class="dot" style="--c:var(--c-${x.category})"></span><span>${esc(x.title)}<small>${t().cat[x.category]} · ${rel(x.date)}</small></span></a>`).join('')}</div>
+    <p class="hot-note">${W.alertsNote}</p>
+  </details>`;
+}
+
 document.addEventListener('toggle', (e) => { const g = e.target.dataset?.g; if (g) glanceOpen[g] = e.target.open; }, true);
 const HOT_STATES = ['WA', 'NT', 'QLD', 'NSW', 'VIC', 'SA', 'TAS', 'ACT'];
 const hotPoints = () => (hot?.points || []).filter((p) => p[3] <= hotHours && (!$('state').value || p[4] === $('state').value) && inScope([p[0], p[1]]));
@@ -680,7 +705,7 @@ function renderLive() {
     <div class="pills">${pill('ltype', liveType, ['', ...types].map((k) => [k, k ? t().liveTypes[k] : t().allTypes]), '', t().pType)}</div>`;
   const items = liveSorted();
   $('livef').innerHTML += `<p class="meta">${tn('count', items.length).replace('{n}', items.length)}${applied([liveLevel && ['lv', t().level[liveLevel]], liveType && ['lt', t().liveTypes[liveType]], kw && ['q', `“${kw}”`]], 'live')}</p>`;
-  $('live').innerHTML = gapNote('live') + `<div class="glances">${summer() ? beachCard() + hotCard() : hotCard()}${airCard()}${summer() ? '' : beachCard()}</div>` + (items.map((x, n) => (n === 0 || items[n - 1].level !== x.level) && !liveLevel
+  $('live').innerHTML = gapNote('live') + `<div class="glances">${levelCard()}${alertsCard()}${summer() ? beachCard() + hotCard() : hotCard()}${airCard()}${summer() ? '' : beachCard()}</div>` + (items.map((x, n) => (n === 0 || items[n - 1].level !== x.level) && !liveLevel
       ? `<h4 class="day">${t().level[x.level]} · ${items.filter((y) => y.level === x.level).length}</h4>${liveCard(x)}` : liveCard(x)).join('') || emptyMsg(t().liveNone, () => liveSorted().length))
     + (() => { // the folded routine incidents, or a way to fold them again
       if (liveLevel || kw) return '';
@@ -937,12 +962,23 @@ function loadStats() {
     stats = d; fillSuggestions(); stateFromView(); render(); });
   return statsLoading;
 }
+// Search suggestions. The full list (about 15,000 places) stays in memory; the datalist only ever holds the
+// best 30 matches for what is typed, since phones re-filter a whole datalist on every key press.
+let sugg = [];
 function fillSuggestions() {
-  if (!stats) return;
-  const seen = new Set(stats.suburbs.map((s) => `${s.name}, ${s.state}`));
-  const more = localities ? localities.filter((r) => !seen.has(`${r[0]}, ${r[1]}`)).map((r) => `${r[0]}, ${r[1]}`) : []; // localities may have arrived first
-  $('suburbs').innerHTML = [...seen, ...more].map((v) => `<option value="${esc(v)}">`).join('');
+  const seen = new Set(stats ? stats.suburbs.map((s) => `${s.name}, ${s.state}`) : []);
+  const more = localities ? localities.map((r) => `${r[0]}, ${r[1]}`).filter((v) => !seen.has(v)) : []; // localities may have arrived first
+  sugg = [...seen, ...more];
+  showSuggestions();
 }
+function showSuggestions() {
+  const q = $('q').value.trim().toLowerCase();
+  if (q.length < 2) { $('suburbs').innerHTML = ''; return; }
+  const starts = [], has = [];
+  for (const v of sugg) { const l = v.toLowerCase(); if (l.startsWith(q)) starts.push(v); else if (starts.length < 30 && l.includes(q)) has.push(v); }
+  $('suburbs').innerHTML = [...starts, ...has].slice(0, 30).map((v) => `<option value="${esc(v)}">`).join('');
+}
+$('q').addEventListener('input', showSuggestions);
 function change(s) {
   if (!s.prev) return null;
   const pct = Math.round(((s.total - s.prev) / s.prev) * 100);
@@ -1038,10 +1074,48 @@ function renderArea() {
       <div class="cols">${s.trend.map((v, i) => `<div class="col" title="${esc(m.labels[i])}: ${num(v)}"><i style="height:${(v / maxT) * 100}%"></i><span>${esc(label(m.labels[i]))}</span></div>`).join('')}</div></div>
     <p class="note">${esc(note)} <a href="${esc(m.url)}" target="_blank" rel="noopener">↗</a></p>
     ${censusBox(s)}
+    ${zonesBox(s)}
     ${crashBox(s)}
     ${hazardBox(s)}
     ${hazardHtml()}
     ${nearbyHtml(s)}`;
+}
+
+// Government school zones that cover the suburb's centre point (NSW, VIC, QLD, SA). Outlines load one at a time.
+let zones = null, zonesLoading = null, zoneShown = null;
+function loadZones() {
+  zonesLoading ??= getData('/zones.json', []).then((d) => { if (!d?.at) { zonesLoading = null; return; } zones = d; if (areaName) renderArea(); });
+  return zonesLoading;
+}
+function zonesBox(s) {
+  if (s.kind === 'lga' || s.kind === 'region' || !['NSW', 'VIC', 'QLD', 'SA'].includes(s.state)) return '';
+  if (!zones) { loadZones(); return ''; }
+  const W = t().zn, hits = (zones.at[`${s.name}|${s.state}`] || []).map((i) => [i, ...zones.zones[i]]);
+  if (!hits.length) return '';
+  const src = zones.sources[s.state];
+  const row = ([i, , lv, n]) => `<div class="zn-row"><small>${lv === 'p' ? W.primary : W.high}</small><b>${esc(n)}</b>
+    <button class="chip ${zoneShown === i ? 'on' : ''}" data-zone="${i}">${zoneShown === i ? W.hide : W.show}</button></div>`;
+  return `<div class="box zn"><h4>${W.title}</h4>${hits.sort((a, b) => (a[2] > b[2] ? 1 : -1)).map(row).join('')}
+    <p class="note">${W.note} <a href="${esc(src.finder)}" target="_blank" rel="noopener">${W.finder} ↗</a> · <a href="${esc(src.link)}" target="_blank" rel="noopener">${esc(src.name)}</a>, CC BY</p></div>`;
+}
+async function showZone(i) {
+  if (!map) return;
+  if (zoneShown === i) { zoneShown = null; map.getSource('zone')?.setData({ type: 'FeatureCollection', features: [] }); renderArea(); return; }
+  const rings = await getData(`/zones/${i}.json`, []);
+  if (!Array.isArray(rings)) return;
+  if (!map.getSource('zone')) {
+    map.addSource('zone', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({ id: 'zone-fill', type: 'fill', source: 'zone', paint: { 'fill-color': '#7048e8', 'fill-opacity': 0.12 } });
+    map.addLayer({ id: 'zone-line', type: 'line', source: 'zone', paint: { 'line-color': '#7048e8', 'line-width': 2.5 } });
+  }
+  map.getSource('zone').setData({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: rings } });
+  let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
+  for (const r of rings) for (const [x, y] of r) { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); }
+  // On a phone the panel covers the lower part of the map: keep the zone above it.
+  const sheet = narrow() ? document.querySelector('.panel')?.getBoundingClientRect() : null;
+  const padding = sheet ? { top: 120, left: 30, right: 30, bottom: Math.max(30, innerHeight - sheet.top + 20) } : 60;
+  map.fitBounds([[a, b], [c, d]], { padding, maxZoom: 15, duration: 800 });
+  zoneShown = i; renderArea();
 }
 
 // Who lives here: Census 2021 for the suburb (ABS), loaded the first time a suburb is opened.
@@ -1765,6 +1839,7 @@ const STATE_BOUNDS = { WA: [[112.9, -35.2], [129, -13.7]], TAS: [[143.8, -43.7],
 function fitState(st) { if (map && STATE_BOUNDS[st]) map.fitBounds(STATE_BOUNDS[st], { padding: 30 }); }
 
 async function openArea(name, state, fly = true, push = true) {
+  if (zoneShown != null) { zoneShown = null; map?.getSource('zone')?.setData({ type: 'FeatureCollection', features: [] }); }
   // push=false when restoring from a link or retrying after the map loads, so Back still leaves the page in one press.
   const same = areaName === name && areaState === state && tab === 'safety';
   if (scope) { scope = null; drawScope(); } // the suburb page replaces any "around a place" filter
@@ -1867,7 +1942,7 @@ function placeAt(w) {
 }
 function nearCount(at) {
   const near = (x, r) => x.at && !x.approx && km(at, x.at) <= r;
-  if (tab === 'news') { const since = Date.now() - 7 * 864e5; return [...news.items, ...media.items].filter((x) => near(x, 10) && new Date(x.date) >= since).length; }
+  if (tab === 'news') { const since = Date.now() - 30 * 864e5; return [...news.items, ...media.items].filter((x) => near(x, 10) && new Date(x.date) >= since).length; }
   if (tab === 'live') return news.live.filter((x) => x.level !== 'info' && near(x, 20)).length;
   if (roadTab()) return roads.items.filter((x) => TRANSIT.has(x.type) === (tab === 'transit') && near(x, 10)).length;
   return null;
@@ -2438,6 +2513,11 @@ $('live').addEventListener('click', (e) => {
   else { const v = $('state').value === b.dataset.hst ? '' : b.dataset.hst; $('state').value = v; $('state').dispatchEvent(new Event('input')); return; }
   renderLive(); render();
 });
+// A level in the Today card filters the list to it, like the level chips above.
+$('live').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-tlv]'); if (!b) return;
+  liveLevel = b.dataset.tlv; selected = null; renderDetail(); renderLive(); drawMarkers();
+});
 $('livef').addEventListener('click', (e) => {
   const lv = e.target.closest('[data-lv]'), lt = e.target.closest('[data-lt]');
   if (lv && !lv.dataset.lv) liveMinor = false;
@@ -2445,6 +2525,8 @@ $('livef').addEventListener('click', (e) => {
   selected = null; renderDetail(); renderLive(); drawMarkers();
 });
 $('area').onclick = (e) => {
+  const zb = e.target.closest('[data-zone]');
+  if (zb) { showZone(+zb.dataset.zone); return; }
   if (e.target.closest('[data-cmp-add]')) {
     const has = cmp.some((x) => x.n === areaName && x.st === areaState);
     cmp = has ? cmp.filter((x) => !(x.n === areaName && x.st === areaState)) : [...cmp, { n: areaName, st: areaState }].slice(-CMP_MAX);
@@ -2536,8 +2618,7 @@ $('q').addEventListener('keydown', async (e) => {
 });
 // Suggestions: the rated suburbs at once, every locality after the first focus (one download).
 $('q').addEventListener('focus', () => loadLocalities().then(() => {
-  if (stats) { fillSuggestions(); return; } // stats first, then every locality not already there
-  $('suburbs').innerHTML = localities.map((r) => `<option value="${esc(r[0])}, ${r[1]}">`).join('');
+  fillSuggestions(); // rated suburbs first, then every locality not already there
 }), { once: true });
 $('body').addEventListener('click', (e) => {
   if (e.target.closest('[data-zoom]')) {
