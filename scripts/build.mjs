@@ -4,6 +4,8 @@
 import { cpSync, mkdirSync, rmSync, readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { T } from '../public/i18n.js';
 import { travelPage, travelList, travelSlugs } from './travel.mjs';
+import { FEEDS } from './media-feeds.mjs';
+import { keepOutlets } from './lib/outlets.mjs';
 
 const SITE = (process.env.SITE_URL || '').replace(/\/$/, '');
 const dist = new URL('../dist/', import.meta.url), pub = new URL('../public/', import.meta.url), data = new URL('../data/', import.meta.url);
@@ -25,6 +27,15 @@ if (existsSync(new URL('stats.json', data)) && existsSync(new URL('areas.geojson
   writeFileSync(new URL('stats.json', data), JSON.stringify(stats));
 }
 if (existsSync(data)) for (const f of readdirSync(data)) if (/\.(geo)?json$/.test(f)) cpSync(new URL(f, data), new URL(f, dist));
+// Only outlets we still read are published: a removed feed must not come back through an old data file
+// (a run that keeps the previous file, or a job that wasn't due this time).
+{
+  const READ = new Set(FEEDS.map((f) => f.outlet));
+  const ok = (o) => READ.has(o);
+  const fix = (f, edit) => { const u = new URL(f, dist); if (existsSync(u)) writeFileSync(u, JSON.stringify(edit(JSON.parse(readFileSync(u, 'utf8'))))); };
+  fix('media.json', (m) => ({ ...m, items: keepOutlets(m.items || [], ok), feeds: (m.feeds || []).filter((x) => ok(x.outlet)), status: (m.status || []).filter((x) => ok(x.outlet)) }));
+  fix('incidents.json', (d) => ({ ...d, items: [...(d.items || []).filter((x) => x.src !== 'media'), ...keepOutlets((d.items || []).filter((x) => x.src === 'media'), ok)] }));
+}
 // ICSEA is ACARA's and not under the NSW school data's licence: never published, even from an older schools.json.
 if (existsSync(new URL('schools.json', dist))) {
   const s = JSON.parse(readFileSync(new URL('schools.json', dist), 'utf8'));

@@ -291,7 +291,9 @@ out.length = 0; out.push(...merged);
 // outlets we no longer read, so a removed feed can't come back through an outage.
 const tried = status.filter((x) => !x.skipped);
 if (tried.length && !tried.some((x) => x.ok)) {
-  await writeFile(new URL('../data/media.json', import.meta.url), JSON.stringify({ ...prevFile, items: prev }));
+  // The feed list and status are this run's: the old file's lists still name outlets we no longer read.
+  const feeds = FEEDS.map(({ outlet, lang, home, group, state }) => ({ outlet, lang, home, ...(group && { group, state }) }));
+  await writeFile(new URL('../data/media.json', import.meta.url), JSON.stringify({ ...prevFile, items: prev, feeds, status }));
   console.error('every feed failed; keeping the previous file'); process.exit(1);
 }
 await writeFile(new URL('../data/media.json', import.meta.url), JSON.stringify({ updated: new Date().toISOString(), status, feeds: FEEDS.map(({ outlet, lang, home, group, state }) => ({ outlet, lang, home, ...(group && { group, state }) })), items: out }));

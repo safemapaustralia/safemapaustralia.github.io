@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Fixed: police news had stopped updating (a code slip in the last release). A removed outlet no longer shows as "not reachable", and old data files can't bring removed outlets back. QLDTraffic is no longer read: its shared key is over quota most runs, and drivers get the same closures in Google Maps and Waze.
 - Travel is now a section of the map, after Schools: pick a month and the 50 places are listed best first, with pins coloured by how good the month is. Each place still has its own page. The home page is now Area safety.
 - Travel pages credit Open-Meteo and Copernicus (CAMS air quality, ERA5 climate), and photo credits note that pictures are resized.
 - New: travel pages. /travel/ lists 50 places across Australia; pick a month and the best ones come first. Each place (/travel/cairns/ and so on, in English and Chinese) has the month-by-month weather, school and public holidays, seasonal risks (stingers, cyclones, bushfire seasons, crocodiles, snow chains, heat) with the official page for each, the weather now and this week, recent warnings within 60 km and a box for visitors' notes. Holidays and risks come from state government pages; climate from Open-Meteo (ERA5); photos from Wikimedia Commons with credits.

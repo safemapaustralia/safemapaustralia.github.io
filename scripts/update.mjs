@@ -37,7 +37,7 @@ if (unreachable.length) { console.error(`live site files unreachable: ${unreacha
 const have = (f) => existsSync(new URL(f, data));
 
 // How often each feed is read, in minutes. Set from how fast the data really changes and what each
-// provider allows: a 15-minute cron with everything every run used up the QLDTraffic key in a day.
+// provider allows: a 15-minute cron with everything every run would use up free quotas.
 const force = process.env.FORCE === 'all';
 const runsUrl = new URL('runs.json', data);
 let runs = {}; try { runs = JSON.parse((await import('node:fs')).readFileSync(runsUrl, 'utf8')); } catch {}
@@ -60,7 +60,7 @@ const JOBS = [
   ['fetch.mjs', every(15 * MIN), ['news.json']], // police news + live emergencies: fires and floods need to be current
   ['media.mjs', every(30 * MIN, 'news'), ['media.json']], // 60 outlet RSS feeds
   ['incidents.mjs', every(30 * MIN, 'news'), ['incidents.json']], // built from news and media, no API of its own
-  ['roads.mjs', every(15 * MIN, 'roads'), ['roads.json']], // road and transit alerts; QLDTraffic at most 96 calls a day
+  ['roads.mjs', every(15 * MIN, 'roads'), ['roads.json']], // road and transit alerts
   ['hotspots.mjs', every(30 * MIN), ['hotspots.json']], // satellite passes are hours apart
   ['air.mjs', every(HOUR), ['air.json']], // hourly averages
   ['beaches.mjs', every(3 * HOUR), ['beaches.json']], // Beachwatch NSW: pollution forecast is issued daily, samples weekly

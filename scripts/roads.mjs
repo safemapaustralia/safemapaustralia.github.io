@@ -1,6 +1,6 @@
 // Live road events and public transport alerts from feeds that are open without a key.
-// QLD roads: QLDTraffic API v2 (TMR, CC BY 4.0). Set QLDTRAFFIC_KEY to our own key(s); the fallback is the
-// shared key from the API docs, which runs out of quota when many sites use it (HTTP 429).
+// QLD roads (QLDTraffic) are not read: without our own key the shared one is over quota most runs, and
+// drivers get the same closures in Google Maps and Waze, so a key isn't worth asking for (Dec 2026).
 // WA roads: Main Roads WA WebEOC incidents and closures (ArcGIS, CC BY 4.0, no key).
 // SA outback roads: DIT Outback Road Warnings (ArcGIS, CC BY, no key): closed and 4WD-only sections.
 // Transit alerts (GTFS-realtime): TransLink SEQ, Adelaide Metro. (BoM flood warnings are not used: the Bureau's
@@ -18,8 +18,7 @@ import { waItem, outbackItem } from './lib/road-feeds.mjs';
 import { readFile } from 'node:fs/promises';
 
 const UA = { 'User-Agent': 'SafeMapAustralia/1.0 (+https://safemapaustralia.github.io)' };
-// QLDTRAFFIC_KEY holds one key or several, comma-separated (a GitHub secret, never in the repo). Runs take
-// turns between keys, and a key that answers 429 (over quota) hands over to the next.
+// TFNSW_KEY and TRANSPORT_VIC_KEY hold one key or several, comma-separated (GitHub secrets, never in the repo).
 const keys = (v) => (v || '').split(',').map((k) => k.trim()).filter(Boolean);
 const TFNSW_KEYS = keys(process.env.TFNSW_KEY), VIC_KEYS = keys(process.env.TRANSPORT_VIC_KEY);
 // Try each key in turn (starting from a different one each quarter hour) until one works.
@@ -29,21 +28,11 @@ async function withKeys(list, fn) {
   for (let i = 0; i < list.length; i++) { try { return await fn(list[(start + i) % list.length]); } catch (e) { err = e; } }
   throw err;
 }
-const QLD_KEYS = (process.env.QLDTRAFFIC_KEY || '3e83add325cbb69ac4d8e5bf433d770b').split(',').map((k) => k.trim()).filter(Boolean);
-const keyStart = Math.floor(Date.now() / 900e3) % QLD_KEYS.length;
 // JSON or a clear error: a quota or server error must fail the source, not crash halfway through it.
 async function getJson(url) {
   const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(30000) });
   if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status });
   return res.json();
-}
-async function qldJson(path) {
-  let last;
-  for (let i = 0; i < QLD_KEYS.length; i++) {
-    try { return await getJson(`https://api.qldtraffic.qld.gov.au${path}?apikey=${QLD_KEYS[(keyStart + i) % QLD_KEYS.length]}`); }
-    catch (e) { last = e; if (e.status !== 429) throw e; }
-  }
-  throw last;
 }
 const items = [], status = [];
 const r4 = (n) => Math.round(n * 1e4) / 1e4;
@@ -56,41 +45,6 @@ function point(g) {
     : g.type === 'MultiLineString' ? g.coordinates[0][Math.floor(g.coordinates[0].length / 2)]
     : g.type === 'GeometryCollection' ? point(g.geometries[0]) && [point(g.geometries[0])[1], point(g.geometries[0])[0]] : null;
   return c ? [r4(c[1]), r4(c[0])] : null;
-}
-
-async function qld() {
-  const d = await qldJson('/v2/events');
-  let n = 0;
-  for (const f of d.features) {
-    const p = f.properties;
-    if (p.status !== 'Published') continue;
-    const closed = /closure/i.test(p.impact?.impact_type || '');
-    // "incident" is something that just happened on the road; long-running damage and conditions are "hazard".
-    const now = /crash|stationary|signal fault|emergency roadworks|poor visibility|debris|animal|fire/i.test(`${p.event_type} ${p.event_subtype}`);
-    const type = p.event_type === 'Roadworks' ? 'roadworks' : p.event_type === 'Flooding' ? 'flood' : p.event_type === 'Special event' ? 'event'
-      : now ? 'incident' : closed ? 'closure' : 'hazard';
-    const rs = p.road_summary || {};
-    const nsw = /^(nsw|new south wales)$/i.test(String(rs.local_government_area || '').trim());
-    const end = Date.parse(p.duration?.end);
-    const item = {
-      type, kind: p.event_subtype && p.event_subtype !== 'N/A' ? p.event_subtype : p.event_type,
-      title: [rs.road_name, rs.locality].map((s) => String(s || '').replace(/\s+/g, ' ').trim()).filter(Boolean).join(', ') || p.event_type,
-      status: [p.impact?.impact_subtype, p.advice].filter(Boolean).join(' · '),
-      // QLDTraffic also carries NSW Live Traffic events; their council field just says "Nsw".
-      place: rs.locality || '', state: nsw ? 'NSW' : 'QLD', at: point(f.geometry),
-      date: p.last_updated || p.duration?.start, since: p.duration?.start, until: Number.isFinite(end) ? new Date(end).toISOString() : null,
-      // Extra detail for the item page: direction, where exactly, expected delay, council area, official photo.
-      dir: [p.impact?.direction, p.impact?.towards && `→ ${p.impact.towards}`].filter((v) => v && v !== 'N/A').join(' '),
-      desc: p.description || '', delay: p.impact?.delay || '', lga: nsw ? '' : rs.local_government_area || '', img: typeof p.image === 'string' ? p.image : '',
-      source: 'QLDTraffic', link: 'https://qldtraffic.qld.gov.au/',
-    };
-    if (isOver(item)) continue;
-    // Planned works that start later (more than 2 hours away) are not a road condition today.
-    if (Date.parse(item.since) > Date.now() + 2 * 36e5) continue;
-    items.push(item);
-    n++;
-  }
-  return n;
 }
 
 // An ArcGIS layer as GeoJSON in WGS84: every feature, every field.
@@ -172,7 +126,6 @@ async function gtfsAlerts(url, state, source, home, headers = {}) {
 }
 
 const jobs = [
-  ['QLDTraffic', qld],
   ['Main Roads WA', wa],
   ['SA Outback Road Warnings', outback],
   ['TransLink', () => gtfsAlerts('https://gtfsrt.api.translink.com.au/api/realtime/SEQ/alerts', 'QLD', 'TransLink', 'https://translink.com.au/updates')],
@@ -188,7 +141,7 @@ const jobs = [
 ];
 // A source that fails keeps its items from the last good run for up to 6 hours, marked stale, so one
 // outage or quota error doesn't empty the map. `last` is when the source last worked.
-const SOURCE_OF = { QLDTraffic: 'QLDTraffic', TransLink: 'TransLink', 'Adelaide Metro': 'Adelaide Metro',
+const SOURCE_OF = { TransLink: 'TransLink', 'Adelaide Metro': 'Adelaide Metro',
   'Transport for NSW': 'Transport for NSW', 'Transport Victoria': 'Transport Victoria', 'Main Roads WA': 'Main Roads WA', 'SA Outback Road Warnings': 'SA Outback Road Warnings' };
 const prev = await readFile(new URL('../data/roads.json', import.meta.url), 'utf8').then(JSON.parse, () => ({ status: [], items: [] }));
 const now = new Date().toISOString();

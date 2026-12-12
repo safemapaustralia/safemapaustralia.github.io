@@ -52,6 +52,27 @@ async function geocode(name, state) {
   return LOC.get(`${name.toLowerCase()}|${state}`) || null;
 }
 
+async function readFeed(src) {
+  const res = await fetch(src.feed, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(20000) });
+  if (!res.ok) throw new Error(`${src.state} ${res.status}`);
+  const xml = await res.text();
+  return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, item]) => {
+    const title = text(tag(item, 'title'));
+    const body = text(tag(item, 'content:encoded') || tag(item, 'description'));
+    const date = new Date(text(tag(item, 'pubDate')) || text(tag(item, 'dc:date')));
+    const summary = excerpt(body);
+    return {
+      state: src.state, source: src.name, title, summary,
+      place: policePlace(title, src.state) || guessPlace(title, summary),
+      guessed: !policePlace(title, src.state),
+      // Rough category, for filtering only: from the title, the summary only when the title has no category word.
+      category: policeCategory(title, summary),
+      date: isNaN(date) ? null : date.toISOString(),
+      link: text(tag(item, 'link')),
+    };
+  }).filter((x) => x.title && x.link);
+}
+
 const items = [];
 const status = [];
 // The previous file: a feed that fails this run keeps what it said last time (police news for a day,

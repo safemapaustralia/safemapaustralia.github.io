@@ -8,7 +8,6 @@ Every hosted run (GitHub Actions, on each push or by hand) calls only what is du
 | `media.mjs` | No news outlet feeds: none of the outlets' terms allowed headlines on a public site, and YouTube's robots.txt disallows channel feeds (checked Dec 2026, reasons in `scripts/media-feeds.mjs`) | none | 30 min | 0 | A feed is added only with a licence or written permission. A removed feed's stories leave `media.json` and the incident archive (`scripts/lib/outlets.mjs`). |
 | `media.mjs` | ACSC (ASD's Australian Cyber Security Centre) alerts RSS, `https://www.cyber.gov.au/rss/alerts` | none | 60 min (`every: 60` in `media-feeds.mjs`) | 24 | CC BY 4.0. Shown in News under Cyber, national (no map position), not archived as incidents. |
 | `incidents.mjs` | reads `news.json` + `media.json` | — | 30 min | 0 | Local only. |
-| `roads.mjs` | QLDTraffic events v2 | `QLDTRAFFIC_KEY` | 15 min | 96 | The shared key from the docs runs out (HTTP 429). Ask QLDTraffic@tmr.qld.gov.au for our own key. |
 | `roads.mjs` | Transport for NSW GTFS-realtime alerts (trains, buses, light rail, ferries, Metro) | `TFNSW_KEY` | 15 min | 96 | Off until a key is set. Free key: register at opendata.transport.nsw.gov.au, add an application. |
 | `roads.mjs` | Transport Victoria GTFS-realtime service alerts (metro trains, trams, buses) | `TRANSPORT_VIC_KEY` | 15 min | 288 (3 feeds) | Off until a key is set. Free key from the Transport Victoria Open Data Portal (opendata.transport.vic.gov.au); limit about 24 calls a minute. |
 | `roads.mjs` | TransLink SEQ, Adelaide Metro (GTFS-realtime alerts) | none | 15 min | ~190 | Open feeds. |
@@ -34,6 +33,7 @@ Every source must work and its terms must clearly allow automated reading and sh
 - BoM weather and flood warnings: the anonymous FTP products are for personal use; redistribution needs a registered service.
 - VicEmergency, Emergency WA, TasALERT, ACT ESA live feeds: no clear licence for republishing.
 - QPWS park alerts: licence couldn't be confirmed. Travel pages link to each state's park alerts page instead (`content/travel/parkpages.json`).
+- QLDTraffic: the shared key from its docs is over quota most runs, and drivers get the same closures in Google Maps and Waze, so we didn't ask for our own key.
 - ICSEA (school index): ACARA's terms.
 - Nominatim (OpenStreetMap geocoding): its policy doesn't suit regular bulk lookups. Places now come from the ABS localities list.
 
@@ -49,7 +49,6 @@ Set in GitHub: Settings → Secrets and variables → Actions → Secrets. All o
 
 | Secret | Used by | Free tier |
 |---|---|---|
-| `QLDTRAFFIC_KEY` | `roads.mjs` | Free on request from TMR. |
 | `TFNSW_KEY` | `roads.mjs` | Free, Transport for NSW Open Data Hub. Comma-separate several. |
 | `TRANSPORT_VIC_KEY` | `roads.mjs` | Free, Transport Victoria Open Data Portal. Comma-separate several. |
 | `AZURE_TRANSLATOR_KEY`, `AZURE_TRANSLATOR_REGION` | `translate.mjs` | 2M characters a month (F0). First choice. |

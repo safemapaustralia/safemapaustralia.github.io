@@ -62,7 +62,7 @@ function placeBox(x) {
 }
 // Grey placeholder rows while a large file loads, instead of an empty panel.
 const skeleton = (n) => `<div class="skel" aria-busy="true" aria-label="${t().loading}">${'<div class="skel-row"><i></i><div><b></b><b></b></div></div>'.repeat(n)}</div>`;
-// The agency's own photo of the spot, when the event comes with one (QLDTraffic).
+// The agency's own photo of the spot, when the event comes with one.
 function camBox(x) {
   return x.img ? `<figure class="cam"><img src="${esc(x.img)}" alt="" loading="lazy"><figcaption>${t().camOfficial} · ${esc(x.source || '')}</figcaption></figure>` : '';
 }
@@ -573,7 +573,7 @@ const LAYERS = { live: ['hot', 'air', 'beach'], roads: ['crash', 'cam'] };
 const layOn = (k) => (k === 'hot' ? hotOn : lay[k]);
 // Which states each dataset covers; used to warn before and after a state is picked.
 // live: state emergency services we read; roads: live road and transit feeds.
-const COVER = { beach: ['NSW'], live: ['NSW', 'QLD'], roads: ['QLD', 'SA', 'WA'], transit: ['QLD', 'SA'], schools: ['NSW', 'VIC', 'QLD'], safety: ['NSW', 'VIC', 'QLD', 'SA', 'ACT', 'NT'], air: ['NSW', 'QLD', 'ACT'], cam: ['NSW'], crash: ['NSW', 'VIC', 'QLD', 'SA'] };
+const COVER = { beach: ['NSW'], live: ['NSW', 'QLD'], roads: ['SA', 'WA'], transit: ['QLD', 'SA'], schools: ['NSW', 'VIC', 'QLD'], safety: ['NSW', 'VIC', 'QLD', 'SA', 'ACT', 'NT'], air: ['NSW', 'QLD', 'ACT'], cam: ['NSW'], crash: ['NSW', 'VIC', 'QLD', 'SA'] };
 const pickedState = () => $('state').value || scope?.state || '';
 // A state also counts as covered when the current data has items there.
 const dataStates = (k) => (k === 'live' ? news.live : k === 'roads' ? roads.items.filter((x) => !TRANSIT.has(x.type)) : k === 'transit' ? roads.items.filter((x) => TRANSIT.has(x.type)) : []).map((x) => x.state);
@@ -2054,7 +2054,7 @@ function sourceGroups() {
   const vid = uniq(feeds.filter((f) => /youtube/.test(f.home || ''))).map((f) => srcRow(f.outlet, W.video, 'yt', one(f), f.home)).join('');
   const rs = (n) => { const s = (roads.status || []).find((x) => x.name === n); return s && { ok: s.ok, n: s.n, last: s.last }; };
   spGroup = 'roads';
-  const road = [['QLDTraffic', W.roads, 'cc', rs('QLDTraffic'), 'https://qldtraffic.qld.gov.au'], ['TransLink', W.transit, 'cc', rs('TransLink'), 'https://translink.com.au'],
+  const road = [['TransLink', W.transit, 'cc', rs('TransLink'), 'https://translink.com.au'],
     ['Main Roads WA', W.roads, 'cc', rs('Main Roads WA'), 'https://www.mainroads.wa.gov.au/travelmap/'], ['SA Outback Road Warnings', W.outback, 'cc', rs('SA Outback Road Warnings'), 'https://www.dit.sa.gov.au/outbackroads'],
     ['Adelaide Metro', W.transit, 'cc', rs('Adelaide Metro'), 'https://www.adelaidemetro.com.au'],
     ['Transport for NSW', W.cams, 'cc', null, 'https://opendata.transport.nsw.gov.au']].map((r) => srcRow(...r)).join('');

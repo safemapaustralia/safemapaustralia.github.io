@@ -22,7 +22,7 @@ The scripts in `scripts/` each write one file to `data/`:
 | `fetch.mjs` | `news.json` | Police news feeds, NSW RFS and Queensland Fire Department |
 | `media.mjs` | `media.json` | Advisory RSS feeds whose licence allows it (news outlets' terms don't; see `scripts/media-feeds.mjs`) |
 | `incidents.mjs` | `incidents.json` | 90-day archive of crime reports from the two files above |
-| `roads.mjs` | `roads.json` | QLDTraffic, TransLink, Adelaide Metro, Main Roads WA, SA outback roads |
+| `roads.mjs` | `roads.json` | TransLink, Adelaide Metro, Main Roads WA, SA outback roads |
 | `translate.mjs` | `translations.json` | Headline translations (Azure, DeepL, Google or MyMemory) |
 | `hotspots.mjs` | `hotspots.json` | Digital Earth Australia hotspots |
 | `air.mjs` | `air.json` | State air quality monitoring |

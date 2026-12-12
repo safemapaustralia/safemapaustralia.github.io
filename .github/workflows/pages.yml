@@ -46,7 +46,6 @@ jobs:
           SITE_URL: ${{ vars.SITE_URL }}
           FORCE: ${{ inputs.force && 'all' || '' }}
           # API keys live only in repository secrets (see docs/data-sources.md); all optional.
-          QLDTRAFFIC_KEY: ${{ secrets.QLDTRAFFIC_KEY }}
           TFNSW_KEY: ${{ secrets.TFNSW_KEY }}
           TRANSPORT_VIC_KEY: ${{ secrets.TRANSPORT_VIC_KEY }}
           AZURE_TRANSLATOR_KEY: ${{ secrets.AZURE_TRANSLATOR_KEY }}
