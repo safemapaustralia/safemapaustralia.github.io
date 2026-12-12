@@ -131,6 +131,8 @@ const rel = (iso) => {
   if (m < 24 * 60) return rtf.format(-Math.round(m / 60), 'hour');
   return fmt(iso, { day: 'numeric', month: 'short' });
 };
+// "6:19 pm" today; with the date once the data is from an earlier day, so old data never looks fresh.
+const updAt = (iso) => (dayKey(new Date(iso)) === dayKey(new Date()) ? fmt(iso, { hour: 'numeric', minute: '2-digit' }) : fmt(iso, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }));
 const num = (n) => Number(n).toLocaleString(lang);
 
 // ---------- cover art ----------
@@ -456,9 +458,9 @@ function renderNews() {
     + (src !== 'police' && langs.length > 1 ? pill('lang', mediaLang, ['', ...langs].map((l) => [l, l ? t().langNames[l] || l : t().allLangs]), '', t().pLang) : '');
   const base = newsFiltered(true);
   const counts = Object.fromEntries(CATS.map((c) => [c, base.filter((i) => i.x.category === c).length]));
-  $('cats').innerHTML = `<button class="chip ${!cat ? 'on' : ''}" data-c="">${t().all} <em>${base.length}</em></button>` +
+  $('cats').innerHTML = `<button class="chip ${!cat ? 'on' : ''}" aria-pressed="${!cat}" data-c="">${t().all} <em>${base.length}</em></button>` +
     CATS.filter((c) => counts[c] || c === cat).map((c) =>
-      `<button class="chip ${c === cat ? 'on' : ''}" data-c="${c}"><span class="dot" style="--c:var(--c-${c})"></span>${t().cat[c]} <em>${counts[c]}</em></button>`).join('');
+      `<button class="chip ${c === cat ? 'on' : ''}" aria-pressed="${c === cat}" data-c="${c}"><span class="dot" style="--c:var(--c-${c})"></span>${t().cat[c]} <em>${counts[c]}</em></button>`).join('');
   let items = newsFiltered(false);
   // A story placed only at a city's centre (approx) has no real distance: it sorts as if 15 km further away.
   const away = (x) => (x.at ? km(here, x.at) + (x.approx ? 15 : 0) : 1e9);
@@ -482,7 +484,7 @@ function renderNews() {
   if (mb) { nObs ??= new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { nObs.unobserve(e.target); e.target.click(); } }), { rootMargin: '400px' }); nObs.observe(mb); }
   const on = [range && ['range', t().range[range]], src && ['src', t().srcs[src]], mediaLang && ['ml', t().langNames[mediaLang] || mediaLang],
     cat && ['cat', t().cat[cat]], here && ['here', t().near], kw && ['q', `“${kw}”`]];
-  $('meta').innerHTML = `${t().count.replace('{n}', items.length)}${applied(on, 'news')}${news.updated ? `<span class="upd">${t().updated.replace('{t}', fmt(news.updated, { hour: 'numeric', minute: '2-digit' }))}</span>` : ''}`;
+  $('meta').innerHTML = `${t().count.replace('{n}', items.length)}${applied(on, 'news')}${news.updated ? `<span class="upd">${t().updated.replace('{t}', updAt(news.updated))}</span>` : ''}`;
 }
 
 // ---------- live ----------
@@ -512,27 +514,49 @@ let liveMinor = false;
 let hot = null, hotOn = true, hotHours = 6; // 6 h by default: a day of hotspots covers the whole north
 // Map layers per section, switched from one floating panel (like the layer button on Google Maps / Windy).
 let air = null, cams = null;
-const lay = { air: true, crash: false, cam: true }; // crash heat off by default: it hid the live alerts
+// Beach water starts on in the swimming season (Nov–Mar), when most beach visits and drownings happen (Royal Life Saving).
+const summer = () => [10, 11, 0, 1, 2].includes(new Date().getMonth());
+const lay = { air: true, crash: false, cam: true, beach: summer() }; // crash heat off by default: it hid the live alerts
 const AIR_C = ['', '#2f9e44', '#e0a100', '#f76707', '#e03131', '#862e9c'];
-const LAYERS = { live: ['hot', 'air'], roads: ['crash', 'cam'] };
+const LAYERS = { live: ['hot', 'air', 'beach'], roads: ['crash', 'cam'] };
 const layOn = (k) => (k === 'hot' ? hotOn : lay[k]);
 // Which states each dataset covers; used to warn before and after a state is picked.
 // live: state emergency services we read; roads: live road and transit feeds.
-const COVER = { live: ['NSW', 'VIC', 'QLD', 'WA', 'TAS', 'ACT'], roads: ['QLD', 'SA'], transit: ['QLD', 'SA'], schools: ['NSW', 'VIC', 'QLD'], safety: ['NSW', 'VIC', 'QLD', 'SA', 'ACT'], air: ['NSW', 'QLD', 'ACT'], cam: ['NSW'], crash: ['NSW', 'VIC', 'QLD', 'SA'] };
+const COVER = { beach: ['NSW'], live: ['NSW', 'VIC', 'QLD', 'SA', 'WA', 'TAS', 'NT', 'ACT'], roads: ['QLD', 'SA'], transit: ['QLD', 'SA'], schools: ['NSW', 'VIC', 'QLD'], safety: ['NSW', 'VIC', 'QLD', 'SA', 'ACT'], air: ['NSW', 'QLD', 'ACT'], cam: ['NSW'], crash: ['NSW', 'VIC', 'QLD', 'SA'] };
 const pickedState = () => $('state').value || scope?.state || '';
-const lacks = (k, st = pickedState()) => !!(st && COVER[k] && !COVER[k].includes(st));
+// A state also counts as covered when the current data has items there (BoM floods in NSW on Roads, say).
+const dataStates = (k) => (k === 'live' ? news.live : k === 'roads' ? roads.items.filter((x) => !TRANSIT.has(x.type)) : k === 'transit' ? roads.items.filter((x) => TRANSIT.has(x.type)) : []).map((x) => x.state);
+const cov = (k) => (COVER[k] ? [...new Set([...COVER[k], ...dataStates(k)])].filter(Boolean) : null);
+const lacks = (k, st = pickedState()) => { const c = cov(k); return !!(st && c && !c.includes(st)); };
 function gapNote(k) {
   const st = pickedState(); if (!lacks(k, st)) return '';
-  const has = COVER[k].map(stName).join(t().listSep);
+  const has = cov(k).map(stName).join(t().listSep);
   return `<div class="gap-card"><b>${t().gapTitle.replace('{s}', stName(st))}</b><p>${t().gapHas.replace('{l}', has)}</p>
-    <div class="gap-go">${COVER[k].map((x) => `<button class="chip" data-gap-st="${x}">${stName(x)}</button>`).join('')}</div></div>`;
+    <div class="gap-go">${cov(k).map((x) => `<button class="chip" data-gap-st="${x}">${stName(x)}</button>`).join('')}</div></div>`;
 }
 function renderLayers() {
   const ks = LAYERS[tab] || [];
   $('layers').hidden = !ks.length;
-  const n = { hot: hot ? hotPoints().length : null, air: air ? airPoints().length : null, crash: crashes ? crashes.points.length : null, cam: cams ? camPoints().length : null };
+  const n = { beach: beaches ? beachPoints().length : null, hot: hot ? hotPoints().length : null, air: air ? airPoints().length : null, crash: crashes ? crashes.points.length : null, cam: cams ? camPoints().length : null };
   $('layers').innerHTML = `<button class="lay-head" data-lay-open aria-expanded="${$('layers').classList.contains('open')}">${t().layersTitle} <em>${ks.filter(layOn).length}/${ks.length}</em></button>` + ks.map((k) => `<button class="lay ${layOn(k) ? 'on' : ''}" data-lay="${k}" aria-pressed="${layOn(k)}">
     <span class="lsw lsw-${k}"></span><span class="lt">${t().lay[k]}</span>${lacks(k) ? `<em class="nd" title="${t().gapHas.replace('{l}', COVER[k].map(stName).join(t().listSep))}">${t().noDataShort}</em>` : n[k] != null ? `<em>${num(n[k])}</em>` : ''}<span class="tog"></span></button>`).join('');
+}
+let beaches = null;
+const BEACH_C = { Likely: '#e03131', Possible: '#e0a100', Unlikely: '#2f9e44' };
+const beachPoints = () => (beaches?.items || []).filter((p) => p.at && (!$('state').value || $('state').value === 'NSW') && inScope(p.at));
+// Beachwatch NSW: today's pollution forecast (mostly after rain) and the long-term water grade per beach.
+function beachCard() {
+  if (!beaches) return '';
+  const pts = beachPoints(); if (!pts.length) return '';
+  const bad = pts.filter((p) => p.forecast === 'Likely' || p.forecast === 'Possible').sort((a, b) => (a.forecast === 'Likely' ? -1 : 0) - (b.forecast === 'Likely' ? -1 : 0));
+  const poor = pts.filter((p) => p.grade === 'Poor' || p.grade === 'Bad');
+  const head = bad.length ? t().beachBad.replace('{n}', bad.length) : t().beachOk;
+  const rows = (bad.length ? bad : poor).slice(0, 4);
+  return `<details class="aircard glance${lay.beach ? '' : ' off'}" data-g="beach"${glanceOpen.beach ? ' open' : ''}>
+    <summary class="g-sum"><i class="g-dot" style="background:${bad.some((p) => p.forecast === 'Likely') ? BEACH_C.Likely : bad.length ? BEACH_C.Possible : BEACH_C.Unlikely}"></i><span class="g-lab">${t().beachTitle}</span><b>${head}</b><small>${t().beachSub.replace('{n}', pts.length)}</small></summary>
+    <div class="air-worst">${rows.map((p) => `<button class="aw" data-air="${p.at.join(',')}"><i style="background:${BEACH_C[p.forecast] || '#868e96'}"></i><span>${esc(p.name)}<small>${t().beachGrade}: ${t().grade[p.grade] || '–'}</small></span><em>${p.forecast ? t().fc[p.forecast] : t().fc.none}</em></button>`).join('')}</div>
+    <p class="hot-note">${t().beachNote}</p>
+  </details>`;
 }
 const airPoints = () => (air?.points || []).filter((p) => (!$('state').value || p.state === $('state').value) && inScope(p.at));
 const camPoints = () => (cams?.points || []).filter((p) => (!$('state').value || $('state').value === 'NSW') && inScope(p.at));
@@ -541,6 +565,8 @@ function applyExtraLayers() {
   if (!map?.getSource('air')) return;
   map.getSource('air').setData(geoOf(airPoints(), (p) => ({ v: Math.round(p.pm25), c: p.cat, n: p.name, st: p.state, t: p.time })));
   map.getSource('cams').setData(geoOf(camPoints(), (p) => ({ ty: p.type, n: p.road, pl: p.place, sz: p.school ? 1 : 0 })));
+  map.getSource('beach')?.setData(geoOf(beachPoints(), (p) => ({ n: p.name, f: p.forecast || '', g: p.grade || '' })));
+  if (map.getLayer('beach-pt')) map.setLayoutProperty('beach-pt', 'visibility', tab === 'live' && lay.beach ? 'visible' : 'none');
   for (const id of ['air-pt', 'air-lb']) map.setLayoutProperty(id, 'visibility', tab === 'live' && lay.air ? 'visible' : 'none');
   for (const id of ['cam-pt', 'cam-lb']) map.setLayoutProperty(id, 'visibility', tab === 'roads' && lay.cam ? 'visible' : 'none');
   for (const id of ['crash-heat', 'crash-pt']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', tab === 'roads' && lay.crash ? 'visible' : 'none');
@@ -561,7 +587,7 @@ function airCard() {
   </details>`;
 }
 // Hotspot and air cards start folded to one line each, so live incidents stay at the top of the list.
-const glanceOpen = { hot: false, air: false };
+const glanceOpen = { hot: false, air: false, beach: false };
 document.addEventListener('toggle', (e) => { const g = e.target.dataset?.g; if (g) glanceOpen[g] = e.target.open; }, true);
 const HOT_STATES = ['WA', 'NT', 'QLD', 'NSW', 'VIC', 'SA', 'TAS', 'ACT'];
 const hotPoints = () => (hot?.points || []).filter((p) => p[3] <= hotHours && (!$('state').value || p[4] === $('state').value) && inScope([p[0], p[1]]));
@@ -594,11 +620,11 @@ function renderLive() {
   const st = $('state').value;
   const base = news.live.filter((x) => !st || x.state === st);
   const types = ['fire', 'flood', 'road', 'live'].filter((k) => base.some((x) => coverKey(x, 'live') === k));
-  $('livef').innerHTML = `<div class="chips">${['', ...LEVELS].filter((l) => !l || base.some((x) => x.level === l)).map((l) => `<button class="chip ${l === liveLevel ? 'on' : ''}" data-lv="${l}">${l ? `<span class="dot" style="--c:var(--l-${l})"></span>${t().level[l]} <em>${base.filter((x) => x.level === l).length}</em>` : `${t().all} <em>${base.filter((x) => liveMinor || x.level !== 'info').length}</em>`}</button>`).join('')}</div>
+  $('livef').innerHTML = `<div class="chips">${['', ...LEVELS].filter((l) => !l || base.some((x) => x.level === l)).map((l) => `<button class="chip ${l === liveLevel ? 'on' : ''}" aria-pressed="${l === liveLevel}" data-lv="${l}">${l ? `<span class="dot" style="--c:var(--l-${l})"></span>${t().level[l]} <em>${base.filter((x) => x.level === l).length}</em>` : `${t().all} <em>${base.filter((x) => liveMinor || x.level !== 'info').length}</em>`}</button>`).join('')}</div>
     <div class="pills">${pill('ltype', liveType, ['', ...types].map((k) => [k, k ? t().liveTypes[k] : t().allTypes]), '', t().pType)}</div>`;
   const items = liveSorted();
   $('livef').innerHTML += `<p class="meta">${t().count.replace('{n}', items.length)}${applied([liveLevel && ['lv', t().level[liveLevel]], liveType && ['lt', t().liveTypes[liveType]], kw && ['q', `“${kw}”`]], 'live')}</p>`;
-  $('live').innerHTML = gapNote('live') + `<div class="glances">${hotCard()}${airCard()}</div>` + (items.map((x, n) => (n === 0 || items[n - 1].level !== x.level) && !liveLevel
+  $('live').innerHTML = gapNote('live') + `<div class="glances">${summer() ? beachCard() + hotCard() : hotCard()}${airCard()}${summer() ? '' : beachCard()}</div>` + (items.map((x, n) => (n === 0 || items[n - 1].level !== x.level) && !liveLevel
       ? `<h4 class="day">${t().level[x.level]} · ${items.filter((y) => y.level === x.level).length}</h4>${liveCard(x)}` : liveCard(x)).join('') || emptyMsg(t().liveNone, () => liveSorted().length))
     + (() => { // the folded routine incidents, or a way to fold them again
       if (liveLevel || kw) return '';
@@ -659,7 +685,7 @@ function roadRow({ kind, i, x, type }) {
 function renderRoads() {
   const all = roadItems();
   const present = new Set([...roads.items.map((x) => x.type), ...(roadLive().length ? ['incident'] : [])]);
-  const cnt = (k) => roads.items.filter((x) => x.type === k && (!$('state').value || x.state === $('state').value)).length + (k === 'incident' ? roadLive().length : 0);
+  const cnt = (k) => { const r0 = roadFilter; roadFilter = k; const n = roadItems().length; roadFilter = r0; return n; }; // same filters as the list (state, map view, search)
   const types = ['', ...ROAD_ORDER.filter((k) => present.has(k) && TRANSIT.has(k) === (tab === 'transit'))]; // trains, trams, buses and ferries have their own tab
   const groups = roadFilter ? [['pick', [roadFilter]]] : tab === 'transit' ? ['train', 'tram', 'ferry', 'bus'].map((k) => [k, [k]]) : ROAD_GROUPS.filter(([g]) => g !== 'slow' && g !== 'transit');
   const body = groups.map(([g, ks]) => {
@@ -676,9 +702,9 @@ function renderRoads() {
     return `<div class="crow"><b>${stName(st)}</b><span class="bar"><i style="width:${Math.min(100, (pts.length / 35000) * 100)}%"></i></span><span>${num(pts.length)}</span><em>${num(fatal)} ${t().crashFatalShort}</em></div>`;
   }).join('') : `<button class="btn" data-croad>${t().crashLoad}</button>`; // 2.6 MB: only on request
   $('roads').innerHTML = gapNote(tab) + `
-    <div class="fbar"><div class="chips">${types.map((k) => `<button class="chip ${k === roadFilter ? 'on' : ''}" data-rt="${k}">${k ? `${icon(k === 'incident' ? 'road' : k, 13)} ${t().roadTypes[k] || k}` : tab === 'transit' ? t().all : t().roadAll} ${k ? `<em>${cnt(k)}</em>` : ''}</button>`).join('')}</div>
+    <div class="fbar"><div class="chips">${types.map((k) => `<button class="chip ${k === roadFilter ? 'on' : ''}" aria-pressed="${k === roadFilter}" data-rt="${k}">${k ? `${icon(k === 'incident' ? 'road' : k, 13)} ${t().roadTypes[k] || k}` : tab === 'transit' ? t().all : t().roadAll} ${k ? `<em>${cnt(k)}</em>` : ''}</button>`).join('')}</div>
     <p class="meta">${t().count.replace('{n}', all.length)}${roadFilter ? ` · <button class="link" data-clear="roads">${t().clear}</button>` : tab === 'transit' ? '' : ` · ${t().roadHidden}`}</p></div>
-    ${body || emptyMsg(t().roadNone, () => roadItems().length)}
+    ${body || emptyMsg(tab === 'transit' ? t().transitNone : t().roadNone, () => roadItems().length)}
     ${tab === 'transit' ? '' : `<section class="rgroup"><h4 class="day">${t().crashTitle}</h4>
       <div class="box"><p class="s2">${t().roadCrashIntro}</p>${yearly}<p class="note">${t().roadSources}</p></div></section>`}`;
 }
@@ -1186,6 +1212,7 @@ function initMap() {
   map.on('moveend', syncUrl);
   let vt = 0;
   map.on('moveend', () => { clearTimeout(vt); vt = setTimeout(onView, 250); });
+  map.once('idle', onView); // a shared link opens zoomed in: the list must follow that first view too
   map.on('render', drawLink); map.on('moveend', () => requestAnimationFrame(drawLink)); map.on('idle', drawLink); // markers reposition during render; drawing on 'move' lagged behind them
   map.on('load', async () => {
     setMapLang();
@@ -1223,6 +1250,17 @@ function initMap() {
       'circle-color': ['match', ['get', 'c'], 1, AIR_C[1], 2, AIR_C[2], 3, AIR_C[3], 4, AIR_C[4], 5, AIR_C[5], '#868e96'],
       'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
     map.addLayer({ id: 'air-lb', type: 'symbol', source: 'air', minzoom: 6.5, layout: { visibility: 'none', 'text-field': ['to-string', ['get', 'v']], 'text-size': 11, 'text-font': ['Noto Sans Bold'], 'text-allow-overlap': true }, paint: { 'text-color': '#fff' } });
+    map.addSource('beach', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({ id: 'beach-pt', type: 'circle', source: 'beach', layout: { visibility: 'none' }, paint: {
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 3.5, 10, 7, 14, 10],
+      'circle-color': ['match', ['get', 'f'], 'Likely', BEACH_C.Likely, 'Possible', BEACH_C.Possible, 'Unlikely', BEACH_C.Unlikely, '#868e96'],
+      'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 } });
+    const btip = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 8 });
+    map.on('mousemove', 'beach-pt', (e) => {
+      const p = e.features[0].properties; map.getCanvas().style.cursor = 'pointer';
+      btip.setLngLat(e.lngLat).setHTML(`<div class="tip"><b>${esc(p.n)}</b><br>${p.f ? t().fc[p.f] : t().fc.none} · ${t().beachGrade}: ${t().grade[p.g] || '–'}</div>`).addTo(map);
+    });
+    map.on('mouseleave', 'beach-pt', () => { map.getCanvas().style.cursor = ''; btip.remove(); });
     map.addSource('cams', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     map.addLayer({ id: 'cam-pt', type: 'circle', source: 'cams', layout: { visibility: 'none' }, paint: {
       'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 3.5, 12, 8], 'circle-color': ['match', ['get', 'ty'], 'redlight', '#5f3dc4', '#1971c2'],
@@ -1360,6 +1398,7 @@ function drawMarkers() {
   if (tab === 'news') newsFiltered(false).forEach(({ kind, i, x }) => add(kind, i, x, css(`--c-${x.category}`)));
   approxCircles = [...cities.values()];
   syncUrl();
+  const dg = document.querySelector('.hs-dg > span'); if (dg) dg.innerHTML = digest(); // the hero count follows filters too
   map.getSource('cities')?.setData({ type: 'FeatureCollection', features: approxCircles.map((c, n) => ({ type: 'Feature', id: n,
     properties: { n: c.n, c: c.color }, geometry: { type: 'Polygon', coordinates: [ringAround(c.item.at, 15)] } })) });
   layoutPins();
@@ -1432,6 +1471,10 @@ function select(kind, i, from) {
     if (!stats) loadStats().then(() => selected && renderDetail()); }
   renderDetail();
   layoutPins();
+  if (narrow()) {
+    if (selected && !history.state?.detail) history.pushState({ detail: 1 }, '', location.href);
+    else if (!selected && history.state?.detail) history.back();
+  }
   if (!selected && map) setTimeout(onView, 300);
   const item = selected && listOf(kind)[i];
   if (item) {
@@ -1527,7 +1570,7 @@ function renderLegend() {
 
 function tabCount(k) {
   if (k === 'news') return news.items.length + media.items.length;
-  if (k === 'live') return news.live.length;
+  if (k === 'live') return news.live.filter((x) => x.level !== 'info').length; // routine incidents are folded away
   if (k === 'roads') return roads.items.filter((x) => ROAD_DEFAULT.has(x.type) && !TRANSIT.has(x.type)).length + roadLive().length;
   if (k === 'transit') return roads.items.filter((x) => TRANSIT.has(x.type)).length;
   return 0;
@@ -1540,7 +1583,14 @@ function emptyMsg(base, countAt) {
     const f0 = follow; follow = false; const all = countAt(); follow = f0;
     if (all) return `<div class="empty scoped"><p>${t().vNone}</p><button class="btn" data-vfollow="0">${t().vAllN.replace('{n}', all)}</button></div>`;
   }
-  if (!scope) return `<p class="empty">${base}</p>`;
+  if (!scope) {
+    // Filters or a search emptied the list: say that, not "nothing is happening", and offer the way back.
+    const filtered = !!kw || (tab === 'news' ? range || src || mediaLang || cat || here : tab === 'live' ? liveLevel || liveType : roadTab() ? roadFilter : false);
+    const st = $('state').value;
+    if (!filtered && !st) return `<p class="empty">${base}</p>`;
+    return `<div class="empty scoped"><p>${kw ? t().noMatchQ.replace('{q}', esc(kw)) : t().noMatch}</p>
+      ${filtered ? `<button class="btn" data-clear="${roadTab() ? 'roads' : tab}">${t().clearFilters}</button>` : ''}${st ? ` <button class="btn ghost" data-gap-st="">${t().allStates}</button>` : ''}</div>`;
+  }
   const r0 = scope.r, wider = RADII.filter((r) => r > r0).map((r) => { scope.r = r; const n = countAt(); return [r, n]; }).find(([, n]) => n);
   scope.r = r0;
   return `<div class="empty scoped"><p>${t().scopeNone.replace('{r}', r0).replace('{p}', esc(scope.name))}</p>
@@ -1564,6 +1614,7 @@ function scopeBar() {
 function setScope(next) {
   scope = next; selected = null; renderDetail();
   drawScope();
+  if (!scope && map) setTimeout(onView, 0); // back to following the map where it is now
   if (scope && map) { const d = scope.r / 111, w = d / Math.cos(scope.at[0] * Math.PI / 180); map.fitBounds([[scope.at[1] - w, scope.at[0] - d], [scope.at[1] + w, scope.at[0] + d]], { padding: 40, duration: 600 }); }
   render();
 }
@@ -1637,6 +1688,7 @@ function vbar() {
 document.addEventListener('keydown', (e) => {
   if ((e.key !== 'Enter' && e.key !== ' ') || !e.target.matches?.('article.card[tabindex]')) return;
   e.preventDefault(); e.target.click();
+  if (selected) requestAnimationFrame(() => $('detail').focus({ preventScroll: true })); // keyboard users land in what they opened
 });
 // Wide list: the panel takes the whole screen and cards flow in columns, to read more at once.
 document.addEventListener('click', (e) => {
@@ -1662,7 +1714,7 @@ function render() {
   $('q').placeholder = narrow() ? t().searchTiny : innerWidth < 1700 ? t().searchShort : t().search; // the long one is cut off in a normal-width header
   $('lang').innerHTML = Object.entries(LANGS).map(([k, v]) => `<button data-lang="${k}" class="${k === lang ? 'on' : ''}">${v.label}</button>`).join('');
   const urgent = news.live.filter((x) => x.level === 'emergency' || x.level === 'watch').length;
-  $('tabs').innerHTML = Object.keys(SECTIONS).map((k) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}" style="--a:${SECTIONS[k].accent}">
+  $('tabs').innerHTML = Object.keys(SECTIONS).map((k) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}"${k === tab ? ' aria-current="page"' : ''} style="--a:${SECTIONS[k].accent}">
     ${k === 'live' && urgent ? '<span class="live-dot"></span>' : ''}${t().tabs[k]}${tabCount(k) ? `<em>${num(tabCount(k))}</em>` : ''}</button>`).join('');
   requestAnimationFrame(() => { const n = $('tabs'), on = n.querySelector('.on'); if (on && n.scrollWidth > n.clientWidth) n.scrollLeft = Math.max(0, on.offsetLeft - (n.clientWidth - on.offsetWidth) / 2); tabsFade(); });
   const rated = stats ? stats.suburbs.filter((x) => x.band).length : '…';
@@ -1709,7 +1761,12 @@ function renderSourcesPage() {
   const feeds = media.feeds || [], mst = media.status || [];
   const one = (f) => { const ss = mst.filter((x) => x.outlet === f.outlet); return ss.length ? { ok: ss.some((x) => x.ok), n: ss.reduce((a, x) => a + (x.kept || 0), 0) } : null; };
   const uniq = (arr) => [...new Map(arr.map((f) => [f.outlet, f])).values()];
-  const med = uniq(feeds.filter((f) => !/youtube/.test(f.home || ''))).map((f) => srcRow(f.outlet + (f.lang !== 'en' ? ` · ${t().langNames[f.lang] || f.lang}` : ''), W.media, 'link', one(f), f.home)).join('');
+  const ls = (n) => { const s = news.status.find((x) => x.name === n); return s && { ok: s.ok, n: s.count }; };
+  const ACSC = 'Australian Cyber Security Centre';
+  const natl = [['Geoscience Australia (earthquakes)', W.quake, 'cc', ls('Geoscience Australia earthquakes'), 'https://earthquakes.ga.gov.au'],
+    ['Bureau of Meteorology (weather warnings)', W.warn, 'gov', ls('Bureau of Meteorology warnings'), 'https://www.bom.gov.au/australia/warnings/'],
+    [ACSC, W.cyber, 'cc', feeds.some((f) => f.outlet === ACSC) ? one(feeds.find((f) => f.outlet === ACSC)) : null, 'https://www.cyber.gov.au/about-us/view-all-content/alerts-and-advisories']].map((r) => srcRow(...r)).join('');
+  const med = uniq(feeds.filter((f) => !/youtube/.test(f.home || '') && f.outlet !== ACSC)).map((f) => srcRow(f.outlet + (f.lang !== 'en' ? ` · ${t().langNames[f.lang] || f.lang}` : ''), W.media, 'link', one(f), f.home)).join('');
   spGroup = 'video';
   const vid = uniq(feeds.filter((f) => /youtube/.test(f.home || ''))).map((f) => srcRow(f.outlet, W.video, 'yt', one(f), f.home)).join('');
   const rs = (n) => { const s = (roads.status || []).find((x) => x.name === n); return s && { ok: s.ok, n: s.n, last: s.last }; };
@@ -1721,6 +1778,7 @@ function renderSourcesPage() {
   spGroup = 'env';
   const env = [['Digital Earth Australia Hotspots', W.hot, 'cc', hot ? { ok: true, n: hot.points?.length } : null, 'https://hotspots.dea.ga.gov.au'], ['NSW Air Quality', W.air, 'cc', as('NSW'), 'https://www.airquality.nsw.gov.au'],
     ['Queensland air monitoring', W.air, 'cc', as('QLD'), 'https://www.data.qld.gov.au'], ['ACT Health air quality', W.air, 'cc', as('ACT'), 'https://www.data.act.gov.au'],
+    ['Beachwatch NSW', W.beach, 'cc', beaches ? { ok: true, n: beaches.items.length } : null, 'https://www.beachwatch.nsw.gov.au'],
     ['NSW Planning (bushfire & flood maps)', W.hz, 'cc', null, 'https://www.planning.nsw.gov.au'], ['Vicmap (bushfire & flood maps)', W.hz, 'cc', null, 'https://www.land.vic.gov.au']].map((r) => srcRow(...r)).join('');
   const crime = [['BOCSAR (NSW)', 'https://www.bocsar.nsw.gov.au'], ['Crime Statistics Agency (VIC)', 'https://www.crimestatistics.vic.gov.au'], ['Queensland Police Service', 'https://www.police.qld.gov.au/maps-and-statistics'],
     ['SA Police via data.sa.gov.au', 'https://data.sa.gov.au'], ['ACT Policing', 'https://www.police.act.gov.au'], ['ABS (population)', 'https://www.abs.gov.au']].map(([n, h]) => srcRow(n, W.crime, 'cc', null, h)).join('');
@@ -1728,7 +1786,7 @@ function renderSourcesPage() {
   const school = [['NSW Department of Education', 'https://data.nsw.gov.au'], ['Victorian Department of Education', 'https://www.education.vic.gov.au'], ['Queensland Department of Education', 'https://www.data.qld.gov.au']].map(([n, h]) => srcRow(n, W.school, 'cc', null, h)).join('');
   spGroup = 'map';
   const mapS = [['OpenStreetMap', W.map, 'odbl', null, 'https://www.openstreetmap.org/copyright'], ['OpenFreeMap', W.tiles, 'odbl', null, 'https://openfreemap.org'], ['Natural Earth', W.outline, 'gov', null, 'https://www.naturalearthdata.com']].map((r) => srcRow(...r)).join('');
-  const groups = [['police', g.police, pol, t().srcPoliceNote], ['emergency', g.emergency, emg], ['media', g.media, med, t().srcMediaNote], ['video', g.video, vid, t().srcVideoNote],
+  const groups = [['police', g.police, pol, t().srcPoliceNote], ['emergency', g.emergency, emg + natl], ['media', g.media, med, t().srcMediaNote], ['video', g.video, vid, t().srcVideoNote],
     ['roads', g.roads, road, t().srcRoadsNote], ['env', g.env, env], ['crime', g.crime, crime], ['school', t().spSchools, school, t().schoolNote], ['map', g.map, mapS]];
   const count = (html) => (html.match(/class="sr"/g) || []).length;
   const total = groups.reduce((n, x) => n + count(x[2]), 0);
@@ -1954,12 +2012,16 @@ $('detail').addEventListener('click', (e) => {
   const st = e.target.closest('[data-step]');
   if (st) { const p = detailPos(), nx = p.list[p.at + +st.dataset.step]; if (nx) { selected = null; select(nx.kind, nx.i, 'step'); } return; }
 });
-function closeArea() { areaName = areaState = null; highlightArea(); render(); $('body').scrollTop = 0; }
+function closeArea() { areaName = areaState = null; highlightArea(); render(); $('body').scrollTop = 0; if (map) setTimeout(onView, 0); }
 addEventListener('keydown', (e) => {
   // Escape with no item open closes the open suburb (Area safety).
   if (e.key === 'Escape' && !selected && !page && areaName && !e.target.matches('input, select')) { closeArea(); return; }
   if (!selected || e.target.matches('input, select')) return;
-  if (e.key === 'Escape') select(selected.kind, selected.i);
+  if (e.key === 'Escape') {
+    const k = `.card[data-kind="${selected.kind}"][data-i="${selected.i}"]`;
+    select(selected.kind, selected.i);
+    document.querySelector(k)?.focus({ preventScroll: true }); // back to where the reader was in the list
+  }
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); $('detail').querySelector(`[data-step="${e.key === 'ArrowDown' ? 1 : -1}"]`)?.click(); }
 });
 $('stats').onclick = (e) => {
@@ -1994,7 +2056,7 @@ $('body').addEventListener('click', (e) => {
   if (c.dataset.clear === 'news') { range = 0; src = ''; mediaLang = ''; cat = ''; here = null; }
   if (c.dataset.clear === 'live') { liveLevel = ''; liveType = ''; liveMinor = false; }
   if (c.dataset.clear === 'news' || c.dataset.clear === 'live') { kw = kws[tab] = ''; const q = $('kq'); if (q) q.value = ''; }
-  if (c.dataset.clear === 'roads') roadFilter = '';
+  if (c.dataset.clear === 'roads') { roadFilter = ''; kw = kws[tab] = ''; const q = $('kq'); if (q) q.value = ''; }
   selected = null; renderDetail(); render();
 });
 $('roads').addEventListener('click', (e) => { const b = e.target.closest('[data-rt]'); if (b) { roadFilter = b.dataset.rt; selected = null; renderDetail(); renderRoads(); drawMarkers(); } });
@@ -2034,17 +2096,34 @@ $('state').oninput = () => {
 };
 $('q').addEventListener('focus', loadStats, { once: true });
 // Searching a suburb: on the safety tab it opens that area; elsewhere it narrows every list to around it.
+// Every suburb and locality in Australia (ABS), for places the crime figures don't cover:
+// QLD is by council, WA/TAS have none, so "Chermside" or "Fremantle" must still be found. 600 KB, on demand.
+let localities = null, localitiesLoading = null;
+const loadLocalities = () => (localitiesLoading ??= getData('/localities.json', ['items']).then((d) => { localities = d?.items || []; return localities; }));
+const baseName = (n) => n.replace(/\s*\(.*\)$/, '');
+function findLocality(v, st) {
+  const q = v.toLowerCase();
+  const hits = (localities || []).filter((r) => r[0].toLowerCase() === q || baseName(r[0]).toLowerCase() === q);
+  return hits.sort((a, b) => (b[1] === st) - (a[1] === st))[0] || null;
+}
 async function pickPlace(name, state) {
-  if (tab === 'safety') return openArea(name, state);
-  await loadStats();
-  const s = stats.suburbs.find((x) => x.name === name && x.state === state);
-  const at = s && areaCentre(s);
-  if (at) setScope({ name, state, at, r: scope?.r || 10 }); else openArea(name, state);
+  const s = stats?.suburbs.find((x) => x.name === name && x.state === state) || (await loadStats(), stats.suburbs.find((x) => x.name === name && x.state === state));
+  if (tab === 'safety' && s) return openArea(name, state);
+  let at = s && areaCentre(s);
+  if (!at) { await loadLocalities(); const r = findLocality(name, state); if (r) at = [r[2], r[3]]; }
+  if (at) setScope({ name: baseName(name), state, at, r: scope?.r || 10 }); else if (s) openArea(name, state); else qHint(name);
+}
+// Nothing found: say so under the box instead of silently doing nothing.
+function qHint(v) {
+  let h = $('qhint'); if (!h) { h = document.createElement('p'); h.id = 'qhint'; h.setAttribute('role', 'status'); $('q').parentNode.append(h); }
+  h.textContent = v ? t().qNone.replace('{q}', v) : ''; h.hidden = !v;
+  clearTimeout(qHint.t); if (v) qHint.t = setTimeout(() => { h.hidden = true; }, 5000);
 }
 $('q').addEventListener('input', () => {
   const v = $('q').value.trim();
   const m = v.match(/^(.+),\s*(NSW|VIC|SA|ACT|QLD|WA|TAS|NT)$/);
-  if (m && stats?.suburbs.some((s) => s.name === m[1] && s.state === m[2])) { $('q').value = ''; pickPlace(m[1], m[2]); }
+  if (m && (stats?.suburbs.some((s) => s.name === m[1] && s.state === m[2]) || localities?.some((r) => r[0] === m[1] && r[1] === m[2]))) { $('q').value = ''; pickPlace(m[1], m[2]); }
+  qHint('');
 });
 $('q').addEventListener('keydown', async (e) => {
   if (e.key !== 'Enter') return;
@@ -2053,8 +2132,17 @@ $('q').addEventListener('keydown', async (e) => {
   // Same name in several states (Box Hill NSW / VIC): the picked state first, then the bigger place.
   const st = $('state').value;
   const s = stats.suburbs.filter((x) => x.name.toLowerCase() === v).sort((a, b) => (b.state === st) - (a.state === st) || (b.pop || 0) - (a.pop || 0))[0];
-  if (s) { $('q').value = ''; pickPlace(s.name, s.state); }
+  if (s) { $('q').value = ''; pickPlace(s.name, s.state); return; }
+  await loadLocalities();
+  const r = findLocality(v, st);
+  if (r) { $('q').value = ''; pickPlace(r[0], r[1]); } else if (v) qHint($('q').value.trim());
 });
+// Suggestions: the rated suburbs at once, every locality after the first focus (one download).
+$('q').addEventListener('focus', () => loadLocalities().then(() => {
+  if ($('suburbs').dataset.all) return; $('suburbs').dataset.all = '1';
+  const seen = new Set((stats?.suburbs || []).map((s) => `${s.name}, ${s.state}`));
+  $('suburbs').insertAdjacentHTML('beforeend', localities.filter((r) => !seen.has(`${r[0]}, ${r[1]}`)).map((r) => `<option value="${esc(r[0])}, ${r[1]}">`).join(''));
+}), { once: true });
 $('body').addEventListener('click', (e) => {
   if (e.target.closest('[data-zoom]')) {
     const it = selected && listOf(selected.kind)[selected.i]; if (!it?.at) return;
@@ -2098,6 +2186,7 @@ if (['emergency', 'watch', 'advice', 'info'].includes(Q0.get('lv'))) liveLevel =
 if (/^[\w-]{1,30}$/.test(Q0.get('lt') || '')) liveType = Q0.get('lt');
 if (/^[\w-]{1,30}$/.test(Q0.get('rt') || '')) roadFilter = Q0.get('rt');
 if (Q0.get('q')) kws[tab] = Q0.get('q').slice(0, 80).toLowerCase();
+if (Q0.get('area') && tab === 'safety') loadStats().then(() => openArea(Q0.get('area').slice(0, 60), (Q0.get('ast') || '').slice(0, 3), !Q0.get('map')));
 const mapAt0 = (Q0.get('map') || '').split(',').map(Number);
 const mapView0 = mapAt0.length === 3 && mapAt0.every(Number.isFinite) && Math.abs(mapAt0[0]) < 90 ? mapAt0 : null;
 let urlTick = 0;
@@ -2112,6 +2201,7 @@ function syncUrl() {
     if (tab === 'live') { if (liveLevel) p.set('lv', liveLevel); if (liveType) p.set('lt', liveType); }
     if (roadTab() && roadFilter) p.set('rt', roadFilter);
     if (kws[tab]) p.set('q', kws[tab]);
+    if (tab === 'safety' && areaName) { p.set('area', areaName); p.set('ast', areaState || ''); }
     if (map && map.getZoom() >= 6) { const c = map.getCenter(); p.set('map', `${c.lat.toFixed(4)},${c.lng.toFixed(4)},${map.getZoom().toFixed(1)}`); }
     const s = p.toString().replace(/%2C/g, ',');
     const next = `${location.pathname}${s ? `?${s}` : ''}${location.hash}`;
@@ -2168,10 +2258,13 @@ if (tab === 'safety') loadStats();
 if (tab === 'roads' && lay.crash) loadCrashes();
 getData('/incidents.json', ['items']).then((d) => { if (d) { inc = d; renderSoon(); } });
 getData('/air.json', ['points']).then((d) => { if (d) { air = d; renderSoon(); } });
+getData('/beaches.json', ['items']).then((d) => { if (d) { beaches = d; renderSoon(); } });
 getData('/cameras.json', ['points']).then((d) => { if (d) { cams = d; renderSoon(); } });
-getData('/hotspots.json', ['points']).then((d) => { if (d) { hot = d; renderSoon(); } });
+getData('/hotspots.json', ['points']).then((d) => { if (d) { const s = d.updated ? Math.max(0, (Date.now() - Date.parse(d.updated)) / 36e5) : 0; d.points.forEach((p) => { p[3] = Math.round((p[3] + s) * 10) / 10; }); hot = d; renderSoon(); } }); // hotspot ages were counted when the file was built: re-count from now
 getData('/roads.json', ['items']).then((d) => { if (d) { roads = d; renderSoon(); } });
 const onUrl = () => {
+  // Phones: the detail sheet is a step of its own, so the Back button closes it instead of leaving the section.
+  if (narrow() && selected && !history.state?.detail) { select(selected.kind, selected.i); return; }
   const h = tabFromUrl();
   if (SECTIONS[h] && h !== tab) document.querySelector(`#tabs [data-tab="${h}"]`)?.click();
 };
@@ -2208,6 +2301,7 @@ new MutationObserver(() => { cancelAnimationFrame(thumbTick); thumbTick = reques
     panel.style.transition = animate ? 'height .28s cubic-bezier(.2,.8,.2,1)' : 'none';
     panel.style.height = `${h}px`;
     panel.classList.toggle('folded', h <= snaps()[0] + 4);
+    document.body.classList.toggle('sheet-tall', h > innerHeight * 0.62); // the map's layer box would sit on top of the list
     document.documentElement.style.setProperty('--sheet', `${h}px`);
     // Map padding only when the sheet settles: changing it every drag frame re-rendered the map and felt laggy.
     if (map && animate) { const p = map.getPadding(); map.setPadding({ ...p, bottom: Math.min(h, innerHeight * 0.6) }); }

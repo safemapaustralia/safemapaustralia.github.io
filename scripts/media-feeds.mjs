@@ -1,5 +1,6 @@
 // Public RSS feeds of Australian news outlets. `state` is used when a feed is local
-// and the headline names no place. Add feeds here; media.mjs does the rest.
+// and the headline names no place. `syndicated` marks outlets whose feed also carries national wire copy:
+// their state still tells same-named suburbs apart, but is not used as the place of a story that names none. Add feeds here; media.mjs does the rest.
 // We show headline + outlet + time + link only. Several publishers' terms limit reuse to
 // personal, non-commercial use: get written permission before the site goes public or earns money.
 export const FEEDS = [
@@ -30,8 +31,8 @@ export const FEEDS = [
   { outlet: 'The Examiner', lang: 'en', state: 'TAS', url: 'https://www.examiner.com.au/rss.xml', home: 'https://www.examiner.com.au' },
   { outlet: 'The Advocate', lang: 'en', state: 'TAS', url: 'https://www.theadvocate.com.au/rss.xml', home: 'https://www.theadvocate.com.au' },
   { outlet: 'Pulse Tasmania', lang: 'en', state: 'TAS', url: 'https://www.pulsetasmania.com.au/feed/', home: 'https://www.pulsetasmania.com.au' },
-  { outlet: 'PerthNow', lang: 'en', state: 'WA', url: 'https://www.perthnow.com.au/news/rss', home: 'https://www.perthnow.com.au' },
-  { outlet: 'The West Australian', lang: 'en', state: 'WA', url: 'https://www.thewest.com.au/rss', home: 'https://www.thewest.com.au' },
+  { outlet: 'PerthNow', lang: 'en', state: 'WA', syndicated: true, url: 'https://www.perthnow.com.au/news/rss', home: 'https://www.perthnow.com.au' },
+  { outlet: 'The West Australian', lang: 'en', state: 'WA', syndicated: true, url: 'https://www.thewest.com.au/rss', home: 'https://www.thewest.com.au' },
   { outlet: 'Northern Daily Leader', lang: 'en', state: 'NSW', url: 'https://www.northerndailyleader.com.au/rss.xml', home: 'https://www.northerndailyleader.com.au' },
   { outlet: 'Western Advocate', lang: 'en', state: 'NSW', url: 'https://www.westernadvocate.com.au/rss.xml', home: 'https://www.westernadvocate.com.au' },
   { outlet: 'Central Western Daily', lang: 'en', state: 'NSW', url: 'https://www.centralwesterndaily.com.au/rss.xml', home: 'https://www.centralwesterndaily.com.au' },
@@ -68,6 +69,10 @@ export const FEEDS = [
   // Community media
   { outlet: '1688澳洲新闻网', lang: 'zh', url: 'https://www.1688.com.au/feed', home: 'https://www.1688.com.au' },
   // El Telegraph (empty body) and Korean Herald AU ("Not Acceptable" to automated requests): not used.
+  // Government advisories (CC BY 4.0). `category` fixes the News category and skips the headline filter
+  // (advisory titles like "Critical vulnerabilities in PHP" carry no crime words); they are national, never
+  // placed on the map, and not archived as incidents. `every` (minutes) reads the feed less often than the job runs.
+  { outlet: 'Australian Cyber Security Centre', lang: 'en', url: 'https://www.cyber.gov.au/rss/alerts', home: 'https://www.cyber.gov.au/alerts-and-advisories', category: 'cyber', every: 60 },
   // Video: YouTube's public channel feeds (youtube.com/feeds/videos.xml), official police and news channels.
   // Videos are shown with YouTube's own thumbnail and played in YouTube's embedded player.
   ...[
@@ -78,3 +83,9 @@ export const FEEDS = [
     ['SBS News', 'UCuuTCooIMbBFHNbPcSS70uw'], ['10 News', 'UC64A-bbH15b5kN5A32CErOA'],
   ].map(([outlet, id, state, police]) => ({ outlet, lang: 'en', state, police, video: true, url: `https://www.youtube.com/feeds/videos.xml?channel_id=${id}`, home: `https://www.youtube.com/channel/${id}` })),
 ];
+
+/** The state to assume for a story whose text names no place: the outlet's home, unless it is national or syndicated. */
+export function fallbackState(outlet) {
+  const f = FEEDS.find((x) => x.outlet === outlet && x.state);
+  return f && !f.syndicated ? f.state : '';
+}

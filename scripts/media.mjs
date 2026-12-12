@@ -2,9 +2,10 @@
 // in several languages. Only headline, outlet, time and link
 // are kept (no description, no images, no article text). Writes data/media.json.
 import { readFile, writeFile } from 'node:fs/promises';
-import { FEEDS } from './media-feeds.mjs';
+import { FEEDS, fallbackState } from './media-feeds.mjs';
 import { FOREIGN, abroad, category, headlineFilter } from './lib/classify.mjs';
 import { carryOver } from './lib/carry.mjs';
+import { sameStory } from './lib/dedupe.mjs';
 
 const UA = 'Mozilla/5.0 (compatible; au-safety-news/0.1; reads public RSS feeds, headline + link only)';
 const decode = (s) => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
@@ -29,12 +30,31 @@ const CITIES = [
 ];
 const STATE_WORDS = { NSW: /\bNSW\b|New South Wales|新州|新南威尔士/, VIC: /\bVictoria(n)?\b|\bVic\b|维州|維州|维多利亚/, QLD: /Queensland|\bQld\b|昆州|昆士兰/,
   WA: /Western Australia|\bWA\b|西澳/, SA: /South Australia|\bSA\b|南澳/, TAS: /Tasmania|\bTas\b|塔州|塔斯马尼亚/, NT: /Northern Territory|\bNT\b|北领地|北領地/, ACT: /\bACT\b|首都领地|首都領地/ };
+// Regions that sit in one state: "horror Riverina crash" is NSW even when the outlet is in Canberra.
+// They decide the state like a state name does, but give no map point.
+const REGION_WORDS = { NSW: /\b(Riverina|Illawarra|Hunter Valley|Central Coast|Northern Rivers|Blue Mountains|Hawkesbury|Northern Beaches|Southern Highlands|Shoalhaven|Mid North Coast)\b/,
+  VIC: /\b(Gippsland|Mornington Peninsula|Bellarine|Macedon Ranges|Yarra Valley|Surf Coast|Wimmera|Grampians)\b/, QLD: /\b(Lockyer Valley|Whitsundays?|Darling Downs|Wide Bay|Fraser Coast|K['’]gari|Scenic Rim|Far North Queensland|Moreton Bay|Surfers Paradise)\b/,
+  WA: /\b(Kimberley|Pilbara|Wheatbelt|Eastern Goldfields|Gascoyne)\b/, SA: /\b(Barossa|Fleurieu|Riverland|Eyre Peninsula|Yorke Peninsula|Adelaide Hills|Clare Valley|Limestone Coast|Kangaroo Island)\b/,
+  NT: /\b(Top End|Arnhem Land|Kakadu|Tiwi Islands)\b/ };
+// A state named outright wins over a region ("Tasmania's Central Coast" is not the NSW one).
+const statesIn = (s) => {
+  const states = Object.keys(STATE_WORDS).filter((st) => STATE_WORDS[st].test(s));
+  return states.length ? states : Object.keys(REGION_WORDS).filter((st) => REGION_WORDS[st].test(s));
+};
 
 const stats = JSON.parse(await readFile(new URL('../data/stats.json', import.meta.url), 'utf8').catch(() => '{"suburbs":[]}'));
 // Suburb names longer than one short word, so "Bell" or "Hill" don't match everything.
 const SUBURBS = stats.suburbs.filter((s) => s.name.length >= 6 && !/\(/.test(s.name) && s.pop >= 2000)
   // Not before another capitalised word: "Fitzroy Crossing" is another place. (The word before is checked in locate().)
   .sort((a, b) => b.name.length - a.name.length).map((s) => ({ name: s.name, state: s.state, re: new RegExp(`\\b${s.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b(?!\\s+[A-Z])`) }));
+// Places everyone knows by name and that exist in one state only: "shooting tragedy at Bondi" is NSW
+// even from a Victorian or WA outlet.
+const FAMOUS = new Set(['Bondi', 'Bondi Beach', 'Bondi Junction', 'Manly', 'Noosa', 'St Kilda', 'Kings Cross', 'Surfers Paradise', 'Byron Bay', 'Fortitude Valley']);
+// Short suburb names (4-5 letters) only right after "in", "at", "near"...: "stabbed in Logan", "at Bondi".
+// Not the ones that are also common words or first names ("in Young", "at City", "near Page").
+const SHORT_COMMON = new Set('City Page Young Cook Sale Banks Bruce Casey Lucas Isaac Holt Berry Ruse Raby Greta Flynn Duffy Lyons Forde Evatt Melba Clyde Sturt Hove Lara Skye Eden Como Mardi Kelso Busby Epsom Crace Moana Clare'.split(' '));
+SUBURBS.push(...stats.suburbs.filter((s) => s.name.length >= 4 && s.name.length < 6 && !/\(/.test(s.name) && s.pop >= 2000 && !SHORT_COMMON.has(s.name))
+  .map((s) => ({ name: s.name, state: s.state, re: new RegExp(`${FAMOUS.has(s.name) ? '' : '(?<=\\b(?:[Ii]n|[Aa]t|[Nn]ear|[Ff]rom|[Oo]utside|[Oo]ff) )'}\\b${s.name}\\b(?!\\s+[A-Z])`) })));
 const areas = JSON.parse(await readFile(new URL('../data/areas.geojson', import.meta.url), 'utf8').catch(() => '{"features":[]}'));
 const centreOf = new Map();
 for (const f of areas.features) {
@@ -58,9 +78,11 @@ function standsAlone(s, re) {
 const CAPITALS = new Set(['Sydney', 'Melbourne', 'Brisbane', 'Perth', 'Adelaide', 'Hobart', 'Darwin', 'Canberra']);
 const CBD = /\bCBD\b|city cent(re|er)|central business district/i;
 const UNCOVERED = new Set(['WA', 'TAS', 'NT']); // states without suburb boundaries in stats.json
-function locate(s, feedState) {
+// feedState: the outlet's home, which helps tell same-named suburbs apart. fallback: the state to give a story
+// that names no place at all (none for outlets that also run national copy, see `syndicated` in media-feeds.mjs).
+function locate(s, feedState, fallback = feedState) {
   // A state named in the text wins over a same-named suburb elsewhere.
-  const named = Object.entries(STATE_WORDS).filter(([, re]) => re.test(s)).map(([st]) => st);
+  const named = statesIn(s);
   // For a suburb name that exists in several states, a city named in the text decides too:
   // "Northbridge attack ... Perth Airport" is Northbridge WA, not NSW.
   const cityStates = CITIES.filter(([en, , , , zh]) => new RegExp(`\\b${en}\\b`).test(s) || zh.some((z) => s.includes(z))).map(([, st]) => st);
@@ -71,14 +93,14 @@ function locate(s, feedState) {
   // Our suburb list has no WA, TAS or NT suburbs: when the outlet's state or a city in the text points there
   // (The West Australian, "Perth Airport"), a same-named suburb in another state is likely the wrong one.
   const hint = named.length ? [] : [feedState, ...cityStates].filter((st) => UNCOVERED.has(st));
-  for (const x of (pick ? [pick, ...hits] : hits).filter((y) => !hint.length || hint.includes(y.state))) {
+  for (const x of (pick ? [pick, ...hits] : hits).filter((y) => !hint.length || hint.includes(y.state) || FAMOUS.has(y.name))) {
     const c = centreOf.get(`${x.name}|${x.state}`);
     if (c) return { place: x.name, state: x.state, at: c.map((v) => Number(v.toFixed(4))) };
   }
   for (const [en, st, lat, lon, zh] of CITIES) if (new RegExp(`\\b${en}\\b`).test(s) || zh.some((z) => s.includes(z))) return { place: en, state: st, at: [lat, lon], approx: true }; // a city name only: the point is the city centre
-  for (const [st, re] of Object.entries(STATE_WORDS)) if (re.test(s)) return { place: '', state: st, at: null };
+  if (named.length) return { place: '', state: named[0], at: null };
   if (AU_WORDS.test(s)) return { place: '', state: '', at: null, national: true };
-  return { place: '', state: feedState || '', at: null, fromFeed: true }; // only the outlet's home state
+  return { place: '', state: fallback || '', at: null, fromFeed: true }; // only the outlet's home state
 }
 // "Australia" in the languages we read: keeps national stories from SBS language programs that name no state.
 const AU_WORDS = /Australia|Úc|澳洲|澳大利亚|澳大利亞|호주|オーストラリア|أستراليا|ऑस्ट्रेलिया|ਆਸਟ੍ਰੇਲੀਆ|अष्ट्रेलिया|ออสเตรเลีย|Αυστραλία|Australya/i;
@@ -107,20 +129,33 @@ async function read(feed) {
 const out = [], status = [], drop = { old: 0, topic: 0, weak: 0, notAu: 0 }, dropped = [];
 const seen = new Set();
 const cutoff = Date.now() - 30 * 864e5; // last 30 days: city feeds reach back about a month, and a week hid most of it
+const prevFile = JSON.parse(await readFile(new URL('../data/media.json', import.meta.url), 'utf8').catch(() => '{}'));
+// Feeds with a fixed category (government advisories, see media-feeds.mjs), by outlet.
+const fixedCategory = (x) => FEEDS.find((f) => f.outlet === x.outlet && f.category)?.category;
 for (const feed of FEEDS) {
+  // A feed with `every` is read at most that often: until then its last status stands and its items come
+  // back with the carried-over ones below.
+  const last = feed.every && (prevFile.status || []).find((s) => s.outlet === feed.outlet && s.ok && s.at);
+  if (last && Date.now() - Date.parse(last.at) < (feed.every - 5) * 60e3) { status.push({ ...last, skipped: true }); continue; }
   try {
     const items = await read(feed);
     let kept = 0;
     for (const it of items) {
       if (!it.title || !it.link || seen.has(it.link) || seen.has(it.title.toLowerCase())) continue;
       if (it.date && new Date(it.date) < cutoff) { drop.old++; continue; }
+      if (feed.category) {
+        // An official advisory: national, its own category, no place lookup, kept out of the incident archive.
+        seen.add(it.link); seen.add(it.title.toLowerCase());
+        out.push({ title: it.title, link: it.link, date: it.date, outlet: feed.outlet, lang: feed.lang, place: '', state: '', at: null, national: true, category: feed.category, advisory: true });
+        kept++; continue;
+      }
       const hay = `${it.title} ${it.desc}`;
       // Title must be about safety; English titles need a clearly safety-related word, not only broad
       // ones ("death", "court", "fire") that pull in obituaries, hospitals and planning cases.
       const why = headlineFilter(it.title, feed.lang);
       if (why) { drop[why]++; if (feed.lang === 'en' && !it.video) dropped.push(`${why === 'weak' ? 'W ' : ''}${it.title}`); continue; }
       seen.add(it.link); seen.add(it.title.toLowerCase());
-      const loc = locate(hay, feed.state);
+      const loc = locate(hay, feed.state, feed.syndicated ? '' : feed.state);
       // No Australian place named: from an Australian outlet it is still a local story unless the title names
       // another country (world desks run plenty of foreign crime). Shown as Australia-wide, never placed on the map.
       // The outlet's home state is no evidence the story is Australian: "Czech ministry hit" in PerthNow is still abroad.
@@ -135,23 +170,34 @@ for (const feed of FEEDS) {
         ...loc, category: category(hay, it.title), ...(it.video ? { video: it.video } : {}), ...(feed.police ? { police: true } : {}) });
       kept++;
     }
-    status.push({ outlet: feed.outlet, lang: feed.lang, ok: true, total: items.length, kept });
+    status.push({ outlet: feed.outlet, lang: feed.lang, ok: true, total: items.length, kept, ...(feed.every && { at: new Date().toISOString() }) });
   } catch (e) {
     status.push({ outlet: feed.outlet, lang: feed.lang, ok: false, error: String(e.message || e) });
   }
 }
 // Feeds only list their newest 15-50 entries, so keep what earlier runs found (still inside the window):
 // otherwise a story vanishes from the site as soon as it scrolls off the outlet's feed.
-const prev = JSON.parse(await readFile(new URL('../data/media.json', import.meta.url), 'utf8').catch(() => '{"items":[]}')).items || [];
+const prev = prevFile.items || [];
+const homeOf = (x) => FEEDS.find((f) => f.outlet === x.outlet)?.state;
+// A kept story's state is evidence it is Australian only when the text gave it: a place, or a state other
+// than the outlet's home. Otherwise "Gunmen in Nigeria..." from PerthNow would pass as a WA story.
+const evidence = (x) => (x.place || (x.state && x.state !== homeOf(x)) ? x : {});
 const kept = carryOver(prev, {
   seen, cutoff,
-  reject: (x) => abroad(x.title, x) || !!headlineFilter(x.title, x.lang), // the rules may have changed since it was kept
+  // The rules may have changed since it was kept; advisories are exempt from the headline rules.
+  reject: (x) => {
+    if (fixedCategory(x)) return false;
+    const fresh = locate(x.title, homeOf(x), fallbackState(x.outlet));
+    return abroad(x.title, fresh.state && !fresh.fromFeed ? fresh : evidence(x)) || !!headlineFilter(x.title, x.lang);
+  },
   fix: (x) => {
+    const fixed = fixedCategory(x);
+    if (fixed) { x.category = fixed; return; }
     x.category = category(x.title);
     // Place again too, but only to fix a wrong state: the title alone knows less than the original text did.
-    const fresh = locate(x.title, FEEDS.find((f) => f.outlet === x.outlet)?.state);
-    delete fresh.fromFeed;
-    if (fresh.state && x.state && fresh.state !== x.state) { delete x.approx; Object.assign(x, fresh); }
+    // The outlet's home state is never a reason to move a story ("shooting at Bondi" in a Bendigo paper).
+    const fresh = locate(x.title, homeOf(x), fallbackState(x.outlet));
+    if (!fresh.fromFeed && fresh.state && fresh.state !== x.state) { delete x.approx; delete x.national; Object.assign(x, fresh); }
   },
 });
 out.push(...kept);
@@ -188,7 +234,7 @@ async function findPlace(title, state) {
   return null;
 }
 for (const x of out) {
-  if (x.place || x.lang !== 'en') continue;
+  if (x.place || x.lang !== 'en' || x.advisory) continue;
   const f = await findPlace(x.title, x.state);
   if (f?.state) Object.assign(x, { place: f.name, state: f.state, at: f.at, national: undefined, ...(f.approx && { approx: true }) });
 }
@@ -208,8 +254,17 @@ const words = (t) => new Set(t.toLowerCase().replace(/[^a-z0-9' ]/g, ' ').split(
 const precise = (x) => (x.at && !x.approx ? 2 : x.at ? 1 : 0);
 const merged = [];
 for (const x of out) {
+  // The same outlet posting one story twice (a short and the full clip, two links to one article): keep one,
+  // a written article over a video, and the more exact place.
+  const dup = merged.find((m) => sameStory(m, x));
+  if (dup) {
+    const keep = dup.video && !x.video ? { ...x, _w: dup._w, also: dup.also } : dup;
+    if (precise(x) > precise(keep)) Object.assign(keep, { place: x.place, state: x.state, at: x.at, approx: x.approx });
+    merged[merged.indexOf(dup)] = keep;
+    continue;
+  }
   // Videos join a story too (a TV clip of the same event), but bulletins covering several stories don't.
-  if (x.lang !== 'en' || bulletin(x.title)) { merged.push(x); continue; }
+  if (x.lang !== 'en' || bulletin(x.title) || x.advisory) { merged.push(x); continue; }
   const w = words(x.title);
   const twin = merged.find((m) => m.lang === 'en' && m._w && m.outlet !== x.outlet && (!m.state || !x.state || m.state === x.state)
     && Math.abs(new Date(m.date) - new Date(x.date)) < 2 * 864e5 && (() => {
@@ -230,6 +285,6 @@ for (const x of out) {
 for (const m of merged) delete m._w;
 out.length = 0; out.push(...merged);
 // Every feed failing means we're offline (or blocked), not that the news stopped: keep the last good file.
-if (status.length && !status.some((x) => x.ok)) { console.error('every feed failed; keeping the previous file'); process.exit(1); }
+if (status.length && !status.some((x) => x.ok && !x.skipped)) { console.error('every feed failed; keeping the previous file'); process.exit(1); }
 await writeFile(new URL('../data/media.json', import.meta.url), JSON.stringify({ updated: new Date().toISOString(), status, feeds: FEEDS.map(({ outlet, lang, home }) => ({ outlet, lang, home })), items: out }));
 console.log(status.map((s) => `${s.outlet} [${s.lang}]: ${s.ok ? `${s.kept}/${s.total}` : 'FAILED ' + s.error}`).join('\n'));

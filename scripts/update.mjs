@@ -6,12 +6,14 @@
 // A file that is missing (first deploy, or the live site was down) is always rebuilt.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { nightFactor } from './lib/schedule.mjs';
 
 const SITE = (process.env.SITE_URL || '').replace(/\/$/, '');
 const data = new URL('../data/', import.meta.url);
 mkdirSync(data, { recursive: true });
 
 const FILES = ['news.json', 'media.json', 'incidents.json', 'geocache.json', 'roads.json', 'hotspots.json', 'air.json',
+  'quakes.json', 'warnings.json', 'beaches.json', 'localities.json',
   'translations.json', 'stats.json', 'areas.geojson', 'floodgeo.json', 'places.json', 'crashes.json', 'schools.json', 'cameras.json', 'runs.json'];
 if (SITE) await Promise.all(FILES.map(async (f) => {
   if (existsSync(new URL(f, data))) return;
@@ -29,7 +31,7 @@ const runsUrl = new URL('runs.json', data);
 let runs = {}; try { runs = JSON.parse((await import('node:fs')).readFileSync(runsUrl, 'utf8')); } catch {}
 const MIN = 60e3, HOUR = 60 * MIN, DAY = 24 * HOUR;
 // Due when never run, or when the last successful run is at least this old (a few minutes' slack for timer drift).
-const every = (ms) => (script) => force || !runs[script] || Date.now() - runs[script] >= ms - 5 * MIN;
+const every = (ms, kind = 'urgent') => (script) => force || !runs[script] || Date.now() - runs[script] >= ms * nightFactor(kind) - 5 * MIN;
 
 // [script, due now, files it writes]; order matters: areas reads stats, media reads both, translate reads the rest.
 // Intervals follow how often each source publishes:
@@ -37,16 +39,21 @@ const JOBS = [
   ['stats.mjs', every(7 * DAY), ['stats.json']], // state crime statistics: published monthly or quarterly
   ['areas.mjs', every(7 * DAY), ['areas.geojson']], // suburb shapes coloured by stats: redone with them
   ['places.mjs', every(30 * DAY), ['places.json']], // place names: change very rarely
+  ['localities.mjs', every(30 * DAY), ['localities.json']], // ABS suburbs and localities for the place search: 8 requests, new edition every 5 years
   ['crashes.mjs', every(30 * DAY), ['crashes.json']], // crash datasets: published once a year
   ['schools.mjs', every(30 * DAY), ['schools.json']], // school lists: yearly
   ['cameras.mjs', every(7 * DAY), ['cameras.json']], // speed camera list: changes now and then
+  // Earthquakes and weather warnings run before fetch.mjs, which adds their current items to the Live list.
+  ['quakes.mjs', every(30 * MIN), ['quakes.json']], // Geoscience Australia, 1 request a run
+  ['warnings.mjs', every(15 * MIN), ['warnings.json']], // BoM CAP warnings: 1 listing + only changed files (max 60) a run
   ['fetch.mjs', every(15 * MIN), ['news.json']], // police news + live emergencies: fires and floods need to be current
-  ['media.mjs', every(30 * MIN), ['media.json']], // 60 outlet RSS feeds
-  ['incidents.mjs', every(30 * MIN), ['incidents.json']], // built from news and media, no API of its own
-  ['roads.mjs', every(15 * MIN), ['roads.json', 'floodgeo.json']], // road and transit alerts; QLDTraffic at most 96 calls a day
+  ['media.mjs', every(30 * MIN, 'news'), ['media.json']], // 60 outlet RSS feeds
+  ['incidents.mjs', every(30 * MIN, 'news'), ['incidents.json']], // built from news and media, no API of its own
+  ['roads.mjs', every(15 * MIN, 'roads'), ['roads.json', 'floodgeo.json']], // road and transit alerts; QLDTraffic at most 96 calls a day
   ['hotspots.mjs', every(30 * MIN), ['hotspots.json']], // satellite passes are hours apart
   ['air.mjs', every(HOUR), ['air.json']], // hourly averages
-  ['translate.mjs', every(30 * MIN), ['translations.json']], // new headlines only, capped by TRANSLATE_BUDGET
+  ['beaches.mjs', every(3 * HOUR), ['beaches.json']], // Beachwatch NSW: pollution forecast is issued daily, samples weekly
+  ['translate.mjs', every(30 * MIN, 'news'), ['translations.json']], // new headlines only, capped by TRANSLATE_BUDGET
 ];
 let failed = 0;
 for (const [script, due, out] of JOBS) {

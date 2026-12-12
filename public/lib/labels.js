@@ -8,7 +8,13 @@ export const km = (a, b) => {
   return 12742 * Math.asin(Math.sqrt(h));
 };
 // Exact names from the dictionary; otherwise translate the usual words, so new agency labels still read in Chinese.
-export const KIND_WORDS = [[/medical/i, '医疗急救'], [/fire alarm/i, '火警报警'], [/planned event/i, '计划活动'], [/assist other agency/i, '协助其他机构'], [/MVA|road accident|road crash|rescue road trap/i, '交通事故'], [/rescue vehicle into structure/i, '车辆撞入建筑'], [/building damage/i, '建筑受损'], [/strong wind/i, '强风'], [/non structure fire/i, '非建筑火灾'], [/truck fire/i, '卡车火灾'], [/riverine flood/i, '河流洪水'], [/^other( incident)?$/i, '其他'],[/emergency warning/i, '紧急警告'], [/watch (and|&) act/i, '注意并行动'], [/advice/i, '提示'], [/bushfire|bush fire/i, '山火'], [/grass ?fire/i, '草火'],
+export const KIND_WORDS = [
+  // Bureau of Meteorology warning names (scripts/warnings.mjs); before the general words below ("storm", "fire").
+  [/extreme heatwave/i, '极端热浪'], [/severe heatwave/i, '严重热浪'], [/low[- ]intensity heatwave/i, '低强度热浪'], [/heatwave/i, '热浪'],
+  [/severe thunderstorm/i, '强雷暴'], [/thunderstorm/i, '雷暴'], [/severe weather/i, '恶劣天气'], [/fire weather/i, '火险天气'],
+  [/tropical cyclone/i, '热带气旋'], [/watch and warning/i, '观察和警告'], [/hurricane force wind/i, '飓风级大风'], [/storm force wind/i, '暴风级大风'], [/gale/i, '大风'],
+  [/hazardous surf/i, '危险海浪'], [/sheep graziers?/i, '牧羊防寒'], [/frost/i, '霜冻'], [/tsunami/i, '海啸'], [/earthquake/i, '地震'], [/road weather/i, '道路天气'], [/blizzard/i, '暴风雪'],
+  [/medical/i, '医疗急救'], [/fire alarm/i, '火警报警'], [/planned event/i, '计划活动'], [/assist other agency/i, '协助其他机构'], [/MVA|road accident|road crash|rescue road trap/i, '交通事故'], [/rescue vehicle into structure/i, '车辆撞入建筑'], [/building damage/i, '建筑受损'], [/strong wind/i, '强风'], [/non structure fire/i, '非建筑火灾'], [/truck fire/i, '卡车火灾'], [/riverine flood/i, '河流洪水'], [/^other( incident)?$/i, '其他'],[/emergency warning/i, '紧急警告'], [/watch (and|&) act/i, '注意并行动'], [/advice/i, '提示'], [/bushfire|bush fire/i, '山火'], [/grass ?fire/i, '草火'],
   [/structure fire|building fire/i, '建筑火灾'], [/vehicle fire|car fire/i, '车辆火灾'], [/burn[- ]?off|planned burn|prescribed burn/i, '计划烧除'], [/smoke/i, '烟雾'], [/flood/i, '洪水'],
   [/storm/i, '风暴'], [/rescue/i, '救援'], [/hazmat|hazardous/i, '危险品'], [/tree down|fallen tree/i, '树木倒塌'], [/alert/i, '警报'], [/fire/i, '火灾'], [/incident/i, '事件'], [/warning/i, '警告']];
 // Agency status lines ("Being controlled", "Threat is reduced"): common phrases in Chinese, anything else stays as written.

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { linkKey, titleKey, dedupeStories } from '../scripts/lib/dedupe.mjs';
+import { linkKey, titleKey, dedupeStories, sameStory } from '../scripts/lib/dedupe.mjs';
 
 const s = (o) => ({ title: 'Men arrested after fatal shooting of fighter', link: 'https://a.com/x', date: '2026-12-10T05:00:00Z', src: 'media', at: null, ...o });
 
@@ -28,5 +28,17 @@ describe('dedupeStories', () => {
   });
   it('different stories stay apart', () => {
     expect(dedupeStories([s({}), s({ title: 'Bikie accused seeks bail in court', link: 'https://a.com/y' })])).toHaveLength(2);
+  });
+});
+
+describe('sameStory: one outlet posting the same story twice', () => {
+  const v = (o) => ({ title: "Major bushfire blazes in Sydney's southwest", outlet: '7NEWS', date: '2026-12-10T21:40:34Z', link: 'https://www.youtube.com/shorts/a', video: true, ...o });
+  it('the same headline from the same outlet within two days is one story (a short and a full video)', () => {
+    expect(sameStory(v(), v({ link: 'https://www.youtube.com/watch?v=b', date: '2026-12-10T19:00:32Z' }))).toBe(true);
+  });
+  it('not across outlets, days apart, or for very short headlines', () => {
+    expect(sameStory(v(), v({ outlet: '9 News' }))).toBe(false);
+    expect(sameStory(v(), v({ date: '2026-12-01T00:00:00Z' }))).toBe(false);
+    expect(sameStory(v({ title: 'Crash' }), v({ title: 'Crash' }))).toBe(false);
   });
 });

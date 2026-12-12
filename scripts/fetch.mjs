@@ -3,6 +3,7 @@
 // stays on the police site.
 import { writeFile, mkdir, readFile } from 'node:fs/promises';
 import { SOURCES } from './sources.mjs';
+import { policeCategory, policePlace } from './lib/police.mjs';
 
 const UA = 'au-safety-news/0.1 (reads public police RSS feeds)';
 
@@ -23,16 +24,6 @@ function excerpt(s) {
   if (out.length < 120 && sentences[1]) out += sentences[1];
   if (out.length > 260) out = out.slice(0, 260).replace(/\s+\S*$/, '') + '…';
   return out.trim();
-}
-
-// Place names: QLD/NT titles end with ", Place" or "– Place".
-function place(title, state) {
-  if (state === 'QLD') return (title.match(/,\s*([^,]+)$/) || [])[1]?.trim() || '';
-  if (state === 'NT') {
-    const m = title.match(/[–-]\s*([^–-]+)$/);
-    if (m) return m[1].trim();
-  }
-  return '';
 }
 
 // Fallback: "in/at/around/near/from/over <Capitalised Place>" in the title, then the text.
@@ -68,19 +59,6 @@ async function geocode(name, state) {
   return cache[key];
 }
 
-// Rough category from the title and excerpt, for filtering only.
-const CATEGORIES = [
-  ['notice', /\bPSPA\b|revoked|declaration|honoured|award|christmas|community|marine rescue|rescue legacy|statement from|recruit/i],
-  ['missing', /\bmissing\b|\bconcern for\b/i],
-  ['road', /\bcrash|collision|traffic|driv(er|ing)|vehicle|motorcycl|pedestrian|hit and run|e-?bike|road\b/i],
-  ['fire', /\bfire\b|arson|blaze/i],
-  ['violence', /indecent|sexual|assault|stab|shooting|murder|homicide|violence|attack|weapon|knife|robbery|armed|suspicious death|human remains|fatality/i],
-  ['property', /burglar|steal|stolen|theft|break.?in|shoplift|damage|ram.?raid/i],
-  ['drugs', /\bdrug|cannabis|methyl|cocaine|trafficking/i],
-  ['scam', /scam|fraud|cyber/i],
-];
-const category = (s) => (CATEGORIES.find(([, re]) => re.test(s)) || ['other'])[0];
-
 async function readFeed(src) {
   const res = await fetch(src.feed, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(20000) });
   if (!res.ok) throw new Error(`${src.state} ${res.status}`);
@@ -92,9 +70,10 @@ async function readFeed(src) {
     const summary = excerpt(body);
     return {
       state: src.state, source: src.name, title, summary,
-      place: place(title, src.state) || guessPlace(title, summary),
-      guessed: !place(title, src.state),
-      category: category(`${title} ${summary}`),
+      place: policePlace(title, src.state) || guessPlace(title, summary),
+      guessed: !policePlace(title, src.state),
+      // Rough category, for filtering only: from the title, the summary only when the title has no category word.
+      category: policeCategory(title, summary),
       date: isNaN(date) ? null : date.toISOString(),
       link: text(tag(item, 'link')),
     };
@@ -212,6 +191,21 @@ for (const [state, fn] of Object.entries(LIVE)) {
   }
 }
 
+// National hazards written by their own jobs on their own intervals: earthquakes (quakes.mjs) and Bureau of
+// Meteorology weather warnings (warnings.mjs). Only what is still current joins the list, so a job that has
+// been failing for a while can't leave old items up: quakes from the last 7 days, warnings not yet expired.
+const HAZARDS = [
+  ['quakes.json', 'Geoscience Australia earthquakes', (x) => Date.now() - Date.parse(x.date) < 7 * 864e5],
+  ['warnings.json', 'Bureau of Meteorology warnings', (x) => (x.until ? Date.parse(x.until) > Date.now() : Date.now() - Date.parse(x.date) < 864e5)],
+];
+for (const [file, name, current] of HAZARDS) {
+  const d = await readFile(new URL(`../data/${file}`, import.meta.url), 'utf8').then(JSON.parse, () => null);
+  if (!d) continue; // that job hasn't run yet
+  const got = (d.items || []).filter((x) => x.title && x.at && current(x));
+  live.push(...got);
+  status.push({ name, live: true, ok: true, count: got.length, updated: d.updated });
+}
+
 for (const i of items) {
   i.at = i.place ? await geocode(i.place, i.state) : null;
   // A guessed name that is not a real place (e.g. a person's name) is dropped.
@@ -223,7 +217,8 @@ items.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 
 await mkdir(new URL('../data/', import.meta.url), { recursive: true });
 // Every feed failing means we're offline (or blocked), not that the news stopped: keep the last good file.
-if (status.length && !status.some((x) => x.ok)) { console.error('every feed failed; keeping the previous file'); process.exit(1); }
+// (The hazard files read above are local, so they don't count as a feed that worked.)
+if (status.length && !status.some((x) => x.ok && !x.name)) { console.error('every feed failed; keeping the previous file'); process.exit(1); }
 await writeFile(new URL('../data/news.json', import.meta.url),
   JSON.stringify({ updated: new Date().toISOString(), status, sources: SOURCES, items, live }, null, 1));
-console.log(status.map((s) => `${s.state}${s.live ? ' live' : ''}: ${s.ok ? s.count : 'FAILED ' + s.error}`).join('\n'));
+console.log(status.map((s) => `${s.state || s.name}${s.live ? ' live' : ''}: ${s.ok ? s.count : 'FAILED ' + s.error}`).join('\n'));

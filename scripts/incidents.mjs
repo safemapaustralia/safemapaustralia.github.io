@@ -5,17 +5,20 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { abroad } from './lib/classify.mjs';
 import { dedupeStories } from './lib/dedupe.mjs';
+import { CRIME, recheckArchived } from './lib/archive.mjs';
 
 const data = join(dirname(fileURLToPath(import.meta.url)), '..', 'data');
-const CRIME = new Set(['violence', 'property', 'drugs', 'scam', 'cyber', 'fire']);
 const KEEP_DAYS = 90;
 const read = async (f, d) => { try { return JSON.parse(await readFile(join(data, f), 'utf8')); } catch { return d; } };
 
 const store = await read('incidents.json', { items: [] });
-const byLink = new Map(store.items.map((x) => [x.link, x]));
+// Archived media stories are checked against today's rules first: a rule fixed since they were archived
+// drops them or moves them to their new category (stories still in the feeds are replaced below anyway).
+const byLink = new Map(store.items.map(recheckArchived).filter(Boolean).map((x) => [x.link, x]));
 const add = (x, src) => {
   if (x.link && !CRIME.has(x.category)) byLink.delete(x.link); // re-classified since it was archived
-  if (!x.link || !x.date || !CRIME.has(x.category) || x.video) return;
+  // Official advisories (ACSC alerts) are warnings, not incidents that happened somewhere.
+  if (!x.link || !x.date || !CRIME.has(x.category) || x.video || x.advisory) return;
   // Only the fields the page needs; summaries are trimmed to a short excerpt.
   byLink.set(x.link, { title: x.title, link: x.link, date: x.date, category: x.category, place: x.place || '', state: x.state || '',
     at: x.at || null, approx: !!x.approx, lang: x.lang || 'en', src, outlet: x.outlet || x.source || '', summary: (x.summary || '').slice(0, 280), ...(x.also ? { also: x.also } : {}) });

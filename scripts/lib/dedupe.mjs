@@ -32,3 +32,11 @@ export function dedupeStories(items) {
   }
   return out;
 }
+
+/** One outlet posting the same story twice (a YouTube short and the full clip, two URLs for one article):
+ *  the same cleaned headline from the same outlet within two days. Headlines under 12 characters never match. */
+export function sameStory(a, b) {
+  const k = titleKey(a.title);
+  return a.outlet === b.outlet && k.length >= 12 && k === titleKey(b.title)
+    && Math.abs(new Date(a.date) - new Date(b.date)) < 2 * 864e5;
+}

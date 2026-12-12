@@ -1,7 +1,9 @@
 // Satellite fire hotspots for all of Australia from Digital Earth Australia (Geoscience Australia, CC BY 4.0).
 // The feed covers three days and is large (~150 MB), so we keep the last 24 hours, confidence >= 50,
 // and one strongest detection per ~2 km grid cell.
-// Writes data/hotspots.json { updated, source, points: [[lat, lon, powerMW, hoursAgo, state]] }.
+// Writes data/hotspots.json { updated, source, points: [[lat, lon, powerMW, hoursAgo, state, seen]] }.
+// hoursAgo is counted from `updated` (the moment this run read the feed); `seen` is the satellite observation
+// time itself, in Unix seconds, so the page can count "h ago" from the reader's now: (Date.now()/1000 - seen) / 3600.
 import { writeFile } from 'node:fs/promises';
 
 const FEED = 'https://hotspots.dea.ga.gov.au/data/recent-hotspots.json';
@@ -20,8 +22,8 @@ for (const { properties: p } of features) {
 const r3 = (n) => Math.round(n * 1e3) / 1e3;
 const points = [...cells.values()].map((p) => [
   r3(p.latitude), r3(p.longitude), Math.round(p.power || 0), Math.round((now - Date.parse(p.datetime)) / 36e5 * 10) / 10,
-  (p.australian_state || '').trim().toUpperCase(),
+  (p.australian_state || '').trim().toUpperCase(), Math.round(Date.parse(p.datetime) / 1000),
 ]);
 await writeFile(new URL('../data/hotspots.json', import.meta.url),
-  JSON.stringify({ updated: new Date().toISOString(), source: 'Digital Earth Australia Hotspots (Geoscience Australia), CC BY 4.0', points }));
+  JSON.stringify({ updated: new Date(now).toISOString(), source: 'Digital Earth Australia Hotspots (Geoscience Australia), CC BY 4.0', points }));
 console.log(`hotspots: ${points.length}`);

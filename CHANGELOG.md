@@ -1,6 +1,21 @@
 # Changelog
 
 ## Unreleased
+- Live: earthquakes in and around Australia from Geoscience Australia (magnitude 2.5 and up, or felt).
+- Live: Bureau of Meteorology weather warnings beyond floods: heatwave, severe weather, thunderstorm, fire weather, marine wind, tropical cyclone; placed at the middle of the warning's districts.
+- News: ACSC cyber security alerts under Cyber, Australia-wide.
+- Place search data for every suburb and locality in Australia (ABS), in localities.json.
+- Trains & buses: cancelled trips leave the list an hour after their departure; alerts whose time is over are dropped.
+- Live: NSW beach water (Beachwatch pollution forecast and grade) as a map layer and card; on by default November to March.
+- Search finds every suburb and town in Australia, not only those with crime figures, and says so when nothing matches.
+- Share links keep the filters, the open suburb and the map view; a Share button copies the link or opens the phone's share sheet.
+- Active filters show by name, each removable, with Clear all. An empty list says what emptied it and offers the way back.
+- Hovering or focusing a card lifts its pin, or the bubble it sits in, on the map.
+- Live is grouped by warning level. News adds Rescue and Courts categories; fewer stories land in Other.
+- The list follows the map from the first view, after a suburb is cleared, and after a detail closes; chip counts match the list.
+- Old data shows its date ("Updated 11 Dec, 6:19 pm"); hotspot ages count from now, not from when the file was built.
+- Feeds that only matter by day (news, translation, roads) slow down between 1am and 6am Sydney time; emergencies never do.
+- Keyboard: Enter on a card moves into its detail, Escape returns to the card. Phones: Back closes an open detail.
 - New Trains & buses tab (/transit/): cancellations, detours and stop closures, split out of Roads.
 - Live: routine incidents folded under one button; satellite hotspots show 6 hours by default.
 - Roads: serious-crash heat map off by default and only downloaded when switched on.

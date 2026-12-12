@@ -22,6 +22,12 @@ describe('zhKind', () => {
     expect(zhKind('Medical')).toBe('医疗急救');
     expect(zhKind('Grass fire near overpass')).toBe(null);
   });
+  it.each([
+    ['Severe Thunderstorm Warning', '强雷暴警告'], ['Severe Weather Warning', '恶劣天气警告'], ['Fire Weather Warning', '火险天气警告'],
+    ['Extreme Heatwave Warning', '极端热浪警告'], ['Low-intensity Heatwave Warning', '低强度热浪警告'], ['Strong Wind Warning', '强风警告'],
+    ['Gale Warning', '大风警告'], ['Storm Force Wind Warning', '暴风级大风警告'], ['Tropical Cyclone Watch And Warning', '热带气旋观察和警告'],
+    ['Hazardous Surf Warning', '危险海浪警告'], ['Earthquake', '地震'],
+  ])('Bureau warning name %s', (en, zh) => expect(zhKind(en)).toBe(zh));
 });
 
 describe('zhImpact', () => {

@@ -3,10 +3,13 @@
 // shared key from the API docs, which runs out of quota when many sites use it (HTTP 429).
 // Transit alerts (GTFS-realtime): TransLink SEQ, Adelaide Metro.
 // NSW and VIC need a free API key: set TFNSW_KEY / VIC_KEY in the environment to add them later.
-// Writes data/roads.json { updated, status, items: [{ type, kind, title, status, place, state, at, date, source, link }] }.
+// Writes data/roads.json { updated, status, items: [{ type, kind, title, status, place, state, at, date, until, source, link }] }.
+// `until` is when the alert's active window (or a road event's planned duration) ends, when the feed gives one.
+// Alerts that are over (lib/stale.mjs) are left out: ended windows, and cancelled trips an hour after departure.
 import { writeFile } from 'node:fs/promises';
 import GtfsRt from 'gtfs-realtime-bindings';
 import { suburbCentres, suburbIn } from './lib/suburb-at.mjs';
+import { isOver } from './lib/stale.mjs';
 import { readFile } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -65,17 +68,20 @@ async function qld() {
     const type = p.event_type === 'Roadworks' ? 'roadworks' : p.event_type === 'Flooding' ? 'flood' : p.event_type === 'Special event' ? 'event'
       : now ? 'incident' : closed ? 'closure' : 'hazard';
     const rs = p.road_summary || {};
-    items.push({
+    const end = Date.parse(p.duration?.end);
+    const item = {
       type, kind: p.event_subtype && p.event_subtype !== 'N/A' ? p.event_subtype : p.event_type,
       title: [rs.road_name, rs.locality].filter(Boolean).join(', ') || p.event_type,
       status: [p.impact?.impact_subtype, p.advice].filter(Boolean).join(' · '),
       place: rs.locality || '', state: 'QLD', at: point(f.geometry),
-      date: p.last_updated || p.duration?.start, since: p.duration?.start,
+      date: p.last_updated || p.duration?.start, since: p.duration?.start, until: Number.isFinite(end) ? new Date(end).toISOString() : null,
       // Extra detail for the item page: direction, where exactly, expected delay, council area, official photo.
       dir: [p.impact?.direction, p.impact?.towards && `→ ${p.impact.towards}`].filter((v) => v && v !== 'N/A').join(' '),
       desc: p.description || '', delay: p.impact?.delay || '', lga: rs.local_government_area || '', img: typeof p.image === 'string' ? p.image : '',
       source: 'QLDTraffic', link: 'https://qldtraffic.qld.gov.au/',
-    });
+    };
+    if (isOver(item)) continue;
+    items.push(item);
     n++;
   }
   return n;
@@ -109,11 +115,16 @@ async function gtfsAlerts(url, state, source, home, headers = {}) {
     // never a date in the future.
     const nowWin = per.find((p) => (!+p.start || +p.start <= now) && (!+p.end || +p.end >= now));
     const start = nowWin && +nowWin.start ? nowWin.start : null;
+    const end = nowWin && +nowWin.end ? nowWin.end : null;
     if (n >= ALERTS_MAX) break;
-    items.push({
+    const item = {
       type: MODE(title, route, routeType), kind: '', title, status: '', place: '', state, at: null,
-      date: start ? new Date(+start * 1000).toISOString() : null, source, link: a.url?.translation?.[0]?.text || home,
-    });
+      date: start ? new Date(+start * 1000).toISOString() : null, until: end ? new Date(+end * 1000).toISOString() : null,
+      source, link: a.url?.translation?.[0]?.text || home,
+    };
+    // Feeds leave "4:14pm route 534 cancelled" open for a day or more: gone an hour after the departure.
+    if (isOver(item)) continue;
+    items.push(item);
     n++;
   }
   return n;
@@ -194,7 +205,7 @@ for (const [name, fn] of jobs) {
   catch (e) {
     const last = before?.last || (before?.ok ? prev.updated : null);
     const fresh = last && Date.now() - Date.parse(last) < 6 * 3600e3;
-    const kept = fresh && SOURCE_OF[name] ? prev.items.filter((x) => x.source === SOURCE_OF[name]) : [];
+    const kept = fresh && SOURCE_OF[name] ? prev.items.filter((x) => x.source === SOURCE_OF[name] && !isOver(x)) : [];
     items.push(...kept.map((x) => ({ ...x, stale: true })));
     status.push({ name, ok: false, last, n: kept.length || undefined, error: e.message });
     console.log(`${name} failed: ${e.message}${kept.length ? ` (kept ${kept.length} from ${last})` : ''}`);

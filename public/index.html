@@ -30,7 +30,7 @@
       <img class="logo" src="/logo.svg" alt="" width="34" height="34">
       <span class="brand-text"><strong data-t="title"></strong><small data-t="tagline"></small></span>
     </a>
-    <nav class="secnav" id="tabs"></nav>
+    <nav class="secnav" id="tabs" aria-label="Sections"></nav>
     <select class="state-pick" id="state" aria-label="State"></select>
     <div class="search"><input id="q" type="search" autocomplete="off" list="suburbs"><datalist id="suburbs"></datalist></div>
     <div class="top-right">
@@ -44,7 +44,7 @@
     <aside class="panel">
       <button class="sheet-grip" id="grip" aria-label="Expand list"></button>
       <div class="hero" id="hero"></div>
-      <div class="detail-win" id="detail" hidden></div>
+      <div class="detail-win" id="detail" role="region" aria-label="Details" tabindex="-1" hidden></div>
       <div class="panel-body" id="body">
         <section id="tab-news">
           <div class="fbar">
