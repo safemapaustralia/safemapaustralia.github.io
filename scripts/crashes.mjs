@@ -9,7 +9,7 @@ import { createInterface } from 'node:readline';
 import { Readable } from 'node:stream';
 import XLSX from 'xlsx';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { saLambert } from './sa-lambert.mjs';
@@ -98,9 +98,12 @@ async function sa() {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
-const sources = {}, points = [];
+const sources = {}, points = [], failed = [];
 for (const [st, fn] of [['NSW', nsw], ['QLD', qld], ['VIC', vic], ['SA', sa]]) {
   try { const r = await fn(); points.push(...r.points); sources[st] = r.years; console.log(st, r.years, r.points.length); }
-  catch (e) { console.log(`${st} failed: ${e.message}`); }
+  catch (e) { console.log(`${st} failed: ${e.message}`); failed.push(st); }
 }
+// A state that failed would vanish from the map for a month: keep the whole previous file and try again next run.
+if (failed.length && existsSync(new URL('../data/crashes.json', import.meta.url))) { console.error(`crashes: ${failed.join(', ')} failed; previous file kept`); process.exit(1); }
+if (!points.length) { console.error('crashes: nothing read'); process.exit(1); }
 await writeFile(new URL('../data/crashes.json', import.meta.url), JSON.stringify({ updated: new Date().toISOString(), sources, points }));

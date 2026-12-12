@@ -6,6 +6,8 @@
 // level: primary | secondary | combined | special | other. sector: gov | catholic | independent.
 // Results (NAPLAN, Year 12/ATAR) are not open data: ACARA's My School terms forbid republishing on a public site.
 import { writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+const failed = [];
 
 const UA = { 'User-Agent': 'Mozilla/5.0 (compatible; au-safety-news/0.1)' };
 const csvLine = (l) => { const out = []; let cur = '', q = false; for (const ch of l) { if (ch === '"') q = !q; else if (ch === ',' && !q) { out.push(cur); cur = ''; } else cur += ch; } out.push(cur); return out; };
@@ -30,14 +32,14 @@ try {
       sel: /selective/i.test(r.Selective_school) && !/not/i.test(r.Selective_school) ? r.Selective_school : undefined, oc: r.Opportunity_class === 'Y' || undefined,
       gender: /boys/i.test(r.School_gender) ? 'boys' : /girls/i.test(r.School_gender) ? 'girls' : undefined, asOf: (r.Date_extracted || '').slice(0, 4) });
   }
-} catch (e) { console.log('NSW failed', e.message); }
+} catch (e) { console.log('NSW failed', e.message); failed.push('NSW'); }
 try {
   for (const r of await csv('https://content.vic.gov.au/sites/default/files/2026-11/dv402-SchoolLocations2025.csv')) {
     if (!+r.Y || r.School_Status !== 'O') continue;
     schools.push({ name: r.School_Name, level: levelOf(r.School_Type === 'Pri/Sec' ? 'combined' : r.School_Type), sector: sectorOf(r.Education_Sector), at: [r5(+r.Y), r5(+r.X)], st: 'VIC',
       sub: title(r.Address_Town), pc: r.Address_Postcode, phone: r.Full_Phone_No || undefined, asOf: '2025' });
   }
-} catch (e) { console.log('VIC failed', e.message); }
+} catch (e) { console.log('VIC failed', e.message); failed.push('VIC'); }
 try {
   for (const r of await csv('https://www.data.qld.gov.au/dataset/0d7eee4a-2990-4195-9d3b-89f4af818e32/resource/5b39065c-df32-415c-994c-5ff12f8de997/download/centredetails_may_2020.csv')) {
     if (!+r.Latitude || r['Centre Status'] !== 'Open' || !/school/i.test(r['Centre Type'])) continue;
@@ -49,6 +51,9 @@ try {
       web: r['Internet Site'] ? (/^http/.test(r['Internet Site']) ? r['Internet Site'] : `https://${r['Internet Site']}`) : undefined,
       enrol: num(r['All Student Count']), asOf: '2020' });
   }
-} catch (e) { console.log('QLD failed', e.message); }
+} catch (e) { console.log('QLD failed', e.message); failed.push('QLD'); }
+// A state that failed would lose all its schools for a month: keep the previous file and try again next run.
+if (failed.length && existsSync(new URL('../data/schools.json', import.meta.url))) { console.error(`schools: ${failed.join(', ')} failed; previous file kept`); process.exit(1); }
+if (!schools.length) { console.error('schools: nothing read'); process.exit(1); }
 await writeFile(new URL('../data/schools.json', import.meta.url), JSON.stringify({ updated: new Date().toISOString(), schools }));
 console.log('schools', schools.length);

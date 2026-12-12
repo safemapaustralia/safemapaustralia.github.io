@@ -15,13 +15,25 @@ mkdirSync(data, { recursive: true });
 const FILES = ['news.json', 'media.json', 'incidents.json', 'geocache.json', 'roads.json', 'hotspots.json', 'air.json',
   'quakes.json', 'warnings.json', 'beaches.json', 'localities.json',
   'translations.json', 'stats.json', 'areas.geojson', 'floodgeo.json', 'places.json', 'crashes.json', 'schools.json', 'cameras.json', 'runs.json'];
+// In CI a run without the live site's files would rebuild every archive from nothing and publish that.
+if (!SITE && process.env.GITHUB_ACTIONS) { console.error('SITE_URL is not set: refusing to rebuild from nothing'); process.exit(1); }
+// A file the site doesn't have yet (404) is built below. A file the site has but we couldn't fetch (network
+// error, 5xx) stops the run before anything is published: rebuilding the 90-day archive, the news window,
+// the place cache or the translations from empty would publish a worse copy over the good one.
+const unreachable = [];
 if (SITE) await Promise.all(FILES.map(async (f) => {
   if (existsSync(new URL(f, data))) return;
-  try {
-    const r = await fetch(`${SITE}/${f}`, { headers: { 'Cache-Control': 'no-cache' } });
-    if (r.ok) writeFileSync(new URL(f, data), Buffer.from(await r.arrayBuffer()));
-  } catch { /* rebuilt below */ }
+  for (let i = 0; i < 3; i++) {
+    try {
+      const r = await fetch(`${SITE}/${f}`, { headers: { 'Cache-Control': 'no-cache' }, signal: AbortSignal.timeout(60e3) });
+      if (r.ok) { writeFileSync(new URL(f, data), Buffer.from(await r.arrayBuffer())); return; }
+      if (r.status === 404) return;
+    } catch { /* retried */ }
+    await new Promise((res) => setTimeout(res, 3000 * (i + 1)));
+  }
+  unreachable.push(f);
 }));
+if (unreachable.length) { console.error(`live site files unreachable: ${unreachable.join(', ')}; nothing published`); process.exit(1); }
 const have = (f) => existsSync(new URL(f, data));
 
 // How often each feed is read, in minutes. Set from how fast the data really changes and what each
@@ -49,7 +61,7 @@ const JOBS = [
   ['fetch.mjs', every(15 * MIN), ['news.json']], // police news + live emergencies: fires and floods need to be current
   ['media.mjs', every(30 * MIN, 'news'), ['media.json']], // 60 outlet RSS feeds
   ['incidents.mjs', every(30 * MIN, 'news'), ['incidents.json']], // built from news and media, no API of its own
-  ['roads.mjs', every(15 * MIN, 'roads'), ['roads.json', 'floodgeo.json']], // road and transit alerts; QLDTraffic at most 96 calls a day
+  ['roads.mjs', every(15 * MIN, 'roads'), ['roads.json']], // road and transit alerts; QLDTraffic at most 96 calls a day
   ['hotspots.mjs', every(30 * MIN), ['hotspots.json']], // satellite passes are hours apart
   ['air.mjs', every(HOUR), ['air.json']], // hourly averages
   ['beaches.mjs', every(3 * HOUR), ['beaches.json']], // Beachwatch NSW: pollution forecast is issued daily, samples weekly

@@ -1262,7 +1262,11 @@ function initMap() {
   map.on('zoomend', layoutPins);
   map.on('moveend', syncUrl);
   let vt = 0;
-  map.on('moveend', () => { clearTimeout(vt); vt = setTimeout(onView, 250); });
+  map.on('moveend', (e) => {
+    // The camera move made by picking a state doesn't switch the list to "what's on the map"; the reader's own moves do.
+    if (!e.originalEvent && Date.now() - pickMove < 4000) return;
+    clearTimeout(vt); vt = setTimeout(onView, 250);
+  });
   map.once('idle', onView); // a shared link opens zoomed in: the list must follow that first view too
   map.on('render', drawLink); map.on('moveend', () => requestAnimationFrame(drawLink)); map.on('idle', drawLink); // markers reposition during render; drawing on 'move' lagged behind them
   map.on('load', async () => {
@@ -1612,7 +1616,7 @@ async function openArea(name, state, fly = true, push = true) {
   if (push && !same) pushUrl(`${urlFor('safety')}?${new URLSearchParams({ area: name, ast: state || '' })}`); else if (!push) history.replaceState(null, '', urlFor('safety') + location.search);
   await Promise.all([loadStats(), ensureAreas()]);
   // A link to a suburb we have no figures for (typo, old link): show the area list instead of a dead end.
-  if (!stats?.suburbs.some((x) => x.name === name && x.state === state)) {
+  if (stats && !stats.suburbs.some((x) => x.name === name && x.state === state)) { // (stats missing = couldn't load, not "no such place")
     areaName = areaState = null; history.replaceState(history.state, '', urlFor('safety')); render(); qHint(name); return;
   }
   render();
@@ -1639,12 +1643,23 @@ function renderLegend() {
   document.querySelector('.mapnote')?.toggleAttribute('hidden', tab === 'safety');
 }
 
+// Section counts follow the picked state and searched place, like the lists they lead to.
+const inPick = (x) => { const st = $('state').value; return (!st || x.state === st) && (!scope || (!!x.at && km(scope.at, x.at) <= scope.r)); };
 function tabCount(k) {
-  if (k === 'news') return news.items.length + media.items.length;
-  if (k === 'live') return news.live.filter((x) => x.level !== 'info').length; // routine incidents are folded away
-  if (k === 'roads') return roads.items.filter((x) => ROAD_DEFAULT.has(x.type) && !TRANSIT.has(x.type)).length + roadLive().length;
-  if (k === 'transit') return roads.items.filter((x) => TRANSIT.has(x.type)).length;
+  if (k === 'news') return news.items.filter(inPick).length + media.items.filter(inPick).length;
+  if (k === 'live') return news.live.filter((x) => x.level !== 'info' && inPick(x)).length; // routine incidents are folded away
+  if (k === 'roads') return roads.items.filter((x) => ROAD_DEFAULT.has(x.type) && !TRANSIT.has(x.type) && inPick(x)).length + roadLive().filter(inPick).length;
+  if (k === 'transit') return roads.items.filter((x) => TRANSIT.has(x.type) && inPick(x)).length;
   return 0;
+}
+// What a section tab shows after its name: a count, "0" when a picked state or place has none,
+// or "no data" when the picked state has no open data for that section at all.
+function tabBadge(k) {
+  const n = tabCount(k);
+  // Roads with no traffic feed for the state can still list its road crashes from the emergency services.
+  if (lacks(k) && !n) return `<em class="tab-nd" title="${t().gapTitle.replace('{s}', stName(pickedState()))}">${t().noDataShort}</em>`;
+  if (n) return `<em>${num(n)}</em>`;
+  return ['news', 'live', 'roads', 'transit'].includes(k) && (pickedState() || scope) ? '<em>0</em>' : '';
 }
 
 // Empty list inside a scope: say how many there are with a wider radius, one tap to widen.
@@ -1806,6 +1821,7 @@ function seenBounds() {
   if (w - p.left - p.right < 60 || h - p.top - p.bottom < 60) return map.getBounds();
   return new maplibregl.LngLatBounds(map.unproject([p.left, h - p.bottom]), map.unproject([w - p.right, p.top]));
 }
+let pickMove = 0; // when the state picker last moved the map
 function onView() {
   if (selected) return; // moves made by opening or stepping through details must not shrink the list being stepped through
   const next = map.getZoom() >= 7 && !scope && !(areaName && tab === 'safety') ? seenBounds() : null;
@@ -1848,7 +1864,11 @@ function focusKey() {
   const a = document.activeElement;
   if (!a || a === document.body || !a.closest('.panel, .top')) return null;
   const data = [...a.attributes].filter((x) => x.name.startsWith('data-')).map((x) => `[${x.name}="${CSS.escape(x.value)}"]`).join('');
-  const sel = a.id ? `#${CSS.escape(a.id)}` : data ? a.tagName.toLowerCase() + data : null;
+  // The same data attributes can appear twice (the scope bar's × and an empty list's "all of Australia"):
+  // the enclosing block's class tells them apart.
+  const box = a.parentElement?.closest('[class]');
+  const scopeSel = box && box.classList[0] ? `.${CSS.escape(box.classList[0])} ` : '';
+  const sel = a.id ? `#${CSS.escape(a.id)}` : data ? `${scopeSel}${a.tagName.toLowerCase()}${data}` : null;
   return sel && { a, sel, s: a.selectionStart, e: a.selectionEnd };
 }
 function restoreFocus(f) {
@@ -1875,9 +1895,9 @@ function renderAll() {
   const qw = $('q').clientWidth || innerWidth / 6;
   $('q').placeholder = qw < 130 ? t().searchTiny : qw < 230 ? t().searchShort : t().search;
   $('lang').innerHTML = Object.entries(LANGS).map(([k, v]) => `<button data-lang="${k}" class="${k === lang ? 'on' : ''}">${v.label}</button>`).join('');
-  const urgent = news.live.filter((x) => x.level === 'emergency' || x.level === 'watch').length;
+  const urgent = news.live.filter((x) => (x.level === 'emergency' || x.level === 'watch') && inPick(x)).length;
   $('tabs').innerHTML = Object.keys(SECTIONS).map((k) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}"${k === tab ? ' aria-current="page"' : ''} style="--a:${SECTIONS[k].accent}">
-    ${k === 'live' && urgent ? '<span class="live-dot"></span>' : ''}${t().tabs[k]}${tabCount(k) ? `<em>${num(tabCount(k))}</em>` : ''}</button>`).join('');
+    ${k === 'live' && urgent ? '<span class="live-dot"></span>' : ''}${t().tabs[k]}${tabBadge(k)}</button>`).join('');
   requestAnimationFrame(() => { const n = $('tabs'), on = n.querySelector('.on'); if (on && n.scrollWidth > n.clientWidth) n.scrollLeft = Math.max(0, on.offsetLeft - (n.clientWidth - on.offsetWidth) / 2); tabsFade(); });
   const rated = stats ? stats.suburbs.filter((x) => x.band).length : '…';
   const [h1, h2] = t().hero[tab];
@@ -2090,7 +2110,7 @@ function renderAbout() {
 let page = null;
 function showPage(p) {
   document.documentElement.style.setProperty('--toph', `${Math.round(document.querySelector('.top').getBoundingClientRect().bottom)}px`);
-  page = p;
+  const was = page; page = p;
   $('srcpage').hidden = p !== 'sources'; $('aboutpage').hidden = p !== 'about';
   document.body.classList.toggle('sp-open', !!p);
   document.querySelectorAll('.toplink').forEach((a) => a.classList.toggle('on', !!p && a.getAttribute('href').replace(/\/$/, '') === `/${p}`));
@@ -2098,7 +2118,8 @@ function showPage(p) {
   else if (p === 'about') { renderAbout(); $('aboutpage').scrollTop = 0; document.title = `${t().ab.title} · ${t().title}`; }
   setMeta();
   // Keyboard and screen-reader users land inside the page that just opened.
-  const box = p && $(p === 'sources' ? 'srcpage' : 'aboutpage');
+  // (Only when a page newly opens: a language switch or late data re-renders the same page in place.)
+  const box = p && p !== was && $(p === 'sources' ? 'srcpage' : 'aboutpage');
   if (box) { box.tabIndex = -1; box.focus({ preventScroll: true }); }
 }
 const showSources = (on) => showPage(on ? 'sources' : null);
@@ -2257,7 +2278,12 @@ $('state').oninput = () => {
   const st = $('state').value;
   if (scope && st && scope.state && scope.state !== st) { scope = null; drawScope?.(); }
   selected = null; renderDetail();
-  if (st) { if (COVER.safety.includes(st)) rankState = st; fitState(st); } else if (rankState) { rankState = ''; map?.fitBounds([[112, -44], [154, -10]]); } else map?.fitBounds([[112, -44], [154, -10]]);
+  // A picked state shows the whole state in every list, at once: not the part of the map the camera is
+  // still flying over, and not just the part visible when it lands (small states like the ACT land zoomed in).
+  view = null; pickMove = Date.now();
+  // Area safety ranks the picked state, or shows "no data" for a state without figures (never the last state's list).
+  rankState = st && COVER.safety.includes(st) ? st : '';
+  if (st) fitState(st); else map?.fitBounds([[112, -44], [154, -10]]);
   render();
 };
 $('q').addEventListener('focus', loadStats, { once: true });
@@ -2278,7 +2304,7 @@ function findLocality(v, st) {
 const dropKeyboard = () => { if (matchMedia('(pointer: coarse)').matches && document.activeElement?.matches?.('input')) document.activeElement.blur(); };
 async function pickPlace(name, state) {
   dropKeyboard();
-  const s = stats?.suburbs.find((x) => x.name === name && x.state === state) || (await loadStats(), stats.suburbs.find((x) => x.name === name && x.state === state));
+  const s = stats?.suburbs.find((x) => x.name === name && x.state === state) || (await loadStats(), stats?.suburbs.find((x) => x.name === name && x.state === state));
   if (tab === 'safety' && s) return openArea(name, state);
   let at = s && areaCentre(s);
   if (!at) { await loadLocalities(); const r = findLocality(name, state); if (r) at = [r[2], r[3]]; }

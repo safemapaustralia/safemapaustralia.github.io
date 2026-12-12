@@ -2,7 +2,7 @@
 // QLD roads: QLDTraffic API v2 (TMR, CC BY 4.0). Set QLDTRAFFIC_KEY to our own key(s); the fallback is the
 // shared key from the API docs, which runs out of quota when many sites use it (HTTP 429).
 // Transit alerts (GTFS-realtime): TransLink SEQ, Adelaide Metro.
-// NSW and VIC need a free API key: set TFNSW_KEY / VIC_KEY in the environment to add them later.
+// NSW and VIC need a free API key: set TFNSW_KEY / TRANSPORT_VIC_KEY in the environment to add them later.
 // Writes data/roads.json { updated, status, items: [{ type, kind, title, status, place, state, at, date, until, source, link }] }.
 // `until` is when the alert's active window (or a road event's planned duration) ends, when the feed gives one.
 // Alerts that are over (lib/stale.mjs) are left out: ended windows, and cancelled trips an hour after departure.
@@ -84,6 +84,8 @@ async function qld() {
       source: 'QLDTraffic', link: 'https://qldtraffic.qld.gov.au/',
     };
     if (isOver(item)) continue;
+    // Planned works that start later (more than 2 hours away) are not a road condition today.
+    if (Date.parse(item.since) > Date.now() + 2 * 36e5) continue;
     items.push(item);
     n++;
   }
@@ -151,7 +153,8 @@ async function lookup(name, state) {
   const q = new URLSearchParams({ q: `${name}, ${STATE_NAME[state]}, Australia`, format: 'jsonv2', limit: '1', countrycodes: 'au' });
   try {
     const res = await fetch(`https://nominatim.openstreetmap.org/search?${q}`, { headers: UA });
-    const [hit] = res.ok ? await res.json() : [];
+    if (!res.ok) return null; // rate-limited or down: not "no such place", so don't cache it
+    const [hit] = await res.json();
     geo[key] = hit ? [r4(+hit.lat), r4(+hit.lon)] : null;
   } catch { return null; }
   return geo[key];
@@ -241,7 +244,8 @@ for (const x of items) {
     const q = new URLSearchParams({ q: `${name}, Queensland, Australia`, format: 'jsonv2', limit: '1', countrycodes: 'au', featureType: 'settlement', addressdetails: '1' });
     try {
       const r = await fetch(`https://nominatim.openstreetmap.org/search?${q}`, { headers: { 'User-Agent': 'SafeMapAustralia/1.0 (open-data news map)' }, signal: AbortSignal.timeout(15000) });
-      const [h] = r.ok ? await r.json() : [];
+      if (!r.ok) continue; // rate-limited or down: try again next run
+      const [h] = await r.json();
       gc[key] = h ? { at: [Number((+h.lat).toFixed(4)), Number((+h.lon).toFixed(4))], state: 'QLD', type: h.addresstype || '' } : null;
     } catch { continue; }
   }

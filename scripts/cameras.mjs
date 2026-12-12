@@ -9,7 +9,9 @@ const row = (line) => { const out = []; let cur = '', q = false; for (const ch o
 
 const points = [];
 for (const [type, path] of FILES) {
-  const text = await (await fetch(BASE + path, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; au-safety-news/0.1)' } })).text();
+  const res = await fetch(BASE + path, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; au-safety-news/0.1)' }, signal: AbortSignal.timeout(60e3) });
+  if (!res.ok) throw new Error(`cameras ${res.status}`); // an error page must not replace the list with nothing
+  const text = await res.text();
   for (const line of text.split(/\r?\n/).slice(1)) {
     const c = row(line);
     const lat = +c[4], lon = +c[5];
@@ -17,5 +19,6 @@ for (const [type, path] of FILES) {
     points.push({ type, place: c[1], road: c[2].replace(/\s*\(school zone\)/i, ''), school: c[0] === 'Y', at: [Math.round(lat * 1e5) / 1e5, Math.round(lon * 1e5) / 1e5] });
   }
 }
+if (!points.length) { console.error('cameras: no points read; previous file kept'); process.exit(1); }
 await writeFile(new URL('../data/cameras.json', import.meta.url), JSON.stringify({ updated: new Date().toISOString(), asOf: '2021-11', source: 'Transport for NSW, CC BY 4.0', points }));
 console.log(`cameras: ${points.length}`);

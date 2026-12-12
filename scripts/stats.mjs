@@ -7,7 +7,7 @@
 //   SA   SA Police via data.sa.gov.au (daily rows)          CC BY
 //   ACT  ACT Policing quarterly suburb tables               CC BY 4.0
 //   QLD  QPS offences by council area (LGA), monthly         CC BY 4.0
-import { writeFile, mkdir } from 'node:fs/promises';
+import { writeFile, mkdir, readFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { tmpdir } from 'node:os';
@@ -248,6 +248,8 @@ async function nt() {
 }
 
 // ---------- run ----------
+const outUrl = new URL('../data/stats.json', import.meta.url);
+const prev = await readFile(outUrl, 'utf8').then(JSON.parse, () => null);
 const out = { updated: new Date().toISOString(), states: {}, suburbs: [] };
 for (const [state, fn] of Object.entries({ NSW: nsw, VIC: vic, QLD: qld, SA: sa, ACT: act, NT: nt })) {
   try {
@@ -260,7 +262,23 @@ for (const [state, fn] of Object.entries({ NSW: nsw, VIC: vic, QLD: qld, SA: sa,
     console.log(`${state}: ${list.length} suburbs, ${meta.period}`);
   } catch (e) {
     console.log(`${state}: FAILED ${e.message}`);
+    // Keep that state's previous figures rather than dropping it from Area safety until next week's run.
+    if (prev?.states?.[state]) {
+      out.states[state] = prev.states[state];
+      out.suburbs.push(...prev.suburbs.filter((x) => x.state === state));
+      console.log(`${state}: kept the previous figures (${prev.states[state].period})`);
+    }
+  }
+}
+if (!out.suburbs.length) { console.error('stats: no state could be read; previous file left in place'); process.exit(1); }
+// Population, rate and band come from areas.mjs, which runs next. Carry the previous ones over so a failed
+// areas run leaves the published file complete; areas.mjs overwrites them when it succeeds.
+if (prev?.suburbs) {
+  const old = new Map(prev.suburbs.map((x) => [`${x.state}|${x.name}`, x]));
+  for (const x of out.suburbs) {
+    const o = old.get(`${x.state}|${x.name}`); if (!o) continue;
+    for (const k of ['pop', 'rate', 'band', 'typeRate', 'typeBand']) if (x[k] == null && o[k] != null) x[k] = o[k];
   }
 }
 await mkdir(new URL('../data/', import.meta.url), { recursive: true });
-await writeFile(new URL('../data/stats.json', import.meta.url), JSON.stringify(out));
+await writeFile(outUrl, JSON.stringify(out));

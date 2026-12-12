@@ -28,7 +28,10 @@ export function zonedTime(y, mo, d, h, mi, tz) {
   const guess = Date.UTC(y, mo - 1, d, h, mi);
   const w = wall(guess, tz);
   const offset = Date.UTC(w.year, w.month - 1, w.day, w.hour, w.minute) - guess;
-  return guess - offset;
+  // A second pass: near a daylight-saving change the offset at the guess differs from the one at the answer.
+  const t = guess - offset, w2 = wall(t, tz);
+  const offset2 = Date.UTC(w2.year, w2.month - 1, w2.day, w2.hour, w2.minute) - t;
+  return offset2 === offset ? t : guess - offset2;
 }
 
 /**
@@ -47,8 +50,9 @@ export function departureAt(item, now = Date.now()) {
   // Posted after that time of day: it means the next one ("7:05am services cancelled", posted at 10am).
   // A short grace keeps "6:15pm cancelled" posted at 6:20pm on the same day.
   else if (Number.isFinite(start) && at < start - 30 * 60e3) at += 24 * HOUR;
-  // No start date: the nearest past occurrence ("11:50pm cancelled" read at 12:30am is last night's).
-  if (!Number.isFinite(start) && at > now + 12 * HOUR) at -= 24 * HOUR;
+  // No start date, read in the small hours: a late-evening time is last night's ("11:50pm cancelled" read at
+  // 12:30am). Anything else stays today ("10:15pm cancelled" read at 7am is tonight's).
+  else if (!Number.isFinite(start) && w.hour < 6 && t.h >= 18 && at > now) at -= 24 * HOUR;
   return at;
 }
 

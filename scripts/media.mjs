@@ -223,7 +223,8 @@ async function findPlace(title, state) {
       const q = new URLSearchParams({ q: `${name}${state ? `, ${Object.keys(ST_ABBR).find((k) => ST_ABBR[k] === state)}` : ''}, Australia`, format: 'jsonv2', limit: '1', countrycodes: 'au', featureType: 'settlement', addressdetails: '1' });
       try {
         const r = await fetch(`https://nominatim.openstreetmap.org/search?${q}`, { headers: { 'User-Agent': 'SafeMapAustralia/1.0 (open-data news map)' } });
-        const [h] = r.ok ? await r.json() : [];
+        if (!r.ok) continue; // rate-limited or down: try again next run instead of caching "not found"
+        const [h] = await r.json();
         gc[key] = h ? { at: [Number((+h.lat).toFixed(4)), Number((+h.lon).toFixed(4))], state: ST_ABBR[h.address?.state] || state || '', type: h.addresstype || '' } : null;
       } catch { continue; }
     }

@@ -1,12 +1,10 @@
-# Updates the data and publishes the site to GitHub Pages every 15 minutes.
+# Updates the data and publishes the site to GitHub Pages on every push to main, or by hand (Run workflow).
+# No timer on purpose during the beta; see docs/data-sources.md "The 15-minute timer".
 # Set the repository variable SITE_URL (Settings > Secrets and variables > Actions > Variables),
 # e.g. https://safemapaustralia.github.io or the custom domain once bought.
 name: Update and deploy
 
 on:
-  schedule:
-    # Off the quarter hours: GitHub delays or drops schedules at :00/:15/:30/:45 when busy.
-    - cron: '7,22,37,52 * * * *'
   push:
     branches: [main]
   workflow_dispatch:

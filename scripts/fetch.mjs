@@ -5,6 +5,7 @@ import { writeFile, mkdir, readFile } from 'node:fs/promises';
 import { SOURCES } from './sources.mjs';
 import { policeCategory, policePlace } from './lib/police.mjs';
 import { dropRepeats } from './lib/dedupe.mjs';
+import { zonedTime } from './lib/stale.mjs';
 
 const UA = 'au-safety-news/0.1 (reads public police RSS feeds)';
 
@@ -52,7 +53,8 @@ async function geocode(name, state) {
   const q = new URLSearchParams({ q: `${name}, ${STATE_NAME[state]}, Australia`, format: 'jsonv2', limit: '1', countrycodes: 'au', featureType: 'settlement' });
   try {
     const res = await fetch(`https://nominatim.openstreetmap.org/search?${q}`, { headers: { 'User-Agent': UA } });
-    const [hit] = res.ok ? await res.json() : [];
+    if (!res.ok) return null; // rate-limited or down: not "no such place", so don't cache it
+    const [hit] = await res.json();
     cache[key] = hit ? [Number((+hit.lat).toFixed(4)), Number((+hit.lon).toFixed(4))] : null;
   } catch {
     return null; // network trouble: don't cache, try again next run
@@ -83,13 +85,19 @@ async function readFeed(src) {
 
 const items = [];
 const status = [];
+// The previous file: a feed that fails this run keeps what it said last time (police news for a day,
+// emergencies for 3 hours), instead of that state's items vanishing until the feed answers again.
+const prevNews = await readFile(new URL('../data/news.json', import.meta.url), 'utf8').then(JSON.parse, () => null);
+const prevAge = prevNews?.updated ? Date.now() - Date.parse(prevNews.updated) : Infinity;
 for (const src of SOURCES.filter((s) => s.feed)) {
   try {
     const got = await readFeed(src);
     items.push(...got);
     status.push({ state: src.state, ok: true, count: got.length });
   } catch (e) {
-    status.push({ state: src.state, ok: false, error: String(e.message || e) });
+    const kept = prevAge < 864e5 ? (prevNews?.items || []).filter((x) => x.state === src.state) : [];
+    items.push(...kept);
+    status.push({ state: src.state, ok: false, error: String(e.message || e), ...(kept.length ? { kept: kept.length } : {}) });
   }
 }
 
@@ -120,7 +128,7 @@ const LIVE = {
       const upd = pick('UPDATED');
       return { state: 'NSW', source: 'NSW Rural Fire Service', title: titleCase(p.title), kind: pick('TYPE') || 'Fire',
         level: level(p.category), status: pick('STATUS'), at: round(centre(f.geometry)),
-        date: upd ? new Date(`${upd} GMT+1100`).toISOString() : null, link: 'https://www.rfs.nsw.gov.au/fire-information/fires-near-me' };
+        date: upd ? sydneyTime(upd) : null, link: 'https://www.rfs.nsw.gov.au/fire-information/fires-near-me' };
     });
   },
   async VIC() {
@@ -178,7 +186,9 @@ const LIVE = {
     }).filter((x) => !/grant|recovery/i.test(x.title)); // assistance notices are not live events
   },
   async ACT() {
-    const xml = await (await fetch('https://www.esa.act.gov.au/feeds/currentincidents.xml', { headers: { 'User-Agent': UA } })).text();
+    const res = await fetch('https://www.esa.act.gov.au/feeds/currentincidents.xml', { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(20000) });
+    if (!res.ok) throw new Error(`ACT ${res.status}`); // an error page is not "no incidents"
+    const xml = await res.text();
     return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, it]) => {
       const agency = text(tag(it, 'agency'));
       const pt = (tag(it, 'georss:point') || '').trim().split(/\s+/).map(Number);
@@ -188,6 +198,12 @@ const LIVE = {
     }).filter((x) => x.agency !== 'Ambulance'); // medical call-outs are private and not about safety
   },
 };
+// RFS writes Sydney wall time, "12 Dec 2026 11:38": AEDT in summer, AEST in winter.
+const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+export function sydneyTime(s) {
+  const m = String(s).match(/^(\d{1,2}) ([A-Za-z]{3})\w* (\d{4}) (\d{1,2}):(\d{2})/); const mo = m && MON[m[2].toLowerCase()];
+  return mo ? new Date(zonedTime(+m[3], mo, +m[1], +m[4], +m[5], 'Australia/Sydney')).toISOString() : null;
+}
 // ESA writes "2026-12-12 12:54 AEDT".
 const actDate = (s) => { const m = String(s).match(/^(\d{4}-\d\d-\d\d) (\d\d:\d\d) (AEDT|AEST)$/); return m ? new Date(`${m[1]}T${m[2]}:00${m[3] === 'AEDT' ? '+11:00' : '+10:00'}`).toISOString() : null; };
 const titleCase = (s) => s.toLowerCase().replace(/(^|[\s\-'(])\p{L}/gu, (c) => c.toUpperCase());
@@ -199,7 +215,9 @@ for (const [state, fn] of Object.entries(LIVE)) {
     live.push(...got);
     status.push({ state, live: true, ok: true, count: got.length });
   } catch (e) {
-    status.push({ state, live: true, ok: false, error: String(e.message || e) });
+    const kept = prevAge < 3 * 36e5 ? (prevNews?.live || []).filter((x) => x.state === state && !/Bureau of Meteorology|Geoscience/.test(x.source)) : [];
+    live.push(...kept);
+    status.push({ state, live: true, ok: false, error: String(e.message || e), ...(kept.length ? { kept: kept.length } : {}) });
   }
 }
 

@@ -53,7 +53,7 @@ Set in GitHub: Settings → Secrets and variables → Actions → Secrets. All o
 
 During the beta this is not set up: the data is updated whenever a change is pushed (every push runs the workflow), or by hand from the Actions tab (Run workflow). The Worker below is for the full launch.
 
-GitHub's own schedule (`cron` in `pages.yml`) has not fired for this repository, so a Cloudflare Worker starts the workflow instead: `ops/trigger/`. It runs at :07, :22, :37 and :52, skips if a run is already queued or running, and asks GitHub to run `pages.yml` (workflow_dispatch). It has no public URL.
+`pages.yml` has no `schedule:` (GitHub's own cron fired only once for this repository anyway), so a Cloudflare Worker starts the workflow instead: `ops/trigger/`. It runs at :07, :22, :37 and :52, skips if a run is already queued or running, and asks GitHub to run `pages.yml` (workflow_dispatch). It has no public URL.
 
 Set up once:
 1. GitHub → Settings → Developer settings → Fine-grained tokens → new token. Resource owner: safemapaustralia. Only this repository. Permission: Actions → Read and write. Nothing else.

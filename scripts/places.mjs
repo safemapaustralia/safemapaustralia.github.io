@@ -24,5 +24,6 @@ for (const e of elements) {
   if (/headquarters|training|academy|depot|garage|impound/i.test(name)) continue;
   police.push({ name, at: [+lat.toFixed(5), +lon.toFixed(5)], ...(tg.phone || tg['contact:phone'] ? { phone: tg.phone || tg['contact:phone'] } : {}) });
 }
+if (!police.length) { console.error('places: Overpass returned nothing; previous file kept'); process.exit(1); }
 await writeFile(new URL('../data/places.json', import.meta.url), JSON.stringify({ updated: new Date().toISOString(), licence: '© OpenStreetMap contributors, ODbL', police }));
 console.log(`police stations: ${police.length}`);

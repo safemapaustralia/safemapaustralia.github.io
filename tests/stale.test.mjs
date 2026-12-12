@@ -59,6 +59,14 @@ describe('isOver', () => {
     expect(isOver({ state: 'QLD', title: 'Route 61 7:05am services cancelled', date: '2026-12-11T00:00:00Z' }, now)).toBe(false);
     expect(isOver({ state: 'QLD', title: '9:00am route 61 cancelled tomorrow', date: '2026-12-11T00:00:00Z' }, now)).toBe(false);
   });
+  it('keeps tonight\'s departure with no start when read in the morning', () => {
+    // 7:00am Brisbane: "10:15pm" is tonight, not last night.
+    expect(isOver({ state: 'QLD', title: '10:15pm route 100 cancelled', date: null }, Date.parse('2026-12-11T21:00:00Z'))).toBe(false);
+  });
+  it('keeps "tomorrow" with no start', () => {
+    // 6:00pm Sydney: tomorrow's 7:05am service is still ahead.
+    expect(isOver({ state: 'NSW', title: "Tomorrow's 7:05am service cancelled", date: null }, Date.parse('2026-12-11T07:00:00Z'))).toBe(false);
+  });
   it('reads a late-night time with no start as last night', () => {
     const now = Date.parse('2026-12-11T14:30:00Z'); // 12:30am Brisbane
     expect(isOver({ state: 'QLD', title: '11:50pm route 100 cancelled', date: null }, now)).toBe(false); // left 40 min ago
@@ -74,5 +82,16 @@ describe('isOver', () => {
     const now = Date.parse('2026-12-12T00:00:00Z');
     expect(isOver({ title: 'Hazard', date: '2026-12-08T08:24:02+10:00', until: '2026-10-31T07:23:00+10:00' }, now)).toBe(false);
     expect(isOver({ title: 'Roadworks', date: '2026-11-04T16:59:59+10:00', until: '2026-11-04T17:00:00+10:00' }, now)).toBe(true);
+  });
+});
+
+describe('zonedTime across daylight saving', () => {
+  it('reads the small hours of the changeover night in the offset still in force', () => {
+    // Sydney moves to AEDT at 2:00am on 4 Oct 2026: 1:30am is still AEST (+10).
+    expect(new Date(zonedTime(2026, 10, 4, 1, 30, 'Australia/Sydney')).toISOString()).toBe('2026-10-03T15:30:00.000Z');
+    expect(new Date(zonedTime(2026, 10, 4, 3, 0, 'Australia/Sydney')).toISOString()).toBe('2026-10-03T16:00:00.000Z');
+    // Winter (AEST) and summer (AEDT) days.
+    expect(new Date(zonedTime(2026, 6, 12, 10, 0, 'Australia/Sydney')).toISOString()).toBe('2026-06-12T00:00:00.000Z');
+    expect(new Date(zonedTime(2026, 12, 12, 10, 0, 'Australia/Sydney')).toISOString()).toBe('2026-12-11T23:00:00.000Z');
   });
 });

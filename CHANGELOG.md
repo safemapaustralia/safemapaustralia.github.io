@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- Section tabs count what the picked state (or searched place) has, and say "no data" where that state has no open data. Picking a state shows the whole state in every list at once, not just the part of the map in view; Area safety no longer shows the previous state's ranking for WA, TAS or NT.
+- No scheduled updates: the data refreshes on each push or by hand.
+- Updates stop before publishing when the live site can't be read, instead of rebuilding the archive from empty. Crime stats, crashes, schools, cameras and police stations keep their previous data when a source fails; police news and emergency feeds keep their last items for a while.
+- NSW RFS times are right in winter (they were an hour early outside daylight saving). Planned road works that haven't started are left out. A cancelled trip tonight is no longer dropped in the morning.
+- Large phones on their side (915–932 px) keep the list usable.
 - Fixes from a data check: BoM warning links point to the Bureau's warnings page (the old product pages are gone); heatwaves are "watch and act" at most, not emergencies.
 - Roads: NSW events that QLDTraffic carries are labelled NSW, not QLD; repeated events at one spot show once; transit notices open for months with no end ("stop change from 28 Feb") are dropped.
 - Live: QLD fire call-outs show their own start time and the road ("Vegetation fire – Blackall Jericho Rd, Blackall"), not the feed's publish time; ACT incidents get their time; TasALERT incidents show the suburb (they showed "[object Object]"); repeats from one agency at one spot show once.
