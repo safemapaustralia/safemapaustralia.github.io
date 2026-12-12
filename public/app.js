@@ -133,6 +133,8 @@ const rel = (iso) => {
 };
 // "6:19 pm" today; with the date once the data is from an earlier day, so old data never looks fresh.
 const updAt = (iso) => (dayKey(new Date(iso)) === dayKey(new Date()) ? fmt(iso, { hour: 'numeric', minute: '2-digit' }) : fmt(iso, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }));
+// English singular where it exists ("1 item"); other languages have one form.
+const tn = (k, n) => (n === 1 && t()[k + '1']) || t()[k];
 const num = (n) => Number(n).toLocaleString(lang);
 
 // ---------- cover art ----------
@@ -194,6 +196,12 @@ const trTo = () => (lang === 'zh-Hans' ? 'zh' : 'en');
 const trKey = (t0) => (trTo() === 'zh' ? t0 : `en|${t0}`);
 const wants = (x) => { const from = (x?.lang || 'en').split('-')[0]; return !!x?.title && from !== trTo() && !(trTo() === 'zh' && from === 'zh'); };
 function title(x) {
+  if (lang === 'zh-Hans' && x?.source === 'Geoscience Australia' && x.mag != null) {
+    const m = x.title.match(/(\d+) km ([NSEW]{1,3}) of (.+?), ([A-Z]{2,3})$/);
+    const DIR = { N: '北', S: '南', E: '东', W: '西', NE: '东北', NW: '西北', SE: '东南', SW: '西南', NNE: '北偏东', ENE: '东偏北', ESE: '东偏南', SSE: '南偏东', SSW: '南偏西', WSW: '西偏南', WNW: '西偏北', NNW: '北偏西' };
+    return `${x.mag} 级地震${m ? ` · ${m[3]} ${DIR[m[2]] ? DIR[m[2]] + '方' : m[2]} ${m[1]} 公里，${stName(m[4])}` : x.place ? ` · ${x.place}` : ''}`;
+  }
+  if (lang === 'zh-Hans' && x?.source === 'Bureau of Meteorology' && x.kind && !/flood/i.test(x.kind)) return `${stName(x.state)}${kindName(x.kind)}`;
   if (!wants(x)) return x?.title || '';
   const hit = trCache.get(trKey(x.title)); if (hit) return hit;
   trQueue.add(x); if (!trBusy) setTimeout(runTr, 0);
@@ -390,7 +398,7 @@ function detailHtml(item, kind) {
     ${item.video ? `<div class="d-video" data-video="${esc(item.video)}"><img alt="" src="https://i.ytimg.com/vi/${encodeURIComponent(item.video)}/hqdefault.jpg">
       <div class="dv-actions"><a class="btn" href="https://www.youtube.com/watch?v=${encodeURIComponent(item.video)}" target="_blank" rel="noopener">${t().watchYt} ↗</a><button class="btn ghost" data-play>${t().playHere}</button></div>
 </div><p class="dv-note">${t().videoNote}</p>` : ''}
-    <div class="d-cover"${item.video || (item.at && !item.approx && (kind === 'live' || kind === 'road')) ? ' hidden' : ''}>${cover(item, kind, true)}<span class="d-badge">${kind === 'media' ? t().srcMedia : kind === 'live' ? t().level[item.level] : kind === 'road' ? t().roadTypes[item.type] || '' : t().srcPolice}</span></div>
+    <div class="d-cover"${item.video || (item.at && !item.approx && (kind === 'live' || kind === 'road')) || (!item.at && !item.state) ? ' hidden' : ''}>${cover(item, kind, true)}<span class="d-badge">${kind === 'media' ? t().srcMedia : kind === 'live' ? t().level[item.level] : kind === 'road' ? t().roadTypes[item.type] || '' : t().srcPolice}</span></div>
     <dl class="d-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
     ${item.summary || item.status ? `<p class="d-text">${esc(item.summary || item.status.split(' · ').map(statusName).join(' · '))}</p>` : ''}
     ${kind === 'road' && item.desc ? `<p class="d-desc">${esc(title({ title: item.desc.trim(), lang: 'en' }))}</p>` : ''}
@@ -484,7 +492,7 @@ function renderNews() {
   if (mb) { nObs ??= new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { nObs.unobserve(e.target); e.target.click(); } }), { rootMargin: '400px' }); nObs.observe(mb); }
   const on = [range && ['range', t().range[range]], src && ['src', t().srcs[src]], mediaLang && ['ml', t().langNames[mediaLang] || mediaLang],
     cat && ['cat', t().cat[cat]], here && ['here', t().near], kw && ['q', `“${kw}”`]];
-  $('meta').innerHTML = `${t().count.replace('{n}', items.length)}${applied(on, 'news')}${news.updated ? `<span class="upd">${t().updated.replace('{t}', updAt(news.updated))}</span>` : ''}`;
+  $('meta').innerHTML = `${tn('count', items.length).replace('{n}', items.length)}${applied(on, 'news')}${news.updated ? `<span class="upd">${t().updated.replace('{t}', updAt(news.updated))}</span>` : ''}`;
 }
 
 // ---------- live ----------
@@ -618,18 +626,18 @@ function hotCard() {
 }
 function renderLive() {
   const st = $('state').value;
-  const base = news.live.filter((x) => !st || x.state === st);
+  const base = news.live.filter((x) => (!st || x.state === st) && inScope(x.at)); // counts match the list: state, suburb radius, map view
   const types = ['fire', 'flood', 'road', 'live'].filter((k) => base.some((x) => coverKey(x, 'live') === k));
   $('livef').innerHTML = `<div class="chips">${['', ...LEVELS].filter((l) => !l || base.some((x) => x.level === l)).map((l) => `<button class="chip ${l === liveLevel ? 'on' : ''}" aria-pressed="${l === liveLevel}" data-lv="${l}">${l ? `<span class="dot" style="--c:var(--l-${l})"></span>${t().level[l]} <em>${base.filter((x) => x.level === l).length}</em>` : `${t().all} <em>${base.filter((x) => liveMinor || x.level !== 'info').length}</em>`}</button>`).join('')}</div>
     <div class="pills">${pill('ltype', liveType, ['', ...types].map((k) => [k, k ? t().liveTypes[k] : t().allTypes]), '', t().pType)}</div>`;
   const items = liveSorted();
-  $('livef').innerHTML += `<p class="meta">${t().count.replace('{n}', items.length)}${applied([liveLevel && ['lv', t().level[liveLevel]], liveType && ['lt', t().liveTypes[liveType]], kw && ['q', `“${kw}”`]], 'live')}</p>`;
+  $('livef').innerHTML += `<p class="meta">${tn('count', items.length).replace('{n}', items.length)}${applied([liveLevel && ['lv', t().level[liveLevel]], liveType && ['lt', t().liveTypes[liveType]], kw && ['q', `“${kw}”`]], 'live')}</p>`;
   $('live').innerHTML = gapNote('live') + `<div class="glances">${summer() ? beachCard() + hotCard() : hotCard()}${airCard()}${summer() ? '' : beachCard()}</div>` + (items.map((x, n) => (n === 0 || items[n - 1].level !== x.level) && !liveLevel
       ? `<h4 class="day">${t().level[x.level]} · ${items.filter((y) => y.level === x.level).length}</h4>${liveCard(x)}` : liveCard(x)).join('') || emptyMsg(t().liveNone, () => liveSorted().length))
     + (() => { // the folded routine incidents, or a way to fold them again
       if (liveLevel || kw) return '';
       const n = news.live.filter((x) => x.level === 'info' && (!st || x.state === st) && inScope(x.at) && (!liveType || coverKey(x, 'live') === liveType)).length;
-      return n ? `<button class="more" data-lminor>${liveMinor ? t().minorHide : t().minorShow.replace('{n}', n)}</button>` : '';
+      return n ? `<button class="more" data-lminor>${liveMinor ? t().minorHide : tn('minorShow', n).replace('{n}', n)}</button>` : '';
     })();
   applyHot();
 }
@@ -703,7 +711,7 @@ function renderRoads() {
   }).join('') : `<button class="btn" data-croad>${t().crashLoad}</button>`; // 2.6 MB: only on request
   $('roads').innerHTML = gapNote(tab) + `
     <div class="fbar"><div class="chips">${types.map((k) => `<button class="chip ${k === roadFilter ? 'on' : ''}" aria-pressed="${k === roadFilter}" data-rt="${k}">${k ? `${icon(k === 'incident' ? 'road' : k, 13)} ${t().roadTypes[k] || k}` : tab === 'transit' ? t().all : t().roadAll} ${k ? `<em>${cnt(k)}</em>` : ''}</button>`).join('')}</div>
-    <p class="meta">${t().count.replace('{n}', all.length)}${roadFilter ? ` · <button class="link" data-clear="roads">${t().clear}</button>` : tab === 'transit' ? '' : ` · ${t().roadHidden}`}</p></div>
+    <p class="meta">${tn('count', all.length).replace('{n}', all.length)}${roadFilter ? ` · <button class="link" data-clear="roads">${t().clear}</button>` : tab === 'transit' ? '' : ` · ${t().roadHidden}`}</p></div>
     ${body || emptyMsg(tab === 'transit' ? t().transitNone : t().roadNone, () => roadItems().length)}
     ${tab === 'transit' ? '' : `<section class="rgroup"><h4 class="day">${t().crashTitle}</h4>
       <div class="box"><p class="s2">${t().roadCrashIntro}</p>${yearly}<p class="note">${t().roadSources}</p></div></section>`}`;
@@ -746,7 +754,7 @@ function renderSchools() {
   const gap = gapNote('schools');
   if (gap) { $('schools').innerHTML = gap; applySchoolLayer(); return; }
   document.querySelector('#tab-schools .intro').hidden = !!scope;
-  $('schools').innerHTML = `<p class="meta">${t().count.replace('{n}', num(list.length))}</p>`
+  $('schools').innerHTML = `<p class="meta">${tn('count', list.length).replace('{n}', num(list.length))}</p>`
     + (show.map(schoolRow).join('') || emptyMsg(t().noResults, () => schoolsFiltered().length))
     + (list.length > show.length ? `<button class="more" data-smore>${t().showMore.replace('{n}', num(Math.min(40, list.length - show.length)))}</button>` : '')
     + `<p class="note">${t().schoolNote}</p>`;
@@ -815,7 +823,9 @@ function loadStats() {
 }
 function fillSuggestions() {
   if (!stats) return;
-  $('suburbs').innerHTML = stats.suburbs.map((s) => `<option value="${esc(s.name)}, ${s.state}">`).join('');
+  const seen = new Set(stats.suburbs.map((s) => `${s.name}, ${s.state}`));
+  const more = localities ? localities.filter((r) => !seen.has(`${r[0]}, ${r[1]}`)).map((r) => `${r[0]}, ${r[1]}`) : []; // localities may have arrived first
+  $('suburbs').innerHTML = [...seen, ...more].map((v) => `<option value="${esc(v)}">`).join('');
 }
 function change(s) {
   if (!s.prev) return null;
@@ -1201,6 +1211,7 @@ function initMap() {
     ...(mapView0 ? { center: [mapView0[1], mapView0[0]], zoom: mapView0[2] } : { bounds: [[112, -44], [154, -10]], fitBoundsOptions: { padding: 20 } }), attributionControl: { compact: true },
   });
   window.__map = map; // handy for debugging in the console
+  map.once('load', () => dispatchEvent(new Event('mapready')));
   const pad = () => {
     const topH = document.querySelector('.top').getBoundingClientRect().bottom;
     document.documentElement.style.setProperty('--mtop', `${Math.round(topH + 8)}px`);
@@ -1460,9 +1471,17 @@ function layoutPins() {
   }
 }
 
+// The map view before a card from the list was opened: closing the detail goes back to it, so reading
+// one story doesn't leave the list shrunk to the place that story flew to.
+let camBefore = null;
 function select(kind, i, from) {
   const same = selected?.kind === kind && selected.i === i;
+  if (map && !same) {
+    const cam = { center: map.getCenter(), zoom: map.getZoom() };
+    if (from === 'card' && !selected) camBefore = cam; else if (from === 'step') camBefore ??= cam; else if (from !== 'card') camBefore = null; // a pin click stays where the reader put the map
+  }
   selected = same ? null : { kind, i };
+  if (!selected && camBefore && map) { map.easeTo({ ...camBefore, duration: 600 }); camBefore = null; }
   document.querySelectorAll('.card').forEach((c) => c.classList.toggle('sel', !!selected && c.dataset.kind === kind && +c.dataset.i === i));
   if (selected) {
     loadPlaces();
@@ -1547,7 +1566,8 @@ async function openArea(name, state, fly = true) {
   await Promise.all([loadStats(), ensureAreas()]);
   render();
   highlightArea();
-  if (fly && areasGeo) {
+  if (fly && areasGeo && !map) { addEventListener('mapready', () => openArea(name, state, fly), { once: true }); } // opened from a link before the map exists
+  if (fly && areasGeo && map) {
     const f = areasGeo.features.find((x) => x.properties.n === name && x.properties.st === state);
     if (f) map.fitBounds(bbox(f), { padding: 80, maxZoom: 13 });
     else {
@@ -1597,18 +1617,59 @@ function emptyMsg(base, countAt) {
     ${wider ? `<button class="btn" data-r="${wider[0]}">${t().scopeWiden.replace('{r}', wider[0]).replace('{n}', wider[1])}</button>` : `<button class="btn ghost" data-scope="clear">${t().scopeAll}</button>`}</div>`;
 }
 function kSearch() {
+  // News sorts by distance with its own Near me; the other lists narrow to 10 km around the reader.
   return `<div class="ksearch"><label>${icon('search', 15)}<input id="kq" type="search" value="${esc(kws[tab] || '')}" placeholder="${t().kSearch[tab] || t().kSearch.news}" autocomplete="off"></label>
-</div>`;
+  ${tab !== 'news' && !scope ? `<button class="pill-btn ks-near" data-scope="me">${icon('pin', 14)} ${t().near}</button>` : ''}</div>`;
 }
 document.addEventListener('input', (e) => {
   if (e.target.id !== 'kq') return;
   kw = kws[tab] = e.target.value.trim().toLowerCase(); selected = null; renderDetail();
   renderNews(); renderLive(); renderRoads(); renderSchools(); if (tab === 'safety' && !areaName) renderStats(); drawMarkers();
 });
+// ---------- my places ----------
+// Suburbs the reader follows (localStorage 'watch': { n, st, at? }), shown on every list tab with what is
+// near each one now; red when an Emergency Warning or Watch and Act is within 20 km. One tap narrows to it.
+const sameW = (w, n, st) => w.n === n && w.st === st;
+function placeAt(w) {
+  if (w.at) return w.at;
+  const s = stats?.suburbs.find((x) => sameW(w, x.name, x.state));
+  return s ? areaCentre(s) : null;
+}
+function nearCount(at) {
+  const near = (x, r) => x.at && !x.approx && km(at, x.at) <= r;
+  if (tab === 'news') { const since = Date.now() - 7 * 864e5; return [...news.items, ...media.items].filter((x) => near(x, 10) && new Date(x.date) >= since).length; }
+  if (tab === 'live') return news.live.filter((x) => x.level !== 'info' && near(x, 20)).length;
+  if (roadTab()) return roads.items.filter((x) => TRANSIT.has(x.type) === (tab === 'transit') && near(x, 10)).length;
+  return null;
+}
+function placesStrip() {
+  if (!watch.length) return '';
+  return `<div class="myplaces"><span class="mp-lab">★ ${t().myPlaces}</span><div class="chips">${watch.map((w, i) => {
+    const at = placeAt(w); const n = at ? nearCount(at) : null;
+    const alert = at && news.live.some((x) => (x.level === 'emergency' || x.level === 'watch') && x.at && !x.approx && km(at, x.at) <= 20);
+    const on = scope && sameW(w, scope.name, scope.state);
+    return `<button class="chip mp${alert ? ' alert' : ''}${on ? ' on' : ''}" data-mp="${i}" aria-pressed="${!!on}"${alert ? ` title="${t().mpAlert}"` : ''}>${alert ? '<span class="live-dot"></span>' : ''}${esc(w.n)}${n != null ? ` <em>${n}</em>` : ''}</button>`;
+  }).join('')}</div></div>`;
+}
+document.addEventListener('click', async (e) => {
+  const s = e.target.closest('[data-wscope]');
+  if (s && scope) {
+    const has = watch.some((w) => sameW(w, scope.name, scope.state));
+    watch = has ? watch.filter((w) => !sameW(w, scope.name, scope.state)) : [...watch, { n: scope.name, st: scope.state, at: scope.at }].slice(-8);
+    localStorage.setItem('watch', JSON.stringify(watch)); render(); return;
+  }
+  const b = e.target.closest('[data-mp]'); if (!b) return;
+  const w = watch[+b.dataset.mp]; if (!w) return;
+  if (scope && sameW(w, scope.name, scope.state)) return setScope(null);
+  if (!w.at && !stats) await loadStats();
+  if (tab === 'safety' && stats?.suburbs.some((x) => sameW(w, x.name, x.state))) return openArea(w.n, w.st);
+  const at = placeAt(w); if (at) setScope({ name: w.n, state: w.st, at, r: scope?.r || 10 });
+});
 function scopeBar() {
   if (!scope) return `<div class="scope"><button class="scope-pick" data-scope="pick">${icon('pin', 14)} ${t().scopePick}</button><button class="scope-me" data-scope="me">${t().near}</button></div>`;
   return `<div class="scope on"><span class="scope-name">${icon('pin', 14)} <b>${esc(scope.name)}</b>${scope.state ? ` <em>${stName(scope.state)}</em>` : ''}</span>
     <span class="segs">${RADII.map((r) => `<button class="seg ${r === scope.r ? 'on' : ''}" data-r="${r}">${t().kmShort.replace('{d}', r)}</button>`).join('')}</span>
+    <button class="scope-star" data-wscope aria-pressed="${watch.some((w) => sameW(w, scope.name, scope.state))}" title="${watch.some((w) => sameW(w, scope.name, scope.state)) ? t().unsaveP : t().saveP}">${watch.some((w) => sameW(w, scope.name, scope.state)) ? '★' : '☆'}</button>
     <button class="scope-x" data-scope="clear" aria-label="${t().clear}">×</button></div>`;
 }
 function setScope(next) {
@@ -1654,7 +1715,7 @@ function digest() {
   const by = new Map();
   for (const x of list) { const k = x.place; if (k) by.set(k, (by.get(k) || 0) + 1); }
   const top = [...by].filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => `${esc(k)} <b>${n}</b>`).join(' · ');
-  return `${t().hsTotal.replace('{n}', `<b>${num(list.length)}</b>`)}${top ? ` — ${t().hsTop} ${top}` : ''}`;
+  return `${tn('hsTotal', list.length).replace('{n}', `<b>${num(list.length)}</b>`)}${top ? ` — ${t().hsTop} ${top}` : ''}`;
 }
 
 // Area safety ranks one state at a time: when the map moves into another state, rank that one.
@@ -1670,13 +1731,15 @@ function stateFromView() {
 }
 function onView() {
   if (selected) return; // moves made by opening or stepping through details must not shrink the list being stepped through
-  const next = map.getZoom() >= 7 && !scope && !areaName ? map.getBounds() : null;
+  const next = map.getZoom() >= 7 && !scope && !(areaName && tab === 'safety') ? map.getBounds() : null;
   const key = (b) => (b ? b.toArray().flat().map((v) => v.toFixed(3)).join() : '');
   if (key(next) === key(view)) return;
   view = next;
   stateFromView();
   if (!follow) return vbar();
+  const fk = document.activeElement?.matches?.('.card[data-kind]') ? `.card[data-kind="${document.activeElement.dataset.kind}"][data-i="${document.activeElement.dataset.i}"]` : null;
   renderNews(); renderLive(); renderRoads(); renderSchools(); if (tab === 'safety' && !areaName) renderStats(); drawMarkers(); vbar(); requestAnimationFrame(watchThumbs);
+  if (fk) document.querySelector(fk)?.focus({ preventScroll: true }); // a redraw must not drop keyboard focus
 }
 // Small bar under the title while the list follows the map, with a way out.
 function vbar() {
@@ -1711,7 +1774,9 @@ function render() {
   root.style.setProperty('--brand', sec.accent);
   root.style.setProperty('--brand-soft', sec.soft);
   document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t()[el.dataset.t]; });
-  $('q').placeholder = narrow() ? t().searchTiny : innerWidth < 1700 ? t().searchShort : t().search; // the long one is cut off in a normal-width header
+  // The box's real width decides: the tabs beside it squeeze it on laptop screens too.
+  const qw = $('q').clientWidth || innerWidth / 6;
+  $('q').placeholder = qw < 130 ? t().searchTiny : qw < 230 ? t().searchShort : t().search;
   $('lang').innerHTML = Object.entries(LANGS).map(([k, v]) => `<button data-lang="${k}" class="${k === lang ? 'on' : ''}">${v.label}</button>`).join('');
   const urgent = news.live.filter((x) => x.level === 'emergency' || x.level === 'watch').length;
   $('tabs').innerHTML = Object.keys(SECTIONS).map((k) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}"${k === tab ? ' aria-current="page"' : ''} style="--a:${SECTIONS[k].accent}">
@@ -1719,7 +1784,7 @@ function render() {
   requestAnimationFrame(() => { const n = $('tabs'), on = n.querySelector('.on'); if (on && n.scrollWidth > n.clientWidth) n.scrollLeft = Math.max(0, on.offsetLeft - (n.clientWidth - on.offsetWidth) / 2); tabsFade(); });
   const rated = stats ? stats.suburbs.filter((x) => x.band).length : '…';
   const [h1, h2] = t().hero[tab];
-  $('hero').innerHTML = `<button class="share-btn" data-share>${t().share}</button><button class="wide-btn" data-wide aria-pressed="${document.body.classList.contains('wide')}">${document.body.classList.contains('wide') ? t().wideOff : t().wideOn}</button><h2>${h1}</h2>${tab === 'safety' ? scopeBar() : `${kSearch()}${scope ? scopeBar() : ''}`}${heroStrip()}`; vbar();
+  $('hero').innerHTML = `<button class="share-btn" data-share>${t().share}</button><button class="wide-btn" data-wide aria-pressed="${document.body.classList.contains('wide')}">${document.body.classList.contains('wide') ? t().wideOff : t().wideOn}</button><h2>${h1}</h2>${tab === 'safety' ? scopeBar() : `${kSearch()}${scope ? scopeBar() : ''}`}${tab === 'safety' || tab === 'schools' ? '' : placesStrip()}${heroStrip()}`; vbar();
   const st = $('state').value || pendingSt;
   $('state').innerHTML = `<option value="">${narrow() ? t().allShort : t().allStates}</option>` + ['NSW', 'VIC', 'QLD', 'SA', 'WA', 'TAS', 'ACT', 'NT'].map((s) => `<option value="${s}">${stName(s)}${lacks(tab, s) ? ` · ${t().noDataShort}` : ''}</option>`).join('');
   $('state').value = st;
@@ -1961,7 +2026,7 @@ const onScope = (e) => {
   if (b.dataset.scope === 'clear') return setScope(null);
   if (b.dataset.scope === 'pick') { loadStats(); $('q').focus(); $('q').placeholder = t().scopeHint; return; }
   navigator.geolocation?.getCurrentPosition((p) => { here = [p.coords.latitude, p.coords.longitude]; setScope({ name: t().myPlace, at: here, r: 10 }); },
-    () => { $('hero').querySelector('.scope').insertAdjacentHTML('beforeend', `<small class="scope-err">${t().noLoc}</small>`); }, { timeout: 10000 });
+    () => { b.parentNode.insertAdjacentHTML('beforeend', `<small class="scope-err">${t().noLoc}</small>`); }, { timeout: 10000 });
 };
 $('hero').addEventListener('click', onScope);
 $('body').addEventListener('click', (e) => { if (e.target.closest('.empty.scoped')) onScope(e); });
@@ -2139,9 +2204,8 @@ $('q').addEventListener('keydown', async (e) => {
 });
 // Suggestions: the rated suburbs at once, every locality after the first focus (one download).
 $('q').addEventListener('focus', () => loadLocalities().then(() => {
-  if ($('suburbs').dataset.all) return; $('suburbs').dataset.all = '1';
-  const seen = new Set((stats?.suburbs || []).map((s) => `${s.name}, ${s.state}`));
-  $('suburbs').insertAdjacentHTML('beforeend', localities.filter((r) => !seen.has(`${r[0]}, ${r[1]}`)).map((r) => `<option value="${esc(r[0])}, ${r[1]}">`).join(''));
+  if (stats) { fillSuggestions(); return; } // stats first, then every locality not already there
+  $('suburbs').innerHTML = localities.map((r) => `<option value="${esc(r[0])}, ${r[1]}">`).join('');
 }), { once: true });
 $('body').addEventListener('click', (e) => {
   if (e.target.closest('[data-zoom]')) {
@@ -2171,6 +2235,7 @@ $('near').onclick = () => {
     () => { $('meta').textContent = t().noLoc; }, { timeout: 10000 });
 };
 addEventListener('resize', drawLink);
+addEventListener('resize', () => { const qw = $('q').clientWidth; $('q').placeholder = qw < 130 ? t().searchTiny : qw < 230 ? t().searchShort : t().search; }, { passive: true });
 addEventListener('scroll', drawLink, { passive: true });
 
 // ---------- shareable address ----------
