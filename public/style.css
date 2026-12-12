@@ -1508,3 +1508,25 @@ body.sp-open #tabs button.on em { background: rgb(var(--tint) / .06); color: var
 
 /* Tab bar: a thin line between what is happening now and the planning sections (Schools, Travel). */
 .secnav .tab-sep { flex: none; width: 1px; height: 18px; align-self: center; margin: 0 6px; background: rgb(var(--tint) / .16); }
+
+/* Area page: who lives here (Census 2021). */
+.cp-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 12px; margin: 6px 0 10px; }
+.cp-facts div { min-width: 0; }
+.cp-facts dt { font-size: 11.5px; color: var(--muted); }
+.cp-facts dd { margin: 2px 0 0; font-size: 16px; font-weight: 700; color: var(--ink); }
+.cp-facts dd small { font-size: 11px; font-weight: 500; color: var(--muted); }
+.cp-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 0 10px; font-size: 13px; }
+.cp-row > small { flex-basis: 100%; font-size: 11.5px; color: var(--muted); }
+.cp-lang b { font-weight: 600; color: var(--ink); }
+.cp-lang.muted { color: var(--muted); }
+.cp-seifa { margin: 0 0 8px; }
+.cp-seifa small { display: block; font-size: 11.5px; color: var(--muted); }
+.cp-dec { display: flex; align-items: center; gap: 3px; margin: 5px 0 4px; }
+.cp-dec i { width: 16px; height: 8px; border-radius: 3px; background: rgb(var(--tint) / .1); }
+.cp-dec i.on { background: var(--brand); }
+.cp-dec b { margin-left: 8px; font-size: 13px; color: var(--ink); }
+@media (max-width: 380px) { .cp-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Beta label next to the site name. */
+.brand-row { display: flex; align-items: center; gap: 6px; }
+.beta { font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--brand); border: 1px solid currentColor; border-radius: 999px; padding: 0 6px; line-height: 15px; flex: none; }

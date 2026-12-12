@@ -2,7 +2,7 @@ import { LANGS, T } from './i18n.js';
 import { scene } from './scenes.js';
 import { countPage, optOutToggle } from './lib/analytics.js';
 import { CONTACT, contactUrl, sendContact } from './lib/contact.js';
-import { km, zhKind, zhStatus, zhImpact, zhYears, zhPeriod, yearTo, nswLevel } from './lib/labels.js';
+import { km, zhKind, zhStatus, zhImpact, zhYears, zhPeriod, yearTo, nswLevel, LANG_NAMES } from './lib/labels.js';
 const per = (p) => (lang === 'zh-Hans' ? zhPeriod(p) : p);
 
 const $ = (id) => document.getElementById(id);
@@ -993,12 +993,38 @@ function renderArea() {
     <div class="box"><h4>${t().trend[m.unit]}</h4>
       <div class="cols">${s.trend.map((v, i) => `<div class="col" title="${esc(m.labels[i])}: ${num(v)}"><i style="height:${(v / maxT) * 100}%"></i><span>${esc(label(m.labels[i]))}</span></div>`).join('')}</div></div>
     <p class="note">${esc(note)} <a href="${esc(m.url)}" target="_blank" rel="noopener">↗</a></p>
+    ${censusBox(s)}
     ${crashBox(s)}
     ${hazardBox(s)}
     ${hazardHtml()}
     ${nearbyHtml(s)}`;
 }
 
+// Who lives here: Census 2021 for the suburb (ABS), loaded the first time a suburb is opened.
+let census = null, censusLoading = null;
+function loadCensus() {
+  censusLoading ??= getData('/census.json', []).then((d) => { if (!d?.suburbs) { censusLoading = null; return; } census = d; if (areaName) renderArea(); });
+  return censusLoading;
+}
+const censusOf = (name, state) => census?.suburbs[`${String(name).toLowerCase()}|${state}`] || null;
+const dollars = (v) => `$${num(v)}`;
+function censusBox(s) {
+  if (s.kind === 'lga' || s.kind === 'region') return '';
+  if (!census) { loadCensus(); return ''; }
+  const p = censusOf(s.name, s.state); if (!p) return '';
+  const W = t().cp, zh = lang === 'zh-Hans';
+  const langName = (k) => (LANG_NAMES[k] || [k, k])[zh ? 1 : 0];
+  const facts = [
+    [W.people, num(p.people)], [W.age, p.age], [W.income, p.income ? `${dollars(p.income)}<small>${W.perWeek}</small>` : ''],
+    [W.rent, p.rent ? `${dollars(p.rent)}<small>${W.perWeek}</small>` : ''], [W.rented, p.rented != null ? `${p.rented}%` : ''], [W.flats, p.flats != null ? `${p.flats}%` : ''],
+  ].filter(([, v]) => v !== '' && v != null);
+  const langs = p.langs.map(([k, v]) => `<span class="cp-lang"><b>${esc(langName(k))}</b> ${v}%</span>`).join('');
+  return `<div class="box cp"><h4>${W.title}</h4>
+    <dl class="cp-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+    ${p.langs.length ? `<p class="cp-row"><small>${W.langs}</small>${langs}<span class="cp-lang muted">${W.enOnly} ${p.enOnly}%</span></p>` : ''}
+    ${p.seifa ? `<div class="cp-seifa"><small>${W.seifa.replace('{st}', stName(s.state))}</small><div class="cp-dec" aria-label="${p.seifa}/10">${Array.from({ length: 10 }, (_, i) => `<i class="${i < p.seifa ? 'on' : ''}"></i>`).join('')}<b>${p.seifa}/10</b></div><small class="muted">${W.seifaWhat}</small></div>` : ''}
+    <p class="note">${W.note} <a href="https://www.abs.gov.au/census/find-census-data" target="_blank" rel="noopener">ABS ↗</a></p></div>`;
+}
 function hazardBox(s) {
   const c = areaCentre(s);
   if (!c) return '';

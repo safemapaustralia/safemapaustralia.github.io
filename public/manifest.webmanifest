@@ -1,6 +1,6 @@
 {
-  "name": "SafeMap Australia",
-  "short_name": "SafeMap",
+  "name": "SettleMap Australia",
+  "short_name": "SettleMap",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",

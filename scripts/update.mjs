@@ -13,7 +13,7 @@ const data = new URL('../data/', import.meta.url);
 mkdirSync(data, { recursive: true });
 
 const FILES = ['news.json', 'media.json', 'incidents.json', 'roads.json', 'hotspots.json', 'air.json',
-  'quakes.json', 'beaches.json', 'localities.json',
+  'quakes.json', 'beaches.json', 'localities.json', 'census.json',
   'translations.json', 'stats.json', 'areas.geojson', 'places.json', 'crashes.json', 'schools.json', 'cameras.json', 'health.json', 'runs.json'];
 // In CI a run without the live site's files would rebuild every archive from nothing and publish that.
 if (!SITE && process.env.GITHUB_ACTIONS) { console.error('SITE_URL is not set: refusing to rebuild from nothing'); process.exit(1); }
@@ -52,13 +52,14 @@ const JOBS = [
   ['areas.mjs', every(7 * DAY), ['areas.geojson']], // suburb shapes coloured by stats: redone with them
   ['places.mjs', every(30 * DAY), ['places.json']], // place names: change very rarely
   ['localities.mjs', every(30 * DAY), ['localities.json']], // ABS suburbs and localities for the place search: 8 requests, new edition every 5 years
+  ['census.mjs', every(90 * DAY), ['census.json']], // Census 2021 suburb profiles: fixed until the 2026 Census tables (mid-2027)
   ['crashes.mjs', every(30 * DAY), ['crashes.json']], // crash datasets: published once a year
   ['schools.mjs', every(30 * DAY), ['schools.json']], // school lists: yearly
   ['cameras.mjs', every(7 * DAY), ['cameras.json']], // speed camera list: changes now and then
   // Earthquakes run before fetch.mjs, which adds their current items to the Live list.
   ['quakes.mjs', every(30 * MIN), ['quakes.json']], // Geoscience Australia, 1 request a run
   ['fetch.mjs', every(15 * MIN), ['news.json']], // police news + live emergencies: fires and floods need to be current
-  ['media.mjs', every(30 * MIN, 'news'), ['media.json']], // 60 outlet RSS feeds
+  ['media.mjs', every(30 * MIN, 'news'), ['media.json']], // advisory RSS feeds (ACSC)
   ['incidents.mjs', every(30 * MIN, 'news'), ['incidents.json']], // built from news and media, no API of its own
   ['roads.mjs', every(15 * MIN, 'roads'), ['roads.json']], // road and transit alerts
   ['hotspots.mjs', every(30 * MIN), ['hotspots.json']], // satellite passes are hours apart

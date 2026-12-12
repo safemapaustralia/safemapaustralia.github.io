@@ -210,3 +210,7 @@ main { padding: calc(var(--toph) + 12px) 0 48px; }
 [hidden] { display: none !important; }
 .tv-rl { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 10px; } .tv-rl li { padding: 10px 14px; border-radius: 14px; background: rgb(var(--wash) / .6); border: 1px solid rgb(var(--tint) / .06); }
 .tv-rl b { color: var(--ink); } .tv-rl p { margin: 2px 0 0; font-size: 14.5px; }
+
+/* Beta label next to the site name. */
+.brand-row { display: flex; align-items: center; gap: 6px; }
+.beta { font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--brand); border: 1px solid currentColor; border-radius: 999px; padding: 0 6px; line-height: 15px; flex: none; }

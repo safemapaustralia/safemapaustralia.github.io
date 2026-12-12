@@ -1,11 +1,12 @@
 # Changelog
 
 ## Unreleased
+- New name: SettleMap Australia (澳洲安居地图), as the site now covers where to live and travel, not only safety. Marked Beta next to the name.
+- Area pages show who lives in the suburb (Census 2021): residents, median age, household income and rent, renting and apartments, languages spoken at home, and the suburb's socio-economic decile in its state (ABS SEIFA).
 - Fixed: police news had stopped updating (a code slip in the last release). A removed outlet no longer shows as "not reachable", and old data files can't bring removed outlets back. QLDTraffic is no longer read: its shared key is over quota most runs, and drivers get the same closures in Google Maps and Waze.
 - Travel is now a section of the map, after Schools: pick a month and the 50 places are listed best first, with pins coloured by how good the month is. Each place still has its own page. The home page is now Area safety.
 - Travel pages credit Open-Meteo and Copernicus (CAMS air quality, ERA5 climate), and photo credits note that pictures are resized.
 - New: travel pages. /travel/ lists 50 places across Australia; pick a month and the best ones come first. Each place (/travel/cairns/ and so on, in English and Chinese) has the month-by-month weather, school and public holidays, seasonal risks (stingers, cyclones, bushfire seasons, crocodiles, snow chains, heat) with the official page for each, the weather now and this week, recent warnings within 60 km and a box for visitors' notes. Holidays and risks come from state government pages; climate from Open-Meteo (ERA5); photos from Wikimedia Commons with credits.
-- The Chinese name is now 澳洲安全地图, and the tagline covers travel safety too.
 - Travel pages also link to the state's park alerts page, show what's worth seeing each month (whale and turtle seasons, wildflowers), and the rules visitors trip over: park fees, drones, quarantine on fruit and plants, dogs on beaches. The visitors' notes form ignores bots.
 - Sources: the list's "Where the data comes from" count and the Sources page now count the same thing (they said 73 and 106).
 - Chinese headlines: the server's translations are used first; the browser's own translator only fills gaps once they have loaded (it turned "rafters" into roof beams).

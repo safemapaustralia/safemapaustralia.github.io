@@ -106,3 +106,15 @@ export function nswLevel(level, subtype) {
   if (/year 7 to year 12/i.test(subtype)) return 'secondary';
   return level;
 }
+
+// Census 2021 language codes (ABS CL_C21_LANP02) used in suburb profiles: [English, Chinese].
+export const LANG_NAMES = {
+  8: ['Australian Indigenous languages', '澳洲原住民语言'], 1403: ['Afrikaans', '南非荷兰语'], 1504: ['Samoan', '萨摩亚语'], 2302: ['Portuguese', '葡萄牙语'],
+  2305: ['French', '法语'], 2306: ['German', '德语'], 3103: ['Italian', '意大利语'], 3106: ['Spanish', '西班牙语'], 3204: ['Croatian', '克罗地亚语'],
+  3205: ['Greek', '希腊语'], 3206: ['Macedonian', '马其顿语'], 3213: ['Serbian', '塞尔维亚语'], 3307: ['Polish', '波兰语'], 3308: ['Russian', '俄语'],
+  4106: ['Persian', '波斯语'], 4202: ['Arabic', '阿拉伯语'], 4301: ['Turkish', '土耳其语'], 5102: ['Malayalam', '马拉雅拉姆语'], 5103: ['Tamil', '泰米尔语'],
+  5107: ['Vietnamese', '越南语'], 5201: ['Bengali', '孟加拉语'], 5202: ['Gujarati', '古吉拉特语'], 5203: ['Hindi', '印地语'], 5206: ['Nepali', '尼泊尔语'],
+  5207: ['Punjabi', '旁遮普语'], 5211: ['Sinhalese', '僧伽罗语'], 5212: ['Urdu', '乌尔都语'], 6301: ['Khmer', '高棉语'], 6402: ['Thai', '泰语'],
+  6504: ['Indonesian', '印尼语'], 6511: ['Tagalog', '他加禄语'], 6512: ['Filipino', '菲律宾语'], 6902: ['Korean', '韩语'], 7101: ['Cantonese', '粤语'],
+  7104: ['Mandarin', '普通话'], 7201: ['Japanese', '日语'],
+};
