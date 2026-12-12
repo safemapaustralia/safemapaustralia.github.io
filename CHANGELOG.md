@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- Dark mode: follows the device, with an Auto / Light / Dark button in the header; the map darkens too.
+- My places: save any searched suburb with ☆; News, Live, Roads and Transit show what is near each one, red when a warning is in force within 20 km.
+- Near me on Live, Roads and Transit. Detail panels for Australia-wide items drop the empty map.
+- Wider list ("Expand list"): header in two short rows, as many columns as the screen fits, Area safety ranking in columns.
+- Reading one story no longer shrinks the list: closing the detail returns the map to where it was.
+- Chinese titles for earthquakes and BoM warnings.
 - Live: earthquakes in and around Australia from Geoscience Australia (magnitude 2.5 and up, or felt).
 - Live: Bureau of Meteorology weather warnings beyond floods: heatwave, severe weather, thunderstorm, fire weather, marine wind, tropical cyclone; placed at the middle of the warning's districts.
 - News: ACSC cyber security alerts under Cyber, Australia-wide.
