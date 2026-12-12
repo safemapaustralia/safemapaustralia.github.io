@@ -14,6 +14,9 @@ export function recheckArchived(x) {
   // No place found: a state alone may be the outlet's home, which says nothing about where it happened.
   if (abroad(x.title, x.place ? x : {})) return null;
   const now = category(x.title);
-  if (!CRIME.has(now)) return null;
-  return now === x.category ? x : { ...x, category: now };
+  if (CRIME.has(now)) return now === x.category ? x : { ...x, category: now };
+  // Anniversaries and tributes are not incidents. Anything else that reads as non-crime from the headline
+  // alone ("Man charged after incident in Footscray") was sorted with its description, which the archive
+  // doesn't keep: the stored category stands.
+  return now === 'notice' ? null : x;
 }

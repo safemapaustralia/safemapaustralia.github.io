@@ -15,6 +15,8 @@ const now = Date.now(), cells = new Map();
 for (const { properties: p } of features) {
   const age = (now - Date.parse(p.datetime)) / 36e5;
   if (!(age >= 0 && age < 24) || p.confidence < 50) continue;
+  // The feed also covers PNG, Indonesia, Timor-Leste and the open sea; those have no Australian state.
+  if (!String(p.australian_state || '').trim()) continue;
   const k = `${Math.round(p.latitude * 50)},${Math.round(p.longitude * 50)}`;
   const o = cells.get(k);
   if (!o || (p.power || 0) > (o.power || 0)) cells.set(k, p);

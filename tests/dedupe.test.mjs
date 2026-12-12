@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { linkKey, titleKey, dedupeStories, sameStory } from '../scripts/lib/dedupe.mjs';
+import { linkKey, titleKey, dedupeStories, sameStory, dropRepeats } from '../scripts/lib/dedupe.mjs';
 
 const s = (o) => ({ title: 'Men arrested after fatal shooting of fighter', link: 'https://a.com/x', date: '2026-12-10T05:00:00Z', src: 'media', at: null, ...o });
 
@@ -40,5 +40,17 @@ describe('sameStory: one outlet posting the same story twice', () => {
     expect(sameStory(v(), v({ outlet: '9 News' }))).toBe(false);
     expect(sameStory(v(), v({ date: '2026-12-01T00:00:00Z' }))).toBe(false);
     expect(sameStory(v({ title: 'Crash' }), v({ title: 'Crash' }))).toBe(false);
+  });
+});
+
+describe('dropRepeats', () => {
+  const a = { source: 'CFA', title: 'Road Accident – Coghills Creek', at: [-37.4, 143.7], date: '2026-12-12T01:00:00Z' };
+  it('keeps the newest of the same item at the same spot', () => {
+    const b = { ...a, at: [-37.4001, 143.7001], date: '2026-12-12T01:06:00Z' };
+    expect(dropRepeats([a, b])).toEqual([b]);
+  });
+  it('keeps same-titled items at different spots and from other sources', () => {
+    const far = { ...a, at: [-37.5, 143.7] }, other = { ...a, source: 'SES' };
+    expect(dropRepeats([a, far, other])).toHaveLength(3);
   });
 });

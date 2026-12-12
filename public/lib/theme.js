@@ -43,7 +43,11 @@
     btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'theme-btn'; btn.id = 'theme';
     btn.addEventListener('click', () => {
-      mode = MODES[(MODES.indexOf(mode) + 1) % MODES.length];
+      // Every tap changes what is on screen: from the device's look to the other one, and from there back
+      // to Auto (following the device). A plain Auto -> Light -> Dark cycle did nothing visible on the first
+      // tap for anyone whose device was already light.
+      const device = media.matches ? 'dark' : 'light';
+      mode = mode === 'auto' || mode === device ? (resolved() === 'dark' ? 'light' : 'dark') : 'auto';
       try { mode === 'auto' ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, mode); } catch {}
       apply();
     });

@@ -9,6 +9,7 @@
 import { writeFile } from 'node:fs/promises';
 import GtfsRt from 'gtfs-realtime-bindings';
 import { suburbCentres, suburbIn } from './lib/suburb-at.mjs';
+import { dropRepeats } from './lib/dedupe.mjs';
 import { isOver } from './lib/stale.mjs';
 import { readFile } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
@@ -68,16 +69,18 @@ async function qld() {
     const type = p.event_type === 'Roadworks' ? 'roadworks' : p.event_type === 'Flooding' ? 'flood' : p.event_type === 'Special event' ? 'event'
       : now ? 'incident' : closed ? 'closure' : 'hazard';
     const rs = p.road_summary || {};
+    const nsw = /^(nsw|new south wales)$/i.test(String(rs.local_government_area || '').trim());
     const end = Date.parse(p.duration?.end);
     const item = {
       type, kind: p.event_subtype && p.event_subtype !== 'N/A' ? p.event_subtype : p.event_type,
-      title: [rs.road_name, rs.locality].filter(Boolean).join(', ') || p.event_type,
+      title: [rs.road_name, rs.locality].map((s) => String(s || '').replace(/\s+/g, ' ').trim()).filter(Boolean).join(', ') || p.event_type,
       status: [p.impact?.impact_subtype, p.advice].filter(Boolean).join(' · '),
-      place: rs.locality || '', state: 'QLD', at: point(f.geometry),
+      // QLDTraffic also carries NSW Live Traffic events; their council field just says "Nsw".
+      place: rs.locality || '', state: nsw ? 'NSW' : 'QLD', at: point(f.geometry),
       date: p.last_updated || p.duration?.start, since: p.duration?.start, until: Number.isFinite(end) ? new Date(end).toISOString() : null,
       // Extra detail for the item page: direction, where exactly, expected delay, council area, official photo.
       dir: [p.impact?.direction, p.impact?.towards && `→ ${p.impact.towards}`].filter((v) => v && v !== 'N/A').join(' '),
-      desc: p.description || '', delay: p.impact?.delay || '', lga: rs.local_government_area || '', img: typeof p.image === 'string' ? p.image : '',
+      desc: p.description || '', delay: p.impact?.delay || '', lga: nsw ? '' : rs.local_government_area || '', img: typeof p.image === 'string' ? p.image : '',
       source: 'QLDTraffic', link: 'https://qldtraffic.qld.gov.au/',
     };
     if (isOver(item)) continue;
@@ -116,6 +119,9 @@ async function gtfsAlerts(url, state, source, home, headers = {}) {
     const nowWin = per.find((p) => (!+p.start || +p.start <= now) && (!+p.end || +p.end >= now));
     const start = nowWin && +nowWin.start ? nowWin.start : null;
     const end = nowWin && +nowWin.end ? nowWin.end : null;
+    // Open-ended alerts that began months ago ("Stop change from Friday 28 Feb") describe a permanent
+    // change, not a disruption today.
+    if (start && !end && now - start > 120 * 86400) continue;
     if (n >= ALERTS_MAX) break;
     const item = {
       type: MODE(title, route, routeType), kind: '', title, status: '', place: '', state, at: null,
@@ -171,7 +177,7 @@ async function bom() {
       type: 'river', kind: /watch/i.test(headline) ? 'Flood Watch' : /Minor|Moderate|Major/.test(sev) ? `${sev} flood warning` : 'Flood warning', title: headline.replace(/^(Minor|Moderate|Major|Initial|Final)?\s*Flood (Warning|Watch) for /i, ''),
       status: tag(x, 'description').split('\n\n')[0].slice(0, 400), place: gauge || river || '', state, at, approx: true,
       level: /major/i.test(sev + headline) ? 'emergency' : /moderate/i.test(sev + headline) ? 'watch' : 'advice',
-      date: tag(x, 'sent'), source: 'Bureau of Meteorology', link: `http://www.bom.gov.au/products/${f.replace('.cap.xml', '.shtml')}`,
+      date: tag(x, 'sent'), source: 'Bureau of Meteorology', link: 'https://www.bom.gov.au/weather-and-climate/warnings-and-alerts',
     });
     n++;
   }
@@ -242,4 +248,6 @@ for (const x of items) {
   if (gc[key]?.at) Object.assign(x, { at: gc[key].at, place: name });
 }
 if (lookups) await writeFile(gcUrl, JSON.stringify(gc));
-await writeFile(new URL('../data/roads.json', import.meta.url), JSON.stringify({ updated: new Date().toISOString(), status, items }));
+// The same event listed twice at one spot (same kind, direction and wording) shows once.
+const same = (a, b) => a.type === b.type && a.kind === b.kind && (a.dir || '') === (b.dir || '') && (a.status || '') === (b.status || '');
+await writeFile(new URL('../data/roads.json', import.meta.url), JSON.stringify({ updated: new Date().toISOString(), status, items: dropRepeats(items, 0.05, same) }));

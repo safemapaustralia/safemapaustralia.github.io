@@ -82,7 +82,7 @@ Earthquakes and weather warnings are Live items: `quakes.mjs` and `warnings.mjs`
 { "state": "NSW", "source": "Bureau of Meteorology", "title": "Severe heatwave warning for New South Wales",
   "kind": "Severe Heatwave Warning", "level": "watch", "status": "", "place": "Northern Rivers, Hunter, … Districts",
   "at": [-33.091, 148.9931], "approx": true, "date": "2026-12-11T03:47:07.000Z", "until": "2026-12-12T03:47:07.000Z",
-  "link": "https://www.bom.gov.au/products/IDN21013.shtml" }
+  "link": "https://www.bom.gov.au/weather-and-climate/warnings-and-alerts" }
 ```
 
 One item per CAP `<info>` block. `at` is the middle of the warning's forecast districts, or the state's middle when no district is known; always `approx`. `level` from CAP severity: Extreme → `emergency`, Severe → `watch`, otherwise `advice`; the lowest marine warning (Strong Wind Warning) is `info`. `kind` names are translated in `public/lib/labels.js` (`KIND_WORDS`).
@@ -101,6 +101,6 @@ One item per CAP `<info>` block. `at` is the middle of the warning's forecast di
 
 `data/hotspots.json` points are `[lat, lon, powerMW, hoursAgo, state, seen]`: `hoursAgo` counts from `updated`, `seen` is the observation time in Unix seconds, so hours ago now = `(Date.now() / 1000 - seen) / 3600`.
 
-Road and transit items in `roads.json` carry `until` (end of the active window, or a road event's planned end) when the feed gives one. `roads.mjs` leaves out alerts that are over (`scripts/lib/stale.mjs`): an ended window, and a cancelled trip whose title names its departure ("6:15pm route 741 ... cancelled") once that time is an hour past, in the state's time zone. A QLDTraffic event updated after its planned end is kept (it is still published as current). Items kept from a failed run go through the same check.
+Road and transit items in `roads.json` carry `until` (end of the active window, or a road event's planned end) when the feed gives one. `roads.mjs` leaves out alerts that are over (`scripts/lib/stale.mjs`): an ended window, and a cancelled trip whose title names its departure ("6:15pm route 741 ... cancelled") once that time is an hour past, in the state's time zone. A QLDTraffic event updated after its planned end is kept (it is still published as current). QLDTraffic also carries larger NSW Live Traffic events (council field "Nsw"); those are labelled NSW. A transit alert that started more than 120 days ago with no end is a permanent change and is left out. The Bureau's new website retired the old `/products/ID*.shtml` pages, so BoM items link to its warnings page. Items kept from a failed run go through the same check.
 
 ACSC alerts are ordinary `media.json` items with `national: true`, `category: "cyber"`, `advisory: true` and `outlet: "Australian Cyber Security Centre"`.

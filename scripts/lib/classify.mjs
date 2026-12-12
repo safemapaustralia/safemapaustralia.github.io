@@ -85,7 +85,10 @@ const FOREIGN_OTHER = /美国|美國|英国|英國|巴基斯坦|俄罗斯|俄羅
 const FOREIGN_FAME = /\b(?:Meghan|Markle|Prince (?:Harry|William|Andrew)|King Charles|Buckingham Palace|royal family|Duke of|Duchess of|Hollywood|Kardashian|Grammy|Oscar-winning|Emmy)\b/;
 export const abroad = (title, loc) => {
   const t = title || '';
-  if (IN_FOREIGN.test(t)) return true;
+  // "in Toronto" is abroad unless the place lookup matched that very name to an Australian suburb
+  // (Toronto NSW, Lake Macquarie): then the foreign reading is the wrong one.
+  const m = t.match(IN_FOREIGN);
+  if (m && !(loc?.place && m[0].toLowerCase().includes(String(loc.place).toLowerCase()))) return true;
   return !loc?.state && (FOREIGN_PLACE.test(t) || FOREIGN_GOV.test(t) || FOREIGN_OTHER.test(t) || FOREIGN_FAME.test(t));
 };
 

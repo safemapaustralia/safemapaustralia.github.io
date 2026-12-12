@@ -69,10 +69,10 @@ describe('capItems', () => {
     expect(out).toHaveLength(2);
     expect(out[0]).toEqual({
       state: 'NSW', source: 'Bureau of Meteorology', title: 'Extreme heatwave warning for New South Wales', kind: 'Extreme Heatwave Warning',
-      level: 'emergency', status: '', place: 'Mid North Coast District', at: [-31.3, 152.4], approx: true,
-      date: '2026-12-11T03:47:07.000Z', until: '2099-01-01T00:00:00.000Z', link: 'https://www.bom.gov.au/products/IDN21013.shtml',
+      level: 'watch', status: '', place: 'Mid North Coast District', at: [-31.3, 152.4], approx: true,
+      date: '2026-12-11T03:47:07.000Z', until: '2099-01-01T00:00:00.000Z', link: 'https://www.bom.gov.au/weather-and-climate/warnings-and-alerts',
     });
-    expect(out[1]).toMatchObject({ level: 'watch', at: [-32.15, 151.2], place: 'Mid North Coast and Hunter Districts' });
+    expect(out[1]).toMatchObject({ level: 'advice', at: [-32.15, 151.2], place: 'Mid North Coast and Hunter Districts' });
   });
   it('places a warning with no known district at its state', () => {
     const xml = cap([info({ event: 'Thunderstorm', headline: 'Severe Thunderstorm Warning for Peninsula forecast district', areas: area('Queensland: Peninsula', 'QLD_PW999') })]);
@@ -101,6 +101,7 @@ describe('warningKind and warningLevel', () => {
   it('maps CAP severity to the site levels', () => {
     expect(['Extreme', 'Severe', 'Moderate', 'Minor', 'Unknown'].map((s) => warningLevel(s, 'Gale Warning'))).toEqual(['emergency', 'watch', 'advice', 'advice', 'advice']);
     expect(warningLevel('Moderate', 'Strong Wind Warning')).toBe('info');
+    expect(['Extreme', 'Severe'].map((s) => warningLevel(s, 'Heatwave Warning'))).toEqual(['watch', 'advice']);
   });
 });
 

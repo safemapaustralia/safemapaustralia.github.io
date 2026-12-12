@@ -18,6 +18,8 @@ import { capItems, listingEntry } from './lib/hazards.mjs';
 const run = promisify(execFile);
 const BOM = 'ftp://ftp.bom.gov.au/anon/gen/fwo/';
 const MAX_DOWNLOADS = 60;
+// Bump when capItems changes what it writes, so cached files are parsed again instead of reused.
+const PARSER = 2;
 const out = new URL('../data/warnings.json', import.meta.url);
 const areas = JSON.parse(await readFile(new URL('./lib/bom-areas.json', import.meta.url), 'utf8'));
 const prev = await readFile(out, 'utf8').then(JSON.parse, () => ({}));
@@ -33,12 +35,12 @@ const files = {};
 let downloads = 0, failed = 0, waiting = 0;
 for (const { name, stamp } of caps) {
   const old = cache[name];
-  if (old && old.stamp === stamp) { files[name] = old; continue; }
+  if (old && old.stamp === stamp && old.v === PARSER) { files[name] = old; continue; }
   if (downloads >= MAX_DOWNLOADS) { waiting++; if (old) files[name] = old; continue; }
   downloads++;
   try {
     const { stdout } = await run('curl', ['-s', '-S', '-f', '-m', '20', BOM + name], { maxBuffer: 1 << 22 });
-    files[name] = { stamp, items: capItems(stdout, name, areas) };
+    files[name] = { stamp, v: PARSER, items: capItems(stdout, name, areas) };
   } catch {
     // Keep what this file said last time (still filtered by expiry below); try again next run.
     failed++; if (old) files[name] = old;

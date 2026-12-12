@@ -12,6 +12,9 @@ describe('recheckArchived', () => {
     expect(recheckArchived(item({ title: 'Giddey up: Bulls bounce back as East big guns stalled' }))).toBeNull();
     expect(recheckArchived(item({ title: 'Bondi surfers gather for paddle-out one year after terror attack' }))).toBeNull();
   });
+  it('keeps the stored category when the headline alone has no crime word', () => {
+    expect(recheckArchived(item({ title: 'Man charged after incident in Footscray', category: 'violence' })).category).toBe('violence');
+  });
   it('drops a story set overseas', () => {
     expect(recheckArchived(item({ title: 'Gunmen in Nigeria kidnap 25 students, kill teacher', state: 'WA' }))).toBeNull();
   });

@@ -38,6 +38,13 @@ describe('category', () => {
   });
 });
 
+describe('abroad: a matched Australian suburb wins', () => {
+  it('keeps Toronto NSW, drops Toronto with no Australian match', () => {
+    expect(abroad('Man stabbed in Toronto', { state: 'NSW', place: 'Toronto' })).toBe(false);
+    expect(abroad('Man stabbed in Toronto', {})).toBe(true);
+    expect(abroad('Sydney man charged in Bali', { state: 'NSW', place: 'Sydney' })).toBe(true);
+  });
+});
 describe('headlineFilter', () => {
   it('drops zoo animals and sport rescues', () => {
     expect(headlineFilter('Punch the monkey has died, breaking hearts worldwide')).toBe('topic');

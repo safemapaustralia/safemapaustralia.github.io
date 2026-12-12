@@ -47,6 +47,23 @@ describe('isOver', () => {
     expect(isOver({ state: 'QLD', title: '9:00am route 1 cancelled', date: null }, now)).toBe(true);
     expect(isOver({ state: 'QLD', title: '6:00pm route 1 cancelled', date: null }, now)).toBe(false);
   });
+  it('keeps a window of cancellations until its end, and anything the agency says is still in effect', () => {
+    const now = Date.parse('2026-12-11T02:00:00Z'); // noon in Brisbane
+    const win = { state: 'QLD', title: 'Trains cancelled between 9:00am and 3:00pm due to trackwork', date: '2026-12-10T22:00:00Z' };
+    expect(isOver(win, now)).toBe(false);
+    expect(isOver({ ...win, until: '2026-12-11T05:00:00Z' }, now)).toBe(false);
+    expect(isOver(win, Date.parse('2026-12-11T06:10:00Z'))).toBe(true); // 4:10pm
+  });
+  it('puts a departure earlier than the post, or marked tomorrow, on the next day', () => {
+    const now = Date.parse('2026-12-11T00:30:00Z'); // 10:30am Brisbane
+    expect(isOver({ state: 'QLD', title: 'Route 61 7:05am services cancelled', date: '2026-12-11T00:00:00Z' }, now)).toBe(false);
+    expect(isOver({ state: 'QLD', title: '9:00am route 61 cancelled tomorrow', date: '2026-12-11T00:00:00Z' }, now)).toBe(false);
+  });
+  it('reads a late-night time with no start as last night', () => {
+    const now = Date.parse('2026-12-11T14:30:00Z'); // 12:30am Brisbane
+    expect(isOver({ state: 'QLD', title: '11:50pm route 100 cancelled', date: null }, now)).toBe(false); // left 40 min ago
+    expect(isOver({ state: 'QLD', title: '10:50pm route 100 cancelled', date: null }, now)).toBe(true);
+  });
   it('drops an alert whose active window has ended', () => {
     const now = Date.parse('2026-12-12T00:00:00Z');
     expect(isOver({ title: 'Stop closed', date: '2026-12-10T00:00:00Z', until: '2026-12-11T00:00:00Z' }, now)).toBe(true);

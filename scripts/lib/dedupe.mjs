@@ -40,3 +40,20 @@ export function sameStory(a, b) {
   return a.outlet === b.outlet && k.length >= 12 && k === titleKey(b.title)
     && Math.abs(new Date(a.date) - new Date(b.date)) < 2 * 864e5;
 }
+
+/**
+ * Feed items repeated by their own agency: same source and title within `km` of each other (or both
+ * without a point). Keeps the newest of each group, in the original order. Different spots that merely
+ * share a title (a big fire with several warning points) are kept. `alike(a, b)` can demand more in common.
+ */
+export function dropRepeats(items, km = 0.5, alike = () => true) {
+  const near = (a, b) => (!a && !b) || (a && b && Math.hypot(a[0] - b[0], (a[1] - b[1]) * Math.cos((a[0] * Math.PI) / 180)) * 111 <= km);
+  const t = (x) => Date.parse(x.date) || 0;
+  const kept = [];
+  for (const x of items) {
+    const i = kept.findIndex((k) => k.source === x.source && titleKey(k.title) === titleKey(x.title) && near(k.at, x.at) && alike(k, x));
+    if (i < 0) kept.push(x);
+    else if (t(x) > t(kept[i])) kept[i] = x;
+  }
+  return kept;
+}

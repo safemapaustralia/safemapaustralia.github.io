@@ -9,10 +9,12 @@ const HOUR = 3600e3;
 export function departureTime(text) {
   const s = String(text || '');
   if (!/\bcancel+ed\b|\bcancellation\b|\bwill not run\b|\bnot running\b/i.test(s)) return null;
-  const ap = s.match(/\b(1[0-2]|0?[1-9])[:.]([0-5]\d)\s*([ap])\.?m\.?(?![a-z])/i);
-  if (ap) return { h: (+ap[1] % 12) + (/p/i.test(ap[3]) ? 12 : 0), m: +ap[2] };
-  const h24 = s.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
-  return h24 ? { h: +h24[1], m: +h24[2] } : null;
+  const times = [...s.matchAll(/\b(1[0-2]|0?[1-9])[:.]([0-5]\d)\s*([ap])\.?m\.?(?![a-z])/gi)].map((x) => ({ h: (+x[1] % 12) + (/p/i.test(x[3]) ? 12 : 0), m: +x[2] }));
+  if (!times.length) for (const x of s.matchAll(/\b([01]?\d|2[0-3]):([0-5]\d)\b/g)) times.push({ h: +x[1], m: +x[2] });
+  if (!times.length) return null;
+  // "between 9:00am and 3:00pm": a window, not one trip. The alert lasts until its last time.
+  const t = /\bbetween\b|\buntil\b|\bfrom\b.*\bto\b|\d\s*[–-]\s*\d/i.test(s) ? times[times.length - 1] : times[0];
+  return /\btomorrow\b/i.test(s) ? { ...t, tomorrow: true } : t;
 }
 
 // Year, month, day, hour, minute of an instant on the wall clock of a time zone.
@@ -41,7 +43,12 @@ export function departureAt(item, now = Date.now()) {
   const base = Number.isFinite(start) ? start : now;
   const w = wall(base, tz);
   let at = zonedTime(w.year, w.month, w.day, t.h, t.m, tz);
-  if (Number.isFinite(start) && at < start - 6 * HOUR) at += 24 * HOUR;
+  if (t.tomorrow) at += 24 * HOUR;
+  // Posted after that time of day: it means the next one ("7:05am services cancelled", posted at 10am).
+  // A short grace keeps "6:15pm cancelled" posted at 6:20pm on the same day.
+  else if (Number.isFinite(start) && at < start - 30 * 60e3) at += 24 * HOUR;
+  // No start date: the nearest past occurrence ("11:50pm cancelled" read at 12:30am is last night's).
+  if (!Number.isFinite(start) && at > now + 12 * HOUR) at -= 24 * HOUR;
   return at;
 }
 
@@ -56,6 +63,7 @@ export function isOver(item, now = Date.now()) {
     const updated = Date.parse(item.date);
     if (!(Number.isFinite(updated) && updated > until)) return true;
   }
+  if (Number.isFinite(until) && until >= now) return false; // the agency says it is still in effect
   const dep = departureAt(item, now);
   return dep != null && now - dep > HOUR;
 }

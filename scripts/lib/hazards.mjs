@@ -109,6 +109,8 @@ export function warningKind(headline) {
 // is shown as a routine item so it doesn't crowd the list.
 export function warningLevel(severity, kind) {
   if (/^strong wind warning$/i.test(kind)) return 'info';
+  // Heat is serious but slow: even an extreme heatwave is "watch and act", not a bushfire-style emergency.
+  if (/heatwave/i.test(kind)) return severity === 'Extreme' ? 'watch' : 'advice';
   return severity === 'Extreme' ? 'emergency' : severity === 'Severe' ? 'watch' : 'advice';
 }
 
@@ -152,7 +154,8 @@ export function capItems(xml, name, areas = {}, now = Date.now()) {
       place: descs.join('; ').replace(/(^|;\s*)[A-Z][A-Za-z ]+:\s*/g, '$1').replace(/\.\s*$/, '').slice(0, 300),
       at, approx: true, date: sent ? new Date(Date.parse(sent)).toISOString() : null,
       until: Number.isFinite(expires) ? new Date(expires).toISOString() : null,
-      link: `https://www.bom.gov.au/products/${id}.shtml`,
+      // The Bureau's new site retired the old /products/ID*.shtml pages and has no per-warning address yet.
+      link: 'https://www.bom.gov.au/weather-and-climate/warnings-and-alerts',
     });
   }
   return out;

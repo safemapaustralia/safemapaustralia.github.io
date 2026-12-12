@@ -4,6 +4,7 @@
 import { writeFile, mkdir, readFile } from 'node:fs/promises';
 import { SOURCES } from './sources.mjs';
 import { policeCategory, policePlace } from './lib/police.mjs';
+import { dropRepeats } from './lib/dedupe.mjs';
 
 const UA = 'au-safety-news/0.1 (reads public police RSS feeds)';
 
@@ -127,7 +128,7 @@ const LIVE = {
     return j.features.filter((f) => f.properties.feedType !== 'burn-area').map((f) => {
       const p = f.properties; // note: carries agency contact details, which we never copy
       return { state: 'VIC', source: p.sourceOrg === 'EMV' ? 'Emergency Management Victoria' : p.sourceOrg || 'VicEmergency',
-        title: [p.cap?.event || p.category2, p.location].filter(Boolean).join(' – '), kind: p.cap?.event || p.category2 || '',
+        title: [p.cap?.event || p.category2, String(p.location || '').replace(/^\s*unknown\s*-?\s*,?\s*/i, '')].filter(Boolean).join(' – '), kind: p.cap?.event || p.category2 || '',
         level: level(p.category1 || p.name), status: p.status || '', at: round(centre(f.geometry)),
         date: p.updated ? new Date(p.updated).toISOString() : null, link: 'https://emergency.vic.gov.au/respond/' };
     });
@@ -136,9 +137,15 @@ const LIVE = {
     const j = await getJson('https://publiccontent-gis-psba-qld-gov-au.s3.amazonaws.com/content/Feeds/BushfireCurrentIncidents/bushfireAlert.json');
     return j.features.map((f) => {
       const p = f.properties;
-      return { state: 'QLD', source: 'Queensland Fire Department', title: (p.WarningTitle || '').replace(/\s+-\s+fire as at.*$/i, ''),
-        kind: 'Bushfire', level: level(p.WarningLevel), status: p.CallToAction || '', at: round(centre(f.geometry)),
-        date: p.PublishDateLocal_ISO || p.PublishDate ? new Date(p.PublishDateLocal_ISO || p.PublishDate).toISOString() : null,
+      // "Information - BLACKALL" items are plain call-outs: several can share a town, so name the road too.
+      const info = /^Information\s*-/i.test(p.WarningTitle || '');
+      const where = [p.Location, p.Locality].filter((v) => v && !/^unknown$/i.test(v)).map(titleCase).join(', ') || titleCase(p.WarningArea || '');
+      const title = info ? `${p.SubType ? titleCase(p.SubType) + ' fire' : 'Fire'}${where ? ` – ${where}` : ''}` : (p.WarningTitle || '').replace(/\s+-\s+fire as at.*$/i, '');
+      // PublishDate is when the whole feed was written; the item's own time is ItemDateTime.
+      const when = p.ItemDateTimeLocal_ISO || p.PublishDateLocal_ISO || p.PublishDate;
+      return { state: 'QLD', source: 'Queensland Fire Department', title,
+        kind: 'Bushfire', level: level(p.WarningLevel), status: info ? titleCase(p.CurrentStatus || '') : p.CallToAction || '', at: round(centre(f.geometry)),
+        date: when && Number.isFinite(Date.parse(when)) ? new Date(when).toISOString() : null,
         link: 'https://www.fire.qld.gov.au/current-incidents' };
     });
   },
@@ -162,7 +169,10 @@ const LIVE = {
     return j.features.filter((f) => f.properties.feedType !== 'burn-area').map((f) => {
       const p = f.properties, kind = (p.category1 || p.type)?.name || '';
       const lv = { emergency_warning: 'emergency', watch_and_act: 'watch', advice: 'advice' }[p.alertLevel] || 'info';
-      return { state: 'TAS', source: 'TasALERT', title: p.feedType === 'incident' ? [kind || p.title, p.location || p.address].filter(Boolean).join(' – ') : p.title.replace(/\s+/g, ' '),
+      // `location` is a point object; `address` is "25 SOME CRESCENT,BERRIEDALE,7011". Only the suburb is shown,
+      // never a house address.
+      const suburb = typeof p.location === 'string' ? p.location : titleCase((String(p.address || '').split(',').at(-2) || '').trim());
+      return { state: 'TAS', source: 'TasALERT', title: p.feedType === 'incident' ? [kind || p.title, suburb].filter(Boolean).join(' – ') : p.title.replace(/\s+/g, ' '),
         kind, level: lv, status: typeof p.status === 'string' ? p.status : p.status?.name || '', at: firstPt(f.geometry),
         date: p.changed ? new Date(p.changed).toISOString() : null, link: 'https://alert.tas.gov.au/' };
     }).filter((x) => !/grant|recovery/i.test(x.title)); // assistance notices are not live events
@@ -173,17 +183,19 @@ const LIVE = {
       const agency = text(tag(it, 'agency'));
       const pt = (tag(it, 'georss:point') || '').trim().split(/\s+/).map(Number);
       return { state: 'ACT', source: 'ACT Emergency Services Agency', title: titleCase(text(tag(it, 'title'))), kind: text(tag(it, 'type')),
-        agency, level: 'info', status: (text(tag(it, 'description')).match(/Status:\s*([^\n]+?)\s+Suburb:/) || [])[1] || '',
-        at: pt.length === 2 && pt[0] ? round(pt) : null, date: null, link: 'https://esa.act.gov.au/' };
+        agency, level: 'info', status: ((text(tag(it, 'description')).match(/Status:\s*([^\n]+?)\s+Suburb:/) || [])[1] || '').replace(/&#x?[0-9a-f]+;/gi, '').trim(),
+        at: pt.length === 2 && pt[0] ? round(pt) : null, date: actDate(text(tag(it, 'pubDate'))), link: 'https://esa.act.gov.au/' };
     }).filter((x) => x.agency !== 'Ambulance'); // medical call-outs are private and not about safety
   },
 };
+// ESA writes "2026-12-12 12:54 AEDT".
+const actDate = (s) => { const m = String(s).match(/^(\d{4}-\d\d-\d\d) (\d\d:\d\d) (AEDT|AEST)$/); return m ? new Date(`${m[1]}T${m[2]}:00${m[3] === 'AEDT' ? '+11:00' : '+10:00'}`).toISOString() : null; };
 const titleCase = (s) => s.toLowerCase().replace(/(^|[\s\-'(])\p{L}/gu, (c) => c.toUpperCase());
 
 const live = [];
 for (const [state, fn] of Object.entries(LIVE)) {
   try {
-    const got = (await fn()).filter((x) => x.title && x.at);
+    const got = dropRepeats((await fn()).filter((x) => x.title && x.at));
     live.push(...got);
     status.push({ state, live: true, ok: true, count: got.length });
   } catch (e) {

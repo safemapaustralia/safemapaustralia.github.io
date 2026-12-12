@@ -1,6 +1,27 @@
 # Changelog
 
 ## Unreleased
+- Fixes from a data check: BoM warning links point to the Bureau's warnings page (the old product pages are gone); heatwaves are "watch and act" at most, not emergencies.
+- Roads: NSW events that QLDTraffic carries are labelled NSW, not QLD; repeated events at one spot show once; transit notices open for months with no end ("stop change from 28 Feb") are dropped.
+- Live: QLD fire call-outs show their own start time and the road ("Vegetation fire – Blackall Jericho Rd, Blackall"), not the feed's publish time; ACT incidents get their time; TasALERT incidents show the suburb (they showed "[object Object]"); repeats from one agency at one spot show once.
+- Satellite hotspots outside Australia (PNG, Indonesia, Timor-Leste, open sea) are left out.
+- Area safety: places with few residents say why their rate per resident looks high. News category Fire is now "Fire & hazards", since it holds floods and evacuations too.
+- Phones: Back works in one press after a detail sheet is closed by a tab, filter or search; opening a shared suburb link adds no extra Back steps.
+- Phones on their side: the list is a column on the left with the map beside it (the bottom sheet left no room for a single card).
+- Phones: filters scroll away with the list at half height; map credits sit above the sheet; Near me shows one "location not available" note, not one per tap; the keyboard closes after a search; small buttons have finger-sized tap areas; the place name in the scope bar no longer shrinks to one letter.
+- The list follows only the part of the map you can see, not the part under the header and list.
+- Closing About or Sources and pressing Back no longer reopens it; the page that opens takes keyboard focus.
+- Share shows the link to copy when the phone can neither share nor copy; it always shares the latest filters.
+- The theme button changes what you see on every tap. Chinese searches such as 车祸 or 枪击 also match English headlines.
+- Fixed a dashed box and fixed height on scrollable chip rows and section tabs (a class name clash).
+- Data that loads late no longer drops keyboard focus or typed text in the list search.
+- Area safety: Back and Forward step through the suburbs you opened; a link to an unknown suburb shows the area list.
+- Searching a place in another state switches the state picker to it; opening a suburb clears the old "around a place" filter. Hobart finds Hobart TAS; Darwin and Cairns narrow the current section instead of jumping to Area safety.
+- Share links keep a searched place and its radius (never the reader's own location). "Near me" can no longer be saved as a place.
+- Empty lists with filters offer Clear filters first; school level counts follow the sector and entry filters. Live's first chip reads "Warnings" while routine incidents are folded.
+- Old satellite hotspot data says how old it is. Saving a place stores its position, and both ways of saving keep the latest 10.
+- Beach card says "No forecast" when Beachwatch gives none, instead of "Pollution unlikely".
+- News: a story set in an Australian suburb that shares a foreign city's name stays; archived crime stories keep their category; transit cancellations with a time window ("between 6pm and 9pm") stay until the window ends.
 - Dark mode: follows the device, with an Auto / Light / Dark button in the header; the map darkens too.
 - My places: save any searched suburb with ☆; News, Live, Roads and Transit show what is near each one, red when a warning is in force within 20 km.
 - Near me on Live, Roads and Transit. Detail panels for Australia-wide items drop the empty map.
