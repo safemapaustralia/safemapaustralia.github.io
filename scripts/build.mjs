@@ -8,6 +8,21 @@ const SITE = (process.env.SITE_URL || '').replace(/\/$/, '');
 const dist = new URL('../dist/', import.meta.url), pub = new URL('../public/', import.meta.url), data = new URL('../data/', import.meta.url);
 rmSync(dist, { recursive: true, force: true });
 cpSync(pub, dist, { recursive: true });
+// Each suburb's centre goes into stats.json (c: [lat, lon]): the page ranks suburbs in view from it without
+// first parsing the 3 MB suburb shapes, which froze the first visit to Area safety for most of a second.
+if (existsSync(new URL('stats.json', data)) && existsSync(new URL('areas.geojson', data))) {
+  const stats = JSON.parse(readFileSync(new URL('stats.json', data), 'utf8'));
+  const centre = new Map();
+  for (const f of JSON.parse(readFileSync(new URL('areas.geojson', data), 'utf8')).features) {
+    // Same as the page did: the mean of the outer ring's points.
+    const pts = f.geometry.type === 'Polygon' ? f.geometry.coordinates[0] : f.geometry.coordinates.map((p) => p[0]).flat();
+    if (!pts.length) continue;
+    const r = (v) => Math.round(v * 1e4) / 1e4;
+    centre.set(`${f.properties.n}|${f.properties.st}`, [r(pts.reduce((a, p) => a + p[1], 0) / pts.length), r(pts.reduce((a, p) => a + p[0], 0) / pts.length)]);
+  }
+  for (const x of stats.suburbs) { const c = centre.get(`${x.name}|${x.state}`); if (c) x.c = c; }
+  writeFileSync(new URL('stats.json', data), JSON.stringify(stats));
+}
 if (existsSync(data)) for (const f of readdirSync(data)) if (/\.(geo)?json$/.test(f)) cpSync(new URL(f, data), new URL(f, dist));
 const SECTIONS = ['news', 'live', 'roads', 'transit', 'safety', 'schools', 'sources', 'about'];
 // Link previews (WhatsApp, WeChat, Facebook, X) and search snippets don't run JavaScript, so each page

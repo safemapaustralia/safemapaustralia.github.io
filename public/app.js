@@ -323,7 +323,10 @@ async function pumpThumbs() {
     const m = await thumbMap(big);
     // Wait for the frame after every tile for this view has drawn; capturing earlier gives a blank image.
     await new Promise((r) => { m.once('idle', r); m.jumpTo({ center: [at[1], at[0]], zoom: z || (big ? 14 : 13) }); m.triggerRepaint(); });
-    const url = m.getCanvas().toDataURL('image/webp', 0.82);
+    // Encoded off the main thread (toBlob), then kept as a data URL so it can be cached in localStorage.
+    const blob = await new Promise((r) => m.getCanvas().toBlob(r, 'image/webp', 0.82));
+    if (!blob) continue;
+    const url = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
     thumbCache.set(key, url);
     document.querySelectorAll(`[data-thumb="${key}"] img`).forEach((im) => { im.src = url; });
   }
@@ -1034,11 +1037,19 @@ $('stats').addEventListener('click', (e) => {
 // ---------- map ----------
 let areasGeo = null, areasLoading = null;
 // Load suburb boundaries once; afterwards redraw whatever was waiting for them.
+// The coloured suburbs on the map: the map's worker downloads and reads the file itself, so the page
+// doesn't freeze parsing 3 MB. The page only parses it (ensureAreas) when one suburb is opened.
+let areasMapped = false;
+function areasOnMap() {
+  if (areasMapped || !map?.getSource('areas')) return;
+  areasMapped = true;
+  map.getSource('areas').setData(areasGeo || '/areas.geojson');
+}
 function ensureAreas() {
   areasLoading ??= getData('/areas.geojson', ['features']).then((d) => {
     areasGeo = d || { type: 'FeatureCollection', features: [] };
     centreCache.clear();
-    map?.getSource('areas')?.setData(areasGeo);
+    if (!areasMapped) { areasMapped = true; map?.getSource('areas')?.setData(areasGeo); }
     if (areaName) { renderArea(); highlightArea(); }
     const it = selected && listOf(selected.kind)[selected.i];
     if (it && (!it.at || it.approx)) approxFocus(it, false);
@@ -1050,6 +1061,7 @@ function ensureAreas() {
 }
 const centreCache = new Map();
 function areaCentre(s) {
+  if (s.c) return s.c; // worked out when the site is built (scripts/build.mjs)
   const ck = s.name + '|' + s.state;
   if (centreCache.has(ck)) return centreCache.get(ck);
   const c = areaCentreRaw(s); if (areasGeo) centreCache.set(ck, c); return c;
@@ -1242,7 +1254,7 @@ function initMap() {
     }
     // Suburb boundaries (~0.8 MB) load the first time something needs them, not on every visit.
     map.addSource('areas', { type: 'geojson', data: areasGeo || { type: 'FeatureCollection', features: [] } });
-    if (showsAreas()) ensureAreas();
+    if (showsAreas()) areasOnMap();
     const firstLabel = map.getStyle().layers.find((l) => l.type === 'symbol')?.id;
     map.addLayer({ id: 'areas-fill', type: 'fill', source: 'areas', paint: {
       'fill-color': ['match', ['get', 'b'], 1, css('--b1'), 2, css('--b2'), 3, css('--b3'), 4, css('--b4'), 5, css('--b5'), '#ccc'],
@@ -1290,7 +1302,7 @@ function applyLayers() {
   applyInc();
   $('legend').hidden = !showsAreas();
   if (!map?.getLayer('areas-fill')) return;
-  if (showsAreas()) ensureAreas();
+  if (showsAreas()) areasOnMap();
   for (const id of ['areas-fill', 'areas-line', 'areas-sel']) map.setLayoutProperty(id, 'visibility', showsAreas() ? 'visible' : 'none');
   // Focus the picked state: other states fade so the colours being compared are only this state's.
   const focusSt = areaName ? areaState : rankState;
