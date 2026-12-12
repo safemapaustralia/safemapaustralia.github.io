@@ -3,7 +3,7 @@
   --line: #e6e9f0; --bg: #f5f6f9; --card: #fff; --r: 14px;
   --shadow: 0 1px 2px rgba(22,28,45,.06), 0 4px 14px rgba(22,28,45,.06);
   --c-violence: #e5484d; --c-property: #f5a524; --c-road: #3e8bff; --c-missing: #8e5cf7;
-  --c-fire: #f76b15; --c-drugs: #12a594; --c-scam: #e93d82; --c-cyber: #3b5bdb; --c-other: #9aa3b5; --c-wildlife: #0ca678; --c-notice: #5c7cfa;
+  --c-fire: #f76b15; --c-drugs: #12a594; --c-scam: #e93d82; --c-cyber: #3b5bdb; --c-other: #9aa3b5; --c-wildlife: #0ca678; --c-notice: #5c7cfa; --c-rescue: #1098ad; --c-court: #8a6a4f;
   --b1: #2b9a66; --b2: #8fc77e; --b3: #f2d675; --b4: #f39b4e; --b5: #dc4c46;
   --l-emergency: #d92d20; --l-watch: #f08c00; --l-advice: #eab308; --l-info: #64748b;
   --top: 64px;
@@ -1095,7 +1095,14 @@ a.sr[href]:hover b { color: var(--sc); }
 /* wide list */
 .wide-btn { position: absolute; top: 16px; right: 16px; z-index: 2; border: 1px solid var(--line); background: #fff; color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 600; padding: 5px 11px; border-radius: 999px; cursor: pointer; }
 .wide-btn:hover { border-color: var(--brand); color: var(--brand); }
-.hero h2 { padding-right: 110px; }
+.share-btn { position: absolute; top: 16px; right: 120px; z-index: 2; border: 1px solid var(--line); background: #fff; color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 600; padding: 5px 11px; border-radius: 999px; cursor: pointer; }
+.share-btn:hover { border-color: var(--brand); color: var(--brand); }
+.applied { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-left: 6px; vertical-align: middle; }
+.achip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid color-mix(in srgb, var(--brand) 35%, transparent); background: var(--brand-soft, #eef); color: var(--ink); font: inherit; font-size: 11.5px; font-weight: 600; padding: 1px 4px 1px 8px; border-radius: 999px; cursor: pointer; }
+.achip span { font-size: 14px; line-height: 1; padding: 0 3px; opacity: .6; }
+.achip:hover span { opacity: 1; }
+.cluster.hot { z-index: 6; outline: 3px solid var(--brand); outline-offset: 2px; border-radius: 50%; }
+.hero h2 { padding-right: 190px; }
 @media (min-width: 901px) {
   body.wide .panel { width: auto; right: 10px; transition: none; }
   body.wide #list, body.wide #live, body.wide #roads, body.wide .schools-list { columns: 3 360px; column-gap: 28px; }
@@ -1105,7 +1112,7 @@ a.sr[href]:hover b { color: var(--sc); }
   body.wide .ksearch { max-width: 560px; }
   body.wide .detail-win { left: auto; width: min(560px, 45%); border-left: 1px solid var(--line); box-shadow: -12px 0 32px rgba(15,27,51,.08); }
 }
-@media (max-width: 900px) { .wide-btn { display: none; } .hero h2 { padding-right: 0; } }
+@media (max-width: 900px) { .wide-btn { display: none; } .share-btn { right: 14px; top: 12px; } .hero h2 { padding-right: 70px; } }
 @media (min-width: 901px) {
   body.wide .panel.has-detail > .panel-body, body.wide .panel.has-detail > .hero { visibility: visible; }
   body.wide .panel.has-detail > .panel-body { padding-right: min(560px, 45%); }

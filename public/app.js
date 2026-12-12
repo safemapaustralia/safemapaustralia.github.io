@@ -17,7 +17,7 @@ const SECTIONS = {
   safety: { accent: '#16865a', soft: '#e7f6ee' },
   schools: { accent: '#7048e8', soft: '#f1edff' },
 };
-const CATS = ['violence', 'property', 'road', 'missing', 'fire', 'drugs', 'scam', 'cyber', 'wildlife', 'notice', 'other'];
+const CATS = ['violence', 'property', 'road', 'missing', 'fire', 'drugs', 'rescue', 'scam', 'cyber', 'wildlife', 'court', 'notice', 'other'];
 // Finer crime type and case progress, read from the English headline and summary (other languages keep the broad type).
 const SUBS = [['homicide', /murder|manslaughter|homicide|killed|fatal(ly)? (stab|shot|assault)|dies after|body found/i], ['stabbing', /stab|knife|machete/i], ['shooting', /\bshot\b|shooting|firearm|gunman|\bgun\b/i],
   ['dv', /domestic|family violence/i], ['sexual', /sexual|indecent|rape/i], ['robbery', /robbery|robbed|carjack|armed hold/i], ['burglary', /burglar|break-in|home invasion|aggravated burglary/i],
@@ -152,6 +152,8 @@ const ICON = {
   wildlife: P(['M16 7h.01', 'M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20', 'm20 7 2 .5-2 .5', 'M10 18v3', 'M14 17.75V21', 'M7 18a6 6 0 0 0 3.84-10.61']),
   notice: P(['M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z', 'M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14', 'M8 6v8']),
   other: P(['<circle cx="12" cy="12" r="10"/>', 'M12 16v-4', 'M12 8h.01']),
+  rescue: P(['<circle cx="12" cy="12" r="10"/>', '<circle cx="12" cy="12" r="4"/>', 'm4.93 4.93 4.24 4.24', 'm14.83 9.17 4.24-4.24', 'm14.83 14.83 4.24 4.24', 'm9.17 14.83-4.24 4.24']),
+  court: P(['m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z', 'm2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z', 'M7 21h10', 'M12 3v18', 'M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2']),
   live: P(['m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3', 'M12 9v4', 'M12 17h.01']),
   train: P(['<rect x="4" y="3" width="16" height="16" rx="2"/>', 'M4 11h16', 'M12 3v8', 'm8 19-2 3', 'm18 22-2-3', 'M8 15h.01', 'M16 15h.01']),
   bus: P(['M8 6v6', 'M15 6v6', 'M2 12h19.6', 'M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3', '<circle cx="7" cy="18" r="2"/>', 'M9 18h5', '<circle cx="16" cy="18" r="2"/>']),
@@ -400,6 +402,20 @@ function detailHtml(item, kind) {
   </div></div>`;
 }
 
+// What is filtered, by name: each one removable on its own, plus one reset (Baymard: applied-filter summary).
+function applied(list, k) {
+  const on = list.filter(Boolean);
+  if (!on.length) return '';
+  return `<span class="applied">${on.map(([f, label]) => `<button class="achip" data-unset="${f}" aria-label="${t().remove} ${esc(label)}">${esc(label)}<span aria-hidden="true">×</span></button>`).join('')}${on.length > 1 ? `<button class="link" data-clear="${k}">${t().clearAll}</button>` : ''}</span>`;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-unset]'); if (!b) return;
+  const f = b.dataset.unset;
+  if (f === 'range') range = 0; else if (f === 'src') src = ''; else if (f === 'ml') mediaLang = ''; else if (f === 'cat') cat = '';
+  else if (f === 'here') { here = null; } else if (f === 'lv') liveLevel = ''; else if (f === 'lt') liveType = '';
+  else if (f === 'q') { kw = kws[tab] = ''; const q = $('kq'); if (q) q.value = ''; }
+  selected = null; renderDetail(); render();
+});
 // ---------- news ----------
 // Police releases and media headlines in one list; each item carries its kind.
 function newsFiltered(skipCat) {
@@ -464,8 +480,9 @@ function renderNews() {
   $('list').innerHTML = html || emptyMsg(t().noResults, () => newsFiltered(false).length);
   const mb = $('list').querySelector('[data-nmore]');
   if (mb) { nObs ??= new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { nObs.unobserve(e.target); e.target.click(); } }), { rootMargin: '400px' }); nObs.observe(mb); }
-  const active = [range !== 0, !!src, !!mediaLang, !!cat, !!here].filter(Boolean).length;
-  $('meta').innerHTML = `${t().count.replace('{n}', items.length)}${active ? ` · ${t().nFiltered.replace('{n}', active)} <button class="link" data-clear="news">${t().clear}</button>` : ''}${news.updated ? `<span class="upd">${t().updated.replace('{t}', fmt(news.updated, { hour: 'numeric', minute: '2-digit' }))}</span>` : ''}`;
+  const on = [range && ['range', t().range[range]], src && ['src', t().srcs[src]], mediaLang && ['ml', t().langNames[mediaLang] || mediaLang],
+    cat && ['cat', t().cat[cat]], here && ['here', t().near], kw && ['q', `“${kw}”`]];
+  $('meta').innerHTML = `${t().count.replace('{n}', items.length)}${applied(on, 'news')}${news.updated ? `<span class="upd">${t().updated.replace('{t}', fmt(news.updated, { hour: 'numeric', minute: '2-digit' }))}</span>` : ''}`;
 }
 
 // ---------- live ----------
@@ -580,9 +597,9 @@ function renderLive() {
   $('livef').innerHTML = `<div class="chips">${['', ...LEVELS].filter((l) => !l || base.some((x) => x.level === l)).map((l) => `<button class="chip ${l === liveLevel ? 'on' : ''}" data-lv="${l}">${l ? `<span class="dot" style="--c:var(--l-${l})"></span>${t().level[l]} <em>${base.filter((x) => x.level === l).length}</em>` : `${t().all} <em>${base.filter((x) => liveMinor || x.level !== 'info').length}</em>`}</button>`).join('')}</div>
     <div class="pills">${pill('ltype', liveType, ['', ...types].map((k) => [k, k ? t().liveTypes[k] : t().allTypes]), '', t().pType)}</div>`;
   const items = liveSorted();
-  const active = [!!liveLevel, !!liveType].filter(Boolean).length;
-  $('livef').innerHTML += `<p class="meta">${t().count.replace('{n}', items.length)}${active ? ` · ${t().nFiltered.replace('{n}', active)} <button class="link" data-clear="live">${t().clear}</button>` : ''}</p>`;
-  $('live').innerHTML = gapNote('live') + `<div class="glances">${hotCard()}${airCard()}</div>` + (items.map(liveCard).join('') || emptyMsg(t().liveNone, () => liveSorted().length))
+  $('livef').innerHTML += `<p class="meta">${t().count.replace('{n}', items.length)}${applied([liveLevel && ['lv', t().level[liveLevel]], liveType && ['lt', t().liveTypes[liveType]], kw && ['q', `“${kw}”`]], 'live')}</p>`;
+  $('live').innerHTML = gapNote('live') + `<div class="glances">${hotCard()}${airCard()}</div>` + (items.map((x, n) => (n === 0 || items[n - 1].level !== x.level) && !liveLevel
+      ? `<h4 class="day">${t().level[x.level]} · ${items.filter((y) => y.level === x.level).length}</h4>${liveCard(x)}` : liveCard(x)).join('') || emptyMsg(t().liveNone, () => liveSorted().length))
     + (() => { // the folded routine incidents, or a way to fold them again
       if (liveLevel || kw) return '';
       const n = news.live.filter((x) => x.level === 'info' && (!st || x.state === st) && inScope(x.at) && (!liveType || coverKey(x, 'live') === liveType)).length;
@@ -1155,7 +1172,7 @@ function initMap() {
   if (map || !window.maplibregl) return;
   map = new maplibregl.Map({
     container: 'map', style: 'https://tiles.openfreemap.org/styles/positron',
-    bounds: [[112, -44], [154, -10]], fitBoundsOptions: { padding: 20 }, attributionControl: { compact: true },
+    ...(mapView0 ? { center: [mapView0[1], mapView0[0]], zoom: mapView0[2] } : { bounds: [[112, -44], [154, -10]], fitBoundsOptions: { padding: 20 } }), attributionControl: { compact: true },
   });
   window.__map = map; // handy for debugging in the console
   const pad = () => {
@@ -1166,6 +1183,7 @@ function initMap() {
   pad(); addEventListener('resize', pad);
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
   map.on('zoomend', layoutPins);
+  map.on('moveend', syncUrl);
   let vt = 0;
   map.on('moveend', () => { clearTimeout(vt); vt = setTimeout(onView, 250); });
   map.on('render', drawLink); map.on('moveend', () => requestAnimationFrame(drawLink)); map.on('idle', drawLink); // markers reposition during render; drawing on 'move' lagged behind them
@@ -1341,6 +1359,7 @@ function drawMarkers() {
   if (roadTab()) roadItems().forEach(({ kind, i, x }) => add(kind, i, x, coverColor(x, kind)));
   if (tab === 'news') newsFiltered(false).forEach(({ kind, i, x }) => add(kind, i, x, css(`--c-${x.category}`)));
   approxCircles = [...cities.values()];
+  syncUrl();
   map.getSource('cities')?.setData({ type: 'FeatureCollection', features: approxCircles.map((c, n) => ({ type: 'Feature', id: n,
     properties: { n: c.n, c: c.color }, geometry: { type: 'Polygon', coordinates: [ringAround(c.item.at, 15)] } })) });
   layoutPins();
@@ -1373,7 +1392,7 @@ function layoutPins() {
       const key = d.item.at.join(), n = (seen[key] = (seen[key] || 0) + 1) - 1;
       const ang = n * 2.4, rad = n ? 10 + n * 2.5 : 0;
       const m = new maplibregl.Marker({ element: pinEl(d), offset: [Math.cos(ang) * rad, Math.sin(ang) * rad] }).setLngLat([d.item.at[1], d.item.at[0]]).addTo(map);
-      m._k = `${d.kind}:${d.i}`;
+      m.smKey = `${d.kind}:${d.i}`;
       markers.push(m);
       continue;
     }
@@ -1396,7 +1415,9 @@ function layoutPins() {
       else map.fitBounds(bb, { padding: 80, maxZoom: 14 });
     };
     const c = g.items.reduce((a, o) => [a[0] + o.d.item.at[1] / g.items.length, a[1] + o.d.item.at[0] / g.items.length], [0, 0]);
-    markers.push(new maplibregl.Marker({ element: el }).setLngLat(c).addTo(map));
+    const cm = new maplibregl.Marker({ element: el }).setLngLat(c).addTo(map);
+    cm.smKeys = new Set(g.items.map((o) => `${o.d.kind}:${o.d.i}`));
+    markers.push(cm);
   }
 }
 
@@ -1453,7 +1474,7 @@ function ringAround([la, lo], r) {
 }
 function drawLink() {
   const svg = $('link'); if (!svg || innerWidth <= 900) return; // the card-to-pin line is desktop only
-  const m = selected && markers.find((x) => x._k === `${selected.kind}:${selected.i}`);
+  const m = selected && markers.find((x) => x.smKey === `${selected.kind}:${selected.i}`);
   const card = selected && $('detail').querySelector('.d-head');
   if (!m || !card || card.offsetParent === null || innerWidth <= 900) { svg.classList.remove('on'); return; }
   const p = m.getElement().getBoundingClientRect(), c = card.getBoundingClientRect();
@@ -1646,8 +1667,8 @@ function render() {
   requestAnimationFrame(() => { const n = $('tabs'), on = n.querySelector('.on'); if (on && n.scrollWidth > n.clientWidth) n.scrollLeft = Math.max(0, on.offsetLeft - (n.clientWidth - on.offsetWidth) / 2); tabsFade(); });
   const rated = stats ? stats.suburbs.filter((x) => x.band).length : '…';
   const [h1, h2] = t().hero[tab];
-  $('hero').innerHTML = `<button class="wide-btn" data-wide aria-pressed="${document.body.classList.contains('wide')}">${document.body.classList.contains('wide') ? t().wideOff : t().wideOn}</button><h2>${h1}</h2>${tab === 'safety' ? scopeBar() : `${kSearch()}${scope ? scopeBar() : ''}`}${heroStrip()}`; vbar();
-  const st = $('state').value;
+  $('hero').innerHTML = `<button class="share-btn" data-share>${t().share}</button><button class="wide-btn" data-wide aria-pressed="${document.body.classList.contains('wide')}">${document.body.classList.contains('wide') ? t().wideOff : t().wideOn}</button><h2>${h1}</h2>${tab === 'safety' ? scopeBar() : `${kSearch()}${scope ? scopeBar() : ''}`}${heroStrip()}`; vbar();
+  const st = $('state').value || pendingSt;
   $('state').innerHTML = `<option value="">${narrow() ? t().allShort : t().allStates}</option>` + ['NSW', 'VIC', 'QLD', 'SA', 'WA', 'TAS', 'ACT', 'NT'].map((s) => `<option value="${s}">${stName(s)}${lacks(tab, s) ? ` · ${t().noDataShort}` : ''}</option>`).join('');
   $('state').value = st;
   $('near').classList.toggle('on', !!here);
@@ -1657,6 +1678,7 @@ function render() {
   $('area').hidden = !areaName; $('stats').hidden = !!areaName; $('statsIntro').hidden = !!areaName;
   $('srcs').innerHTML = sourcesHtml();
   requestAnimationFrame(watchThumbs);
+  if (pendingSt && $('state').value === pendingSt) pendingSt = '';
   renderLegend(); renderNews(); renderLive(); renderRoads(); renderSchools(); renderArea(); renderStats(); drawMarkers(); applyLayers(); applyHazards(); applyExtraLayers(); renderLayers(); drawLink();
 }
 
@@ -1971,6 +1993,7 @@ $('body').addEventListener('click', (e) => {
   const c = e.target.closest('[data-clear]'); if (!c) return;
   if (c.dataset.clear === 'news') { range = 0; src = ''; mediaLang = ''; cat = ''; here = null; }
   if (c.dataset.clear === 'live') { liveLevel = ''; liveType = ''; liveMinor = false; }
+  if (c.dataset.clear === 'news' || c.dataset.clear === 'live') { kw = kws[tab] = ''; const q = $('kq'); if (q) q.value = ''; }
   if (c.dataset.clear === 'roads') roadFilter = '';
   selected = null; renderDetail(); render();
 });
@@ -2045,7 +2068,7 @@ $('body').addEventListener('click', (e) => {
 let hoverSchool = -2;
 $('body').addEventListener('mouseover', (e) => {
   const c = e.target.closest('.card');
-  markers.forEach((m) => m.getElement().classList.toggle('hot', !!c && m._k === `${c.dataset.kind}:${c.dataset.i}`));
+  hotPin(c?.dataset.kind ? `${c.dataset.kind}:${c.dataset.i}` : null);
   // School rows: ring the matching dot (falls back to the selected school when not hovering a row).
   if (tab === 'schools' && map?.getLayer('school-sel')) {
     const i = c?.dataset.kind === 'school' ? +c.dataset.i : selected?.kind === 'school' ? selected.i : -1;
@@ -2062,6 +2085,60 @@ $('near').onclick = () => {
 addEventListener('resize', drawLink);
 addEventListener('scroll', drawLink, { passive: true });
 
+// ---------- shareable address ----------
+// Filters and the map view live in the query string (?cat=fire&st=VIC&map=-33.87,151.21,11), so a link
+// opens the same view for someone else. Only non-default values are written; replaceState, no history spam.
+const Q0 = new URLSearchParams(location.search);
+let pendingSt = /^(NSW|VIC|QLD|SA|WA|TAS|ACT|NT)$/.test(Q0.get('st') || '') ? Q0.get('st') : '';
+if (CATS.includes(Q0.get('cat'))) cat = Q0.get('cat');
+if ([1, 7, 30].includes(+Q0.get('range'))) range = +Q0.get('range');
+if (['police', 'media', 'video'].includes(Q0.get('src'))) src = Q0.get('src');
+if (/^[a-z]{2,3}(-[A-Za-z]+)?$/.test(Q0.get('ml') || '')) mediaLang = Q0.get('ml');
+if (['emergency', 'watch', 'advice', 'info'].includes(Q0.get('lv'))) liveLevel = Q0.get('lv');
+if (/^[\w-]{1,30}$/.test(Q0.get('lt') || '')) liveType = Q0.get('lt');
+if (/^[\w-]{1,30}$/.test(Q0.get('rt') || '')) roadFilter = Q0.get('rt');
+if (Q0.get('q')) kws[tab] = Q0.get('q').slice(0, 80).toLowerCase();
+const mapAt0 = (Q0.get('map') || '').split(',').map(Number);
+const mapView0 = mapAt0.length === 3 && mapAt0.every(Number.isFinite) && Math.abs(mapAt0[0]) < 90 ? mapAt0 : null;
+let urlTick = 0;
+function syncUrl() {
+  clearTimeout(urlTick);
+  urlTick = setTimeout(() => {
+    if (page) return;
+    const p = new URLSearchParams();
+    const st = $('state').value || pendingSt;
+    if (st) p.set('st', st);
+    if (tab === 'news') { if (cat) p.set('cat', cat); if (range) p.set('range', range); if (src) p.set('src', src); if (mediaLang) p.set('ml', mediaLang); }
+    if (tab === 'live') { if (liveLevel) p.set('lv', liveLevel); if (liveType) p.set('lt', liveType); }
+    if (roadTab() && roadFilter) p.set('rt', roadFilter);
+    if (kws[tab]) p.set('q', kws[tab]);
+    if (map && map.getZoom() >= 6) { const c = map.getCenter(); p.set('map', `${c.lat.toFixed(4)},${c.lng.toFixed(4)},${map.getZoom().toFixed(1)}`); }
+    const s = p.toString().replace(/%2C/g, ',');
+    const next = `${location.pathname}${s ? `?${s}` : ''}${location.hash}`;
+    if (next !== location.pathname + location.search + location.hash) history.replaceState(history.state, '', next);
+  }, 250);
+}
+// Share: the phone's share sheet where there is one, else copy the link.
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-share]'); if (!b) return;
+  clearTimeout(urlTick);
+  const url = location.href.replace(/#toggle-goatcounter$/, '');
+  try {
+    if (navigator.share && narrow()) { await navigator.share({ title: document.title, url }); return; }
+    await navigator.clipboard.writeText(url);
+    b.textContent = t().copied; setTimeout(() => { b.textContent = t().share; }, 1800);
+  } catch { /* share sheet closed */ }
+});
+// Hovering or focusing a card lifts its pin (or the bubble it sits in) on the map.
+function hotPin(k) {
+  for (const m of markers) m.getElement().classList.toggle('hot', !!k && (m.smKey === k || !!m.smKeys?.has(k)));
+}
+for (const ev of ['focusin']) { // hover is handled by the body mouseover listener (it also rings school dots)
+  document.addEventListener(ev, (e) => {
+    const c = e.target.closest?.('article.card[data-kind][data-i]');
+    hotPin(c ? `${c.dataset.kind}:${c.dataset.i}` : null);
+  }, { passive: true });
+}
 render();
 initMap();
 if (!map) document.getElementById('maplibre')?.addEventListener('load', () => { initMap(); requestAnimationFrame(watchThumbs); }, { once: true });
@@ -2113,7 +2190,7 @@ function setMeta() {
   c.href = `${location.origin}${urlFor(page || tab)}`;
   countPage(urlFor(page || tab), document.title);
   // Keep the address in the page's language (a saved Chinese choice on an English link moves to /zh/).
-  if (ZH_PATH.test(location.pathname) !== (lang === 'zh-Hans')) history.replaceState(null, '', urlFor(page || tab) + location.hash);
+  if (ZH_PATH.test(location.pathname) !== (lang === 'zh-Hans')) history.replaceState(null, '', urlFor(page || tab) + location.search + location.hash);
   if (page) m.content = page === 'about' ? t().ab.lead : t().spLead;
 }
 setMeta();
