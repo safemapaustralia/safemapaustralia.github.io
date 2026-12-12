@@ -8,7 +8,7 @@ export const LANGS = {
 export const T = {
   en: {
     title: 'SafeMap Australia', tagline: 'Police news, live emergencies and suburb crime rates',
-    search: 'Search a suburb or town', searchShort: 'Suburb', allShort: 'All AU', kSearch: { news: 'Search news', live: 'Search emergencies', transit: 'Search lines and stops', roads: 'Search roads', schools: 'Search schools' }, call: 'Emergency 000',
+    search: 'Search a suburb or town', searchShort: 'Search suburbs', searchTiny: 'Suburb', allShort: 'All AU', kSearch: { news: 'Search news', live: 'Search emergencies', transit: 'Search lines and stops', roads: 'Search roads', schools: 'Search schools' }, call: 'Emergency 000',
     mediaIntro: 'Headlines from Australian media in many languages. Media reports, not official police information. Tap a headline to read it on the outlet\'s site.',
     mediaNone: 'No media reports in the last 7 days match.',
     all: 'All',
@@ -104,7 +104,7 @@ export const T = {
   },
   'zh-Hans': {
     title: '澳洲治安地图', tagline: '警方新闻、实时应急事件和各区犯罪率',
-    search: '搜索区名或城镇', searchShort: '搜索区名', allShort: '全澳', kSearch: { news: '搜索新闻', live: '搜索应急事件', transit: '搜索线路和站点', roads: '搜索道路', schools: '搜索学校' }, call: '紧急 000',
+    search: '搜索区名或城镇', searchShort: '搜索区名或城镇', searchTiny: '搜索区名', allShort: '全澳', kSearch: { news: '搜索新闻', live: '搜索应急事件', transit: '搜索线路和站点', roads: '搜索道路', schools: '搜索学校' }, call: '紧急 000',
     mediaIntro: '澳洲各语言媒体的新闻标题。这是媒体报道，不是警方官方信息。点标题去原网站看全文。',
     mediaNone: '最近 7 天没有符合的媒体报道。',
     all: '全部',

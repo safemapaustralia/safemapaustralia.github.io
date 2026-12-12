@@ -1560,6 +1560,10 @@ function drawScope() {
 // plus a one-line digest of where things are happening. Generated scenes fill in when there is no picture.
 const narrow = () => matchMedia('(max-width: 600px)').matches;
 // Phones: the section tabs scroll sideways; a fade on the right edge shows there is more, until the end is reached.
+// Chip rows scroll sideways too: the same fade on the right while more chips are hidden there.
+function chipsFade(root = document) { root.querySelectorAll('.chips').forEach((n) => n.classList.toggle('more', n.scrollWidth - n.scrollLeft - n.clientWidth > 4)); }
+document.addEventListener('scroll', (e) => { if (e.target.classList?.contains('chips')) chipsFade(e.target.parentNode); }, { capture: true, passive: true });
+new MutationObserver(() => requestAnimationFrame(() => chipsFade())).observe(document.querySelector('.panel') || document.body, { childList: true, subtree: true });
 function tabsFade() { const n = $('tabs'); if (n) n.classList.toggle('more', n.scrollWidth - n.scrollLeft - n.clientWidth > 4); }
 $('tabs')?.addEventListener('scroll', tabsFade, { passive: true }); addEventListener('resize', tabsFade);
 function heroStrip() {
@@ -1634,7 +1638,7 @@ function render() {
   root.style.setProperty('--brand', sec.accent);
   root.style.setProperty('--brand-soft', sec.soft);
   document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t()[el.dataset.t]; });
-  $('q').placeholder = narrow() ? t().searchShort : t().search;
+  $('q').placeholder = narrow() ? t().searchTiny : innerWidth < 1700 ? t().searchShort : t().search; // the long one is cut off in a normal-width header
   $('lang').innerHTML = Object.entries(LANGS).map(([k, v]) => `<button data-lang="${k}" class="${k === lang ? 'on' : ''}">${v.label}</button>`).join('');
   const urgent = news.live.filter((x) => x.level === 'emergency' || x.level === 'watch').length;
   $('tabs').innerHTML = Object.keys(SECTIONS).map((k) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}" style="--a:${SECTIONS[k].accent}">
