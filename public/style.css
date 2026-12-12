@@ -1004,7 +1004,7 @@ a.mx-row:hover { text-decoration: none; background: var(--fill, #f3f5fa); }
 .sp-nav a:hover { text-decoration: none; background: var(--fill, #eef0f6); color: var(--ink); }
 .sp-nav a i { width: 8px; height: 8px; border-radius: 50%; background: var(--sc); flex: none; }
 .sp-nav a em { margin-left: auto; font-style: normal; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.sp-group { scroll-margin-top: 20px; }
+.sp-group, .sp-partner { scroll-margin-top: calc(var(--toph, 68px) + 16px); }
 .sp-group + .sp-group { margin-top: 40px; }
 .sp-group > header { display: flex; align-items: baseline; gap: 10px; }
 .sp-group h3 { margin: 0; font-size: 20px; letter-spacing: -.01em; color: var(--ink); font-family: var(--display); }
@@ -1476,3 +1476,6 @@ body.sp-open #tabs button.on em { background: rgb(var(--tint) / .06); color: var
   .hero { padding-top: 10px; padding-bottom: 6px; }
   .hero h2 { font-size: 15px; margin-bottom: 4px; }
 }
+
+/* The active tab's "no data" label sits on the tab's own colour: keep it readable. */
+.secnav button.on .tab-nd { color: var(--a); opacity: 1; }

@@ -7,6 +7,7 @@
 // Results (NAPLAN, Year 12/ATAR) are not open data: ACARA's My School terms forbid republishing on a public site.
 import { writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
+import { nswLevel } from '../public/lib/labels.js';
 const failed = [];
 
 const UA = { 'User-Agent': 'Mozilla/5.0 (compatible; au-safety-news/0.1)' };
@@ -26,7 +27,7 @@ const schools = [];
 try {
   for (const r of await csv('https://data.nsw.gov.au/data/dataset/78c10ea3-8d04-4c9c-b255-bbf8547e37e7/resource/3e6d5f6a-055c-440d-a690-fc0537c31095/download/master_dataset.csv')) {
     if (!+r.Latitude) continue;
-    schools.push({ name: r.School_name, level: levelOf(r.Level_of_schooling), years: r.School_subtype, sector: 'gov', at: [r5(+r.Latitude), r5(+r.Longitude)], st: 'NSW',
+    schools.push({ name: r.School_name, level: nswLevel(levelOf(r.Level_of_schooling), r.School_subtype), years: r.School_subtype, sector: 'gov', at: [r5(+r.Latitude), r5(+r.Longitude)], st: 'NSW',
       sub: title(r.Town_suburb), pc: r.Postcode, phone: r.Phone ? `(02) ${r.Phone}` : undefined, web: r.Website || undefined,
       enrol: num(r.latest_year_enrolment_FTE), icsea: num(r.ICSEA_value), lbote: num(r.LBOTE_pct), indig: num(r.Indigenous_pct),
       sel: /selective/i.test(r.Selective_school) && !/not/i.test(r.Selective_school) ? r.Selective_school : undefined, oc: r.Opportunity_class === 'Y' || undefined,

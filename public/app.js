@@ -1,7 +1,7 @@
 import { LANGS, T } from './i18n.js';
 import { scene } from './scenes.js';
 import { countPage, optOutToggle } from './lib/analytics.js';
-import { km, zhKind, zhStatus, zhImpact, zhYears, zhPeriod } from './lib/labels.js';
+import { km, zhKind, zhStatus, zhImpact, zhYears, zhPeriod, yearTo, nswLevel } from './lib/labels.js';
 const per = (p) => (lang === 'zh-Hans' ? zhPeriod(p) : p);
 
 const $ = (id) => document.getElementById(id);
@@ -108,7 +108,7 @@ const ZH_WORDS = {
   地震: 'earthquake', 热浪: 'heatwave', 风暴: 'storm', 家暴: 'domestic violence|family violence', 性侵: 'sexual|rape|indecent',
   袭击: 'assault|attack', 逮捕: 'arrest', 起诉: 'charged', 救援: 'rescue', 溺水: 'drown', 封路: 'closure|closed', 修路: 'roadworks',
 };
-const hit = (text, q) => { const h = text.toLowerCase(); return q.split(/\s+/).every((w) => h.includes(w) || (ZH_WORDS[w] && new RegExp(ZH_WORDS[w]).test(h))); };
+const hit = (text, q) => { const h = text.toLowerCase().replace(/[.’']/g, ''); return q.replace(/[.’']/g, '').split(/\s+/).every((w) => h.includes(w) || (ZH_WORDS[w] && new RegExp(ZH_WORDS[w]).test(h))); };
 const inScope = (at) => (scope ? !!at && km(scope.at, at) <= scope.r : !view || !follow || inView(at));
 let range = 0, cat = '', here = null, selected = null; // selected = { kind: 'news'|'live', i }
 let news = { items: [], live: [], sources: [], status: [] };
@@ -562,7 +562,7 @@ const LAYERS = { live: ['hot', 'air', 'beach'], roads: ['crash', 'cam'] };
 const layOn = (k) => (k === 'hot' ? hotOn : lay[k]);
 // Which states each dataset covers; used to warn before and after a state is picked.
 // live: state emergency services we read; roads: live road and transit feeds.
-const COVER = { beach: ['NSW'], live: ['NSW', 'VIC', 'QLD', 'SA', 'WA', 'TAS', 'NT', 'ACT'], roads: ['QLD', 'SA'], transit: ['QLD', 'SA'], schools: ['NSW', 'VIC', 'QLD'], safety: ['NSW', 'VIC', 'QLD', 'SA', 'ACT'], air: ['NSW', 'QLD', 'ACT'], cam: ['NSW'], crash: ['NSW', 'VIC', 'QLD', 'SA'] };
+const COVER = { beach: ['NSW'], live: ['NSW', 'VIC', 'QLD', 'SA', 'WA', 'TAS', 'NT', 'ACT'], roads: ['QLD', 'SA'], transit: ['QLD', 'SA'], schools: ['NSW', 'VIC', 'QLD'], safety: ['NSW', 'VIC', 'QLD', 'SA', 'ACT', 'NT'], air: ['NSW', 'QLD', 'ACT'], cam: ['NSW'], crash: ['NSW', 'VIC', 'QLD', 'SA'] };
 const pickedState = () => $('state').value || scope?.state || '';
 // A state also counts as covered when the current data has items there (BoM floods in NSW on Roads, say).
 const dataStates = (k) => (k === 'live' ? news.live : k === 'roads' ? roads.items.filter((x) => !TRANSIT.has(x.type)) : k === 'transit' ? roads.items.filter((x) => TRANSIT.has(x.type)) : []).map((x) => x.state);
@@ -697,7 +697,7 @@ function mediaCard(x, i) {
 const ROAD_KIND = /mva|transport|road|traffic|crash|accident|closure|tree down|hazard on road/i;
 let roads = { items: [] }, roadFilter = '';
 // Shown under "All": what affects a trip today. Planned roadworks and long-running hazards only when picked.
-const ROAD_DEFAULT = new Set(['incident', 'closure', 'flood', 'river', 'train', 'tram', 'bus', 'ferry', 'event']);
+const ROAD_DEFAULT = new Set(['incident', 'closure', 'flood', 'river', 'train', 'tram', 'bus', 'ferry']);
 const ROAD_ORDER = ['incident', 'closure', 'flood', 'river', 'hazard', 'roadworks', 'event', 'train', 'tram', 'ferry', 'bus'];
 const roadLive = () => news.live.filter((x) => ROAD_KIND.test(`${x.kind} ${x.title}`));
 function roadItems() {
@@ -748,9 +748,15 @@ function renderRoads() {
   $('roads').innerHTML = gapNote(tab) + `
     <div class="fbar"><div class="chips">${types.map((k) => `<button class="chip ${k === roadFilter ? 'on' : ''}" aria-pressed="${k === roadFilter}" data-rt="${k}">${k ? `${icon(k === 'incident' ? 'road' : k, 13)} ${t().roadTypes[k] || k}` : tab === 'transit' ? t().all : t().roadAll} ${k ? `<em>${cnt(k)}</em>` : ''}</button>`).join('')}</div>
     <p class="meta">${tn('count', all.length).replace('{n}', all.length)}${roadFilter ? ` · <button class="link" data-clear="roads">${t().clear}</button>` : tab === 'transit' ? '' : ` · ${t().roadHidden}`}</p></div>
-    ${body || emptyMsg(tab === 'transit' ? t().transitNone : t().roadNone, () => roadItems().length)}
+    ${body || hiddenHits(types, cnt) || emptyMsg(tab === 'transit' ? t().transitNone : t().roadNone, () => roadItems().length)}
     ${tab === 'transit' ? '' : `<section class="rgroup"><h4 class="day">${t().crashTitle}</h4>
       <div class="box"><p class="s2">${t().roadCrashIntro}</p>${yearly}<p class="note">${t().roadSources}</p></div></section>`}`;
+}
+// Nothing under "All", but the search or place matches roadworks or hazards: offer those instead of "nothing".
+function hiddenHits(types, cnt) {
+  if (roadFilter || tab === 'transit') return '';
+  const hits = types.filter((k) => k && !ROAD_DEFAULT.has(k)).map((k) => [k, cnt(k)]).filter(([, n]) => n);
+  return hits.length ? `<div class="empty scoped"><p>${t().roadOnlyHidden}</p>${hits.map(([k, n]) => `<button class="btn ghost" data-rt="${k}">${t().roadTypes[k] || k} (${n})</button>`).join(' ')}</div>` : '';
 }
 $('roads').addEventListener('click', (e) => { if (e.target.closest('[data-croad]')) { lay.crash = true; loadCrashes(); render(); return; } const m = e.target.closest('[data-more]'); if (m) { roadOpen[m.dataset.more] = true; renderRoads(); } });
 
@@ -785,12 +791,13 @@ function renderSchools() {
   const base = schools.schools.filter((x) => (!st || x.st === st) && inScope(x.at) && (!schoolSector || x.sector === schoolSector)
     && (!schoolFlag || (schoolFlag === 'sel' ? x.sel || x.oc : x.gender === schoolFlag)) && (!kw || hit(`${x.name} ${x.sub || ''} ${x.pc || ''}`, kw)));
   const cnt = (f) => base.filter(f).length;
-  $('schoolf').innerHTML = `<div class="chips">${['', 'primary', 'secondary', 'combined', 'special'].map((k) => `<button class="chip ${k === schoolLevel ? 'on' : ''}" data-sl="${k}">${k ? `<span class="dot" style="--c:${LEVEL_C[k]}"></span>${t().level2[k]}` : t().all} <em>${num(k ? cnt((x) => x.level === k) : base.length)}</em></button>`).join('')}</div>
+  const levels = ['', 'primary', 'secondary', 'combined', 'special', ...(cnt((x) => x.level === 'other') ? ['other'] : [])];
+  $('schoolf').innerHTML = `<div class="chips">${levels.map((k) => `<button class="chip ${k === schoolLevel ? 'on' : ''}" data-sl="${k}">${k ? `<span class="dot" style="--c:${LEVEL_C[k]}"></span>${t().level2[k]}` : t().all} <em>${num(k ? cnt((x) => x.level === k) : base.length)}</em></button>`).join('')}</div>
     <div class="pills">${pill('ssector', schoolSector, [['', t().allSectors], ['gov', t().sector.gov], ['catholic', t().sector.catholic], ['independent', t().sector.independent]], '', t().pSector)}
-      ${pill('sflag', schoolFlag, [['', t().anyType], ['sel', t().selective], ['boys', t().gender.boys], ['girls', t().gender.girls]], '', t().pSchoolType)}</div>`;
+      ${pill('sflag', schoolFlag, [['', t().anyType], ['sel', t().selOc], ['boys', t().gender.boys], ['girls', t().gender.girls]], '', t().pSchoolType)}</div>`;
   const list = schoolsFiltered(), show = list.slice(0, 40 + schoolMore);
   const gap = gapNote('schools');
-  if (gap) { $('schools').innerHTML = gap; applySchoolLayer(); return; }
+  if (gap) { $('schoolf').innerHTML = ''; $('schools').innerHTML = gap; applySchoolLayer(); return; }
   document.querySelector('#tab-schools .intro').hidden = !!scope;
   $('schools').innerHTML = `<p class="meta">${tn('count', list.length).replace('{n}', num(list.length))}</p>`
     + (show.map(schoolRow).join('') || emptyMsg(t().noResults, () => schoolsFiltered().length))
@@ -811,12 +818,13 @@ function applySchoolLayer() {
 }
 function schoolDetail(x, i) {
   const band = stats?.suburbs.find((s) => s.state === x.st && s.name.toLowerCase() === (x.sub || '').toLowerCase());
-  const newsNear = [...news.items, ...media.items].filter((n) => n.at && !n.approx && km(n.at, x.at) <= 5).length;
+  const wk = Date.now() - 7 * 864e5;
+  const newsNear = [...news.items, ...media.items].filter((n) => n.at && !n.approx && new Date(n.date) >= wk && km(n.at, x.at) <= 5).length;
   const icseaPct = x.icsea ? Math.max(0, Math.min(100, ((x.icsea - 700) / 600) * 100)) : null;
   const facts = [
     [t().sLevel, `${t().level2[x.level]}${(() => { const y = lang === 'zh-Hans' ? zhYears(x.years) : x.years; return y ? ` · ${esc(y)}` : ''; })()}`],
     [t().sSector, t().sector[x.sector]],
-    [t().students, x.enrol ? num(Math.round(x.enrol)) : ''],
+    [t().sEnrol, x.enrol ? num(Math.round(x.enrol)) : ''],
     [t().dWhere, [x.sub, x.pc, stName(x.st)].filter(Boolean).map(esc).join(', ')],
     [t().sLbote, x.lbote != null ? `${x.lbote}%` : ''],
     [t().sIndig, x.indig != null ? `${x.indig}%` : ''],
@@ -833,7 +841,7 @@ function schoolDetail(x, i) {
     <dl class="d-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
     <div class="box around"><h4>${t().sAround}</h4>
       ${band?.band ? `<p><span class="dot" style="--c:var(${BAND_VARS[band.band - 1]})"></span> ${t().sCrime.replace('{s}', esc(band.name)).replace('{b}', t().band[band.band])} <button class="link" data-area="${esc(band.name)}|${band.state}">${t().sSeeArea}</button></p>` : ''}
-      <p>${t().sNews.replace('{n}', newsNear)}</p></div>
+      <p>${tn('sNews', newsNear).replace('{n}', newsNear)}</p></div>
     <p class="note">${t().schoolDataNote.replace('{y}', x.asOf || '')}</p>
     <div class="d-actions">${x.web ? `<a class="btn" href="${esc(x.web)}" target="_blank" rel="noopener">${t().sWeb} ↗</a>` : ''}${x.phone ? `<a class="btn ghost" href="tel:${esc(x.phone.replace(/[^\d+]/g, ''))}">${esc(x.phone)}</a>` : ''}</div>
   </div></div>`;
@@ -856,7 +864,9 @@ async function getData(url, need = []) {
 
 // ---------- suburbs ----------
 function loadStats() {
-  statsLoading ??= getData('/stats.json', ['suburbs']).then((d) => { if (!d) { statsLoading = null; return; } stats = d; fillSuggestions(); stateFromView(); render(); });
+  statsLoading ??= getData('/stats.json', ['suburbs']).then((d) => { if (!d) { statsLoading = null; return; }
+    for (const m of Object.values(d.states || {})) if (m.yearEnding) { m.period = yearTo(m.period); m.prevPeriod = yearTo(m.prevPeriod); } // files built before the range was written out
+    stats = d; fillSuggestions(); stateFromView(); render(); });
   return statsLoading;
 }
 function fillSuggestions() {
@@ -894,13 +904,13 @@ function renderArea() {
   const c = change(s);
   const groups = Object.entries(s.groups).sort((a, b) => b[1] - a[1]);
   const maxG = groups[0]?.[1] || 1, maxT = Math.max(...s.trend, 1);
-  const label = (l) => m.unit === 'month' ? l.split(' ')[0].slice(0, 3) : m.unit === 'quarter' ? l.replace(/^\d{2}(\d{2}) /, "'$1 ") : l;
+  const label = (l) => m.unit === 'month' ? (lang === 'zh-Hans' ? zhPeriod(l).replace(/^\d{4} 年 /, '') : l.split(' ')[0].slice(0, 3)) : m.unit === 'quarter' ? l.replace(/^\d{2}(\d{2}) /, "'$1 ") : l;
   const note = t().areaNote.replace('{src}', m.source).replace('{p}', per(m.period)).replace('{lic}', m.licence);
   const on = watch.some((w) => w.n === s.name && w.st === s.state);
   $('area').innerHTML = `
     <div class="area-bar"><button class="ghost" data-back>← ${t().back}</button><button class="ghost${on ? ' on' : ''}" data-watch>${on ? '★ ' + t().watched : '☆ ' + t().watch}</button></div>
     <h2 class="area-name">${esc(s.name)}</h2>
-    <div class="area-sub">${s.kind === 'lga' ? t().councilArea + ' · ' : s.kind === 'region' ? t().policeRegion + ' · ' : ''}${s.state}${s.postcode ? ' ' + esc(s.postcode) : ''}${s.pop ? ` · ${t().residents.replace('{n}', num(s.pop))}` : ''}</div>
+    <div class="area-sub">${s.kind === 'lga' ? t().councilArea + ' · ' : s.kind === 'region' ? t().policeRegion + ' · ' : ''}${stName(s.state)}${s.postcode ? ' ' + esc(s.postcode) : ''}${s.pop ? ` · ${t().residents.replace('{n}', num(s.pop))}` : ''}</div>
     ${saferLine(s)}
     ${s.band ? `<div class="band-pill" style="--bc:var(${BAND_VARS[s.band - 1]})"><i></i>${t().band[s.band]}</div>` : s.kind === 'region' ? '<div style="height:10px"></div>' : `<div class="band-pill" style="--bc:#cbd2dc"><i></i>${t().noRate}</div>`}
     <div class="stats">
@@ -909,7 +919,7 @@ function renderArea() {
         ${c ? `<span class="s2 ${c.cls}">${c.text} · ${t().change.replace('{p}', esc(per(m.prevPeriod)))}</span>` : ''}</div>
     </div>
     ${s.rate != null && (s.pop < 1000 || s.total > s.pop / 2) ? `<p class="hot-note">${t().fewResidents}</p>` : ''}
-    ${s.typeRate ? `<div class="box"><h4>${t().typeSafety.replace('{st}', s.state)}</h4>
+    ${s.typeRate ? `<div class="box"><h4>${t().typeSafety.replace('{st}', stName(s.state))}</h4>
       ${Object.entries(s.typeRate).map(([g, v]) => `<div class="trow"><span class="dot" style="--c:var(${BAND_VARS[s.typeBand[g] - 1]})"></span><span>${t().groups[g]}</span><b>${v}<small>${t().perKShort}</small></b><em>${t().band[s.typeBand[g]]}</em></div>`).join('')}</div>` : ''}
     <div class="box"><h4>${t().byType}</h4>
       ${groups.map(([g, v]) => `<div class="hbar"><span>${t().groups[g]}</span><div><i style="width:${(v / maxG) * 100}%"></i></div><b>${num(v)}</b></div>`).join('')}</div>
@@ -952,6 +962,7 @@ function loadCrashes() {
 function loadSchools() {
   schoolsLoading ??= getData('/schools.json', ['schools']).then((d) => {
     schools = d; if (!d) return;
+    for (const x of d.schools) if (x.st === 'NSW') x.level = nswLevel(x.level, x.years); // files built before the rule
     applySchoolLayer(); renderSchools(); if (areaName) renderArea(); if (selected?.kind === 'school') renderDetail();
   });
   return schoolsLoading;
@@ -978,8 +989,8 @@ function crashBox(s) {
   const fatal = pts.filter((p) => p[2] === 1).length;
   const per = s.pop ? Math.round((pts.length / s.pop) * 10000) / 10 : null;
   return `<div class="box"><h4>${t().crashTitle}</h4>
-    <div class="stats"><div class="stat"><small>${t().crashSerious}</small><b>${num(pts.length)}</b><span class="s2">${t().crashYears.replace('{y}', crashes.sources[s.state])}</span></div>
-    <div class="stat"><small>${t().crashFatal}</small><b>${num(fatal)}</b>${per != null ? `<span class="s2">${t().crashPer.replace('{n}', per)}</span>` : ''}</div></div>
+    <div class="stats"><div class="stat"><small>${t().crashSerious}</small><b>${num(pts.length)}</b><span class="s2">${t().crashYears.replace('{y}', crashes.sources[s.state])}${per != null ? ` · ${t().crashPer.replace('{n}', per)}` : ''}</span></div>
+    <div class="stat"><small>${t().crashFatal}</small><b>${num(fatal)}</b></div></div>
     <p class="s2">${t().crashNote}</p></div>`;
 }
 function loadPlaces() {
@@ -990,7 +1001,7 @@ function nearbyHtml(s) {
   const c = areaCentre(s);
   if (!c) return '';
   loadPlaces();
-  const near = (arr, maxKm) => arr.filter((x) => x.at).map((x) => ({ x, d: km(c, x.at) })).filter((o) => o.d <= maxKm).sort((a, b) => a.d - b.d);
+  const near = (arr, maxKm) => arr.filter((x) => x.at && !x.approx).map((x) => ({ x, d: km(c, x.at) })).filter((o) => o.d <= maxKm).sort((a, b) => a.d - b.d);
   const stations = places ? near(places.police, 30).slice(0, 3) : [];
   loadSchools();
   const sch = schools ? near(schools.schools, 3).slice(0, 4) : [];
@@ -1003,7 +1014,7 @@ function nearbyHtml(s) {
     ${stations.length ? stations.map(({ x, d: v }) => `<div class="nrow"><span class="dot" style="--c:#2f4bd6"></span><span>${esc(x.name)}${x.phone ? ` · <a href="tel:${esc(x.phone)}">${esc(x.phone)}</a>` : ''}</span><em>${d(v)}</em></div>`).join('') : `<p class="s2">${places ? t().nearNone : '…'}</p>`}
     <p class="s2">${t().policeLine}</p>
     ${['NSW', 'VIC', 'QLD'].includes(s.state) ? `<h5>${t().nearSchools}</h5>
-    ${sch.length ? sch.map(({ x, d: v }) => `<div class="nrow"><span class="dot" style="--c:#7048e8"></span><span>${esc(x.name)} <small>${esc(x.type)} · ${esc(x.sector)}</small></span><em>${d(v)}</em></div>`).join('') : `<p class="s2">${schools ? t().nearNone : '…'}</p>`}` : ''}
+    ${sch.length ? sch.map(({ x, d: v }) => `<div class="nrow"><span class="dot" style="--c:#7048e8"></span><span>${esc(x.name)} <small>${t().level2[x.level] || ''} · ${t().sector[x.sector] || ''}</small></span><em>${d(v)}</em></div>`).join('') : `<p class="s2">${schools ? t().nearNone : '…'}</p>`}` : ''}
     <h5>${t().nearLive}</h5>
     ${live.length ? live.map(({ x, d: v }) => `<div class="nrow"><span class="lvl ${x.level}" style="--lc:var(--l-${x.level})">${t().level[x.level]}</span><span>${esc(title(x))}</span><em>${d(v)}</em></div>`).join('') : `<p class="s2">${t().nearNone}</p>`}
     <h5>${t().nearNews}</h5>
@@ -1113,7 +1124,7 @@ function renderStatsAll(states) {
   const mx = Math.max(...rows.map((r) => r.m.total));
   $('stats').innerHTML = `<div class="fbar"><div class="chips"><span class="chips-lab">${t().rankIn}</span><button class="chip on" data-st="">${t().allStates}</button>${states.map((st) => `<button class="chip" data-st="${st}">${stName(st)}</button>`).join('')}</div></div>
     ${safeSeg()}${gapNote('safety')}
-    ${safeView === 'inc' ? incBlock() : `<h4 class="day">${t().allTitle}</h4>
+    ${safeView === 'inc' ? incBlock() : lacks('safety') ? '' : `<h4 class="day">${t().allTitle}</h4>
     <div class="rank st-all">${rows.map((r) => `<button class="rk" data-st="${r.st}">
       <span class="rn">${stName(r.st)}<small>${esc(per(r.m.period))}${r.rate ? ` · ${t().allRate.replace('{n}', r.rate)}` : ''}</small></span>
       <span class="rb"><i style="width:${(r.m.total / mx) * 100}%;background:var(--brand)"></i></span>
@@ -1640,7 +1651,7 @@ function renderLegend() {
     <div class="row">${BAND_VARS.map((v) => `<span style="background:var(${v})"></span>`).join('')}</div>
     <div class="lab"><span>${t().band[1]}</span><span>${t().band[3]}</span><span>${t().band[5]}</span></div>
     <p class="nodata"><span></span>${t().noData}</p><p class="lg-note">${t().mapNote}</p>`;
-  document.querySelector('.mapnote')?.toggleAttribute('hidden', tab === 'safety');
+  document.querySelector('.mapnote')?.toggleAttribute('hidden', tab === 'safety' || tab === 'schools');
 }
 
 // Section counts follow the picked state and searched place, like the lists they lead to.
@@ -1667,7 +1678,7 @@ function emptyMsg(base, countAt) {
   // Zoomed in with the list following the map: say so, and offer everything, if there is anything elsewhere.
   if (!scope && view && follow) {
     const f0 = follow; follow = false; const all = countAt(); follow = f0;
-    if (all) return `<div class="empty scoped"><p>${t().vNone}</p><button class="btn" data-vfollow="0">${t().vAllN.replace('{n}', all)}</button></div>`;
+    if (all) return `<div class="empty scoped"><p>${t().vNone}</p><button class="btn" data-vfollow="0">${t().vAllN.replace('{n}', num(all))}</button></div>`;
   }
   // Filters or a search emptied the list: say that, not "nothing is happening", and offer the way back.
   // This comes before the place's radius: widening it won't help while the filters are what emptied the list.
@@ -1751,6 +1762,8 @@ function scopeBar() {
 }
 function setScope(next) {
   scope = next; selected = null; renderDetail();
+  // A place searched while a suburb page is open replaces that page (it has no figures of its own).
+  if (next && areaName) { areaName = areaState = null; highlightArea(); if (tab === 'safety') history.replaceState(history.state, '', urlFor('safety')); }
   // A place in another state than the picked one: follow the place, or every list would be empty.
   const st = $('state').value;
   if (next?.state && st && st !== next.state && [...$('state').options].some((o) => o.value === next.state)) {
@@ -1913,7 +1926,7 @@ function renderAll() {
   $('srcs').innerHTML = sourcesHtml();
   requestAnimationFrame(watchThumbs);
   if (pendingSt && $('state').value === pendingSt) pendingSt = '';
-  renderLegend(); renderNews(); renderLive(); renderRoads(); renderSchools(); renderArea(); renderStats(); drawMarkers(); applyLayers(); applyHazards(); applyExtraLayers(); renderLayers(); drawLink();
+  renderLegend(); renderNews(); renderLive(); renderRoads(); renderSchools(); applySchoolLayer(); renderArea(); renderStats(); drawMarkers(); applyLayers(); applyHazards(); applyExtraLayers(); renderLayers(); drawLink();
 }
 
 // Where every layer comes from and what it covers, grouped; feeds that failed on the last run are named.
@@ -1963,9 +1976,9 @@ function renderSourcesPage() {
     ['Beachwatch NSW', W.beach, 'cc', beaches ? { ok: true, n: beaches.items.length } : null, 'https://www.beachwatch.nsw.gov.au'],
     ['NSW Planning (bushfire & flood maps)', W.hz, 'cc', null, 'https://www.planning.nsw.gov.au'], ['Vicmap (bushfire & flood maps)', W.hz, 'cc', null, 'https://www.land.vic.gov.au']].map((r) => srcRow(...r)).join('');
   const crime = [['BOCSAR (NSW)', 'https://www.bocsar.nsw.gov.au'], ['Crime Statistics Agency (VIC)', 'https://www.crimestatistics.vic.gov.au'], ['Queensland Police Service', 'https://www.police.qld.gov.au/maps-and-statistics'],
-    ['SA Police via data.sa.gov.au', 'https://data.sa.gov.au'], ['ACT Policing', 'https://www.police.act.gov.au'], ['ABS (population)', 'https://www.abs.gov.au']].map(([n, h]) => srcRow(n, W.crime, 'cc', null, h)).join('');
+    ['SA Police via data.sa.gov.au', 'https://data.sa.gov.au'], ['ACT Policing', 'https://www.police.act.gov.au'], ['NT Police via data.nt.gov.au', 'https://data.nt.gov.au'], ['ABS (population)', 'https://www.abs.gov.au', W.pop]].map(([n, h, w]) => srcRow(n, w || W.crime, 'cc', null, h)).join('');
   spGroup = 'school';
-  const school = [['NSW Department of Education', 'https://data.nsw.gov.au'], ['Victorian Department of Education', 'https://www.education.vic.gov.au'], ['Queensland Department of Education', 'https://www.data.qld.gov.au']].map(([n, h]) => srcRow(n, W.school, 'cc', null, h)).join('');
+  const school = [['NSW Department of Education', 'https://data.nsw.gov.au', W.schoolNsw], ['Victorian Department of Education', 'https://www.education.vic.gov.au', W.school], ['Queensland Department of Education', 'https://www.data.qld.gov.au', W.school]].map(([n, h, w]) => srcRow(n, w, 'cc', null, h)).join('');
   spGroup = 'map';
   const mapS = [['OpenStreetMap', W.map, 'odbl', null, 'https://www.openstreetmap.org/copyright'], ['OpenFreeMap', W.tiles, 'odbl', null, 'https://openfreemap.org'], ['Natural Earth', W.outline, 'gov', null, 'https://www.naturalearthdata.com']].map((r) => srcRow(...r)).join('');
   const groups = [['police', g.police, pol, t().srcPoliceNote], ['emergency', g.emergency, emg + natl], ['media', g.media, med, t().srcMediaNote], ['video', g.video, vid, t().srcVideoNote],
@@ -1978,12 +1991,12 @@ function renderSourcesPage() {
   const sts = (arr) => new Set(arr.map((x) => x?.state).filter(Boolean));
   const cover = {
     police: new Set(news.sources.filter((x) => x.feed).map((x) => x.state)),
-    emergency: new Set(Object.keys(LIVE_SRC)),
+    emergency: new Set([...Object.keys(LIVE_SRC), ...sts(news.live)]),
     media: sts(media.items.filter((x) => !x.video)),
     video: sts(media.items.filter((x) => x.video)),
     roads: roads.items?.length ? sts(roads.items) : new Set(['QLD', 'SA']),
     env: new Set(ALL),
-    crime: stats ? sts(stats.suburbs) : new Set(['NSW', 'VIC', 'QLD', 'SA', 'ACT']),
+    crime: stats ? sts(stats.suburbs) : new Set(COVER.safety),
     school: new Set(['NSW', 'VIC', 'QLD']),
     map: new Set(ALL),
   };
@@ -2087,8 +2100,8 @@ function renderAbout() {
   const floats = [
     n0 && card('var(--c-violence)', t().tabs.news, title(n0), [n0.place, stName(n0.state)].filter(Boolean).join(', ')),
     a0 && card('var(--b3)', t().tabs.safety, a0.name, `${stName(a0.state)} · ${t().residents.replace('{n}', num(a0.pop))}`),
-    l0 && card('#e8590c', t().tabs.live, l0.title, `${kindName(l0.kind)} · ${t().level[l0.level] || ''}`),
-    r0 && card('#0c8599', t().tabs.roads, r0.title, r0.place || ''),
+    l0 && card('#e8590c', t().tabs.live, title(l0), `${kindName(l0.kind)} · ${t().level[l0.level] || ''}`),
+    r0 && card('#0c8599', t().tabs.roads, title(r0), r0.place || ''),
   ].filter(Boolean);
   $('aboutpage').innerHTML = `<div class="sp-in ab-in">
     <button class="sp-close icon-btn" data-ab-close aria-label="${t().close}">✕</button>
@@ -2096,11 +2109,11 @@ function renderAbout() {
       ${floats.slice(0, 2).map((f, i) => `<div class="ab-f l${i}" style="--d:${i * 120}ms">${f}</div>`).join('')}
       ${floats.slice(2).map((f, i) => `<div class="ab-f r${i}" style="--d:${(i + 2) * 120}ms">${f}</div>`).join('')}
       <div class="ab-mid"><p class="sp-eyebrow">${t().title}</p><h2 id="aboutpage-h">${A.title}</h2><p class="sp-lead">${A.lead}</p>
-        <div class="ab-cta"><a class="btn" href="/news/" data-ab-close>${A.open}</a><a class="btn ghost2" href="/sources/" data-sp-open>${t().spTitle}</a></div></div>
+        <div class="ab-cta"><a class="btn" href="${urlFor('news')}" data-ab-close>${A.open}</a><a class="btn ghost2" href="${urlFor('sources')}" data-sp-open>${t().spTitle}</a></div></div>
     </header>
     <section class="ab-why"><h3>${A.why[0]}</h3>${A.why[1].map((x) => `<p>${x}</p>`).join('')}</section>
     <div class="ab-grid">${A.blocks.map(([h, p]) => `<section><h3>${h}</h3><p>${p}</p></section>`).join('')}</div>
-    <a class="srcbtn ab-src" href="/sources/" data-sp-open><b>${t().spTitle}</b><span>${t().spOpen} →</span></a>
+    <a class="srcbtn ab-src" href="${urlFor('sources')}" data-sp-open><b>${t().spTitle}</b><span>${t().spOpen} →</span></a>
     <section class="sp-partner" id="contact"><div><h3>${A.contactH}</h3><p>${A.contactP}</p></div>
       ${cform}</section>
     <p class="sp-foot">${t().spFoot}</p>
@@ -2114,8 +2127,11 @@ function showPage(p) {
   $('srcpage').hidden = p !== 'sources'; $('aboutpage').hidden = p !== 'about';
   document.body.classList.toggle('sp-open', !!p);
   document.querySelectorAll('.toplink').forEach((a) => a.classList.toggle('on', !!p && a.getAttribute('href').replace(/\/$/, '') === `/${p}`));
-  if (p === 'sources') { renderSourcesPage(); $('srcpage').scrollTop = 0; document.title = `${t().spTitle} · ${t().title}`; }
-  else if (p === 'about') { renderAbout(); $('aboutpage').scrollTop = 0; document.title = `${t().ab.title} · ${t().title}`; }
+  // Re-renders (late data, language switch) keep the reader's place; a newly opened page starts at the top,
+  // or at the section its link names (/sources/#sp-crime, /about/#contact).
+  const top = (el) => { if (p === was) return; const tg = location.hash.length > 1 && el.querySelector(`[id="${CSS.escape(location.hash.slice(1))}"]`); if (tg) requestAnimationFrame(() => tg.scrollIntoView()); else el.scrollTop = 0; };
+  if (p === 'sources') { renderSourcesPage(); top($('srcpage')); document.title = `${t().spTitle} · ${t().title}`; }
+  else if (p === 'about') { renderAbout(); top($('aboutpage')); document.title = `${t().ab.title} · ${t().title}`; }
   setMeta();
   // Keyboard and screen-reader users land inside the page that just opened.
   // (Only when a page newly opens: a language switch or late data re-renders the same page in place.)
@@ -2127,14 +2143,14 @@ const pageFromUrl = () => ({ '/sources': 'sources', '/about': 'about' })[pathNoL
 document.addEventListener('click', (e) => {
   const o = e.target.closest('[data-sp-open], [data-ab-open]');
   if (o) { e.preventDefault(); const p = o.matches('[data-ab-open]') ? 'about' : 'sources'; pushUrl(urlFor(p), { page: 1 }); showPage(p); return; }
-  if (e.target.closest('[data-sp-close], [data-ab-close]')) closePage();
+  if (e.target.closest('[data-sp-close], [data-ab-close]')) { e.preventDefault(); closePage(); }
 });
 addEventListener('popstate', () => { if (!backing) showPage(pageFromUrl()); });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && page) closePage(); });
 function sourcesHtml() {
   const feeds = media.feeds || [];
   const down = [...(media.status || []).filter((x) => !x.ok).map((x) => x.outlet), ...(roads.status || []).filter((x) => !x.ok).map((x) => x.name), ...(air?.status || []).filter((x) => !x.ok).map((x) => `${t().lay.air} ${x.name}`)];
-  return `<a class="srcbtn" href="/sources/" data-sp-open><b>${t().srcSummary.replace('{n}', feeds.length + news.sources.filter((x) => x.feed).length)}</b><span>${t().spOpen} →</span></a>
+  return `<a class="srcbtn" href="${urlFor('sources')}" data-sp-open><b>${t().srcSummary.replace('{n}', feeds.length + news.sources.filter((x) => x.feed).length)}</b><span>${t().spOpen} →</span></a>
     ${down.length ? `<p class="src-down">${t().srcDown.replace('{s}', [...new Set(down)].map(esc).join(t().listSep))}</p>` : ''}`;
 }
 
@@ -2306,7 +2322,8 @@ async function pickPlace(name, state) {
   dropKeyboard();
   const s = stats?.suburbs.find((x) => x.name === name && x.state === state) || (await loadStats(), stats?.suburbs.find((x) => x.name === name && x.state === state));
   if (tab === 'safety' && s) return openArea(name, state);
-  let at = s && areaCentre(s);
+  // A police region (Darwin covers half the Top End) is placed at its town, not the middle of its outline.
+  let at = s && s.kind !== 'region' && areaCentre(s);
   if (!at) { await loadLocalities(); const r = findLocality(name, state); if (r) at = [r[2], r[3]]; }
   // Regions and councils (Darwin, Cairns) have no centre point of their own: use the middle of their outline,
   // so other sections narrow around them instead of jumping to Area safety.
@@ -2339,7 +2356,8 @@ $('q').addEventListener('keydown', async (e) => {
   // A crime-data entry with no residents (Hobart SA, a stray row) must not beat a real town of that name elsewhere.
   if (s && (s.pop || st === s.state)) { $('q').value = ''; pickPlace(s.name, s.state); return; }
   await loadLocalities();
-  const r = findLocality(v, st) || (s && [s.name, s.state]);
+  const loc = findLocality(v, st);
+  const r = s && (!loc || loc[1] === s.state) ? [s.name, s.state] : loc;
   if (r) { $('q').value = ''; pickPlace(r[0], r[1]); } else if (v) qHint($('q').value.trim());
 });
 // Suggestions: the rated suburbs at once, every locality after the first focus (one download).
@@ -2383,6 +2401,7 @@ addEventListener('scroll', drawLink, { passive: true });
 // opens the same view for someone else. Only non-default values are written; replaceState, no history spam.
 const Q0 = new URLSearchParams(location.search);
 let pendingSt = /^(NSW|VIC|QLD|SA|WA|TAS|ACT|NT)$/.test(Q0.get('st') || '') ? Q0.get('st') : '';
+if (pendingSt && COVER.safety.includes(pendingSt)) rankState = pendingSt; // a shared Area safety link ranks that state
 if (CATS.includes(Q0.get('cat'))) cat = Q0.get('cat');
 if ([1, 7, 30].includes(+Q0.get('range'))) range = +Q0.get('range');
 if (['police', 'media', 'video'].includes(Q0.get('src'))) src = Q0.get('src');
@@ -2495,6 +2514,9 @@ const onUrl = () => {
     const q = new URLSearchParams(location.search), a = q.get('area')?.slice(0, 60) || null, st = (q.get('ast') || '').slice(0, 3);
     if (a && (a !== areaName || st !== (areaState || ''))) openArea(a, st, true, false);
     else if (!a && areaName) closeArea();
+  } else {
+    const [n, st, rr] = (new URLSearchParams(location.search).get('near') || '').split('|');
+    if (n && (!scope || scope.me || scope.name !== n)) pickPlace(n.slice(0, 60), (st || '').slice(0, 3)).then(() => { if (scope && RADII.includes(+rr) && +rr !== scope.r) setScope({ ...scope, r: +rr }); });
   }
 };
 addEventListener('hashchange', onUrl);

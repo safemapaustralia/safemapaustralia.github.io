@@ -5,7 +5,7 @@ export const SOURCES = [
     stats: 'https://www.bocsar.nsw.gov.au/' },
   { state: 'VIC', name: 'Victoria Police', news: 'https://www.police.vic.gov.au/news',
     stats: 'https://www.crimestatistics.vic.gov.au/' },
-  { state: 'QLD', name: 'Queensland Police Service', news: 'https://mypolice.qld.gov.au/news/',
+  { state: 'QLD', name: 'Queensland Police Service', news: 'https://mypolice.qld.gov.au/',
     stats: 'https://www.police.qld.gov.au/maps-and-statistics', feed: 'https://mypolice.qld.gov.au/feed/' },
   { state: 'WA', name: 'WA Police Force', news: 'https://www.police.wa.gov.au/News',
     stats: 'https://www.police.wa.gov.au/Crime/CrimeStatistics' },

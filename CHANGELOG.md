@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- Area safety: NT ranks its seven police regions (it said "no data"); a shared link with a state opens that state's ranking; WA and TAS show only the "no data" note. Searching a place while a suburb is open closes the suburb; "Darwin" opens the Darwin region.
+- Area pages: "Recent news" leaves out city-wide stories that have no spot; schools nearby show their level and sector; Chinese pages show state names and Chinese months; VIC's figures read "Jul 2025 – Jun 2026", not "June 2026"; the crash rate sits with the serious crashes it counts.
+- Schools: NSW support-needs, behaviour, mental-health and hospital schools count as Special; an "Other" chip covers the rest; the "news this week" count on a school only counts this week. "See area" then Back returns to the searched place; the school dots on Area safety no longer keep the Schools tab's filters. "St. Mary" finds St Mary's.
+- Roads: planned events are hidden under All with roadworks, so the count matches the list; a search that only matches hidden types offers them.
+- About: "Open the map" keeps the language. Sources: links to a section (#sp-crime, #contact) scroll to it below the header; NT Police crime data is listed; the coverage table follows the data.
 - Section tabs count what the picked state (or searched place) has, and say "no data" where that state has no open data. Picking a state shows the whole state in every list at once, not just the part of the map in view; Area safety no longer shows the previous state's ranking for WA, TAS or NT.
 - No scheduled updates: the data refreshes on each push or by hand.
 - Updates stop before publishing when the live site can't be read, instead of rebuilding the archive from empty. Crime stats, crashes, schools, cameras and police stations keep their previous data when a source fails; police news and emergency feeds keep their last items for a while.

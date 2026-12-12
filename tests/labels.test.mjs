@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { km, zhKind, zhStatus, zhImpact } from '../public/lib/labels.js';
-import { zhYears, zhPeriod } from '../public/lib/labels.js';
+import { zhYears, zhPeriod, yearTo, nswLevel } from '../public/lib/labels.js';
 
 describe('zhStatus', () => {
   it.each([
@@ -65,4 +65,25 @@ describe('zhPeriod', () => {
     ['2024 Q3 – 2025 Q2', '2024 年第 3 季度 至 2025 年第 2 季度'],
     ['Oct 2025 – Sept 2026', '2025 年 10 月 至 2026 年 9 月'],
   ])('%s', (a, b) => expect(zhPeriod(a)).toBe(b));
+});
+
+describe('yearTo', () => {
+  it.each([
+    ['June 2026', 'Jul 2025 – Jun 2026'],
+    ['December 2025', 'Jan 2025 – Dec 2025'],
+    ['Sept 2026', 'Oct 2025 – Sep 2026'],
+    ['Jul 2025 – Jun 2026', 'Jul 2025 – Jun 2026'],
+    ['FY 2025-26', 'FY 2025-26'],
+  ])('%s', (a, b) => expect(yearTo(a)).toBe(b));
+});
+
+describe('nswLevel', () => {
+  it.each([
+    ['other', 'Medium / High Support needs', 'special'],
+    ['other', 'Hospital School', 'special'],
+    ['other', 'Intensive Learning Support (Behaviour)', 'special'],
+    ['other', 'Year 7 to Year 12', 'secondary'],
+    ['other', 'Environmental Education Centre (formerly Field Studies Centres)', 'other'],
+    ['primary', 'Kindergarten to Year 6', 'primary'],
+  ])('%s / %s', (l, y, out) => expect(nswLevel(l, y)).toBe(out));
 });

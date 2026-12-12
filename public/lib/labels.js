@@ -76,6 +76,16 @@ export function zhYears(y) {
 // Statistics periods as the states write them ("Jul 2025 – Jun 2026", "June 2026", "FY 2025-26",
 // "2024 Q3 – 2025 Q2") in Chinese. Anything it doesn't recognise is left as it is.
 const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12 };
+// A 12-month period named only by its last month ("June 2026", VIC's "year ending June") as the range
+// it covers ("Jul 2025 – Jun 2026"), like the other states. Anything else is returned unchanged.
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export function yearTo(p) {
+  const m = String(p || '').match(/^([A-Z][a-z]{2,8})\s+(\d{4})$/);
+  const n = m && (MONTHS[m[1].slice(0, 4).toLowerCase()] || MONTHS[m[1].slice(0, 3).toLowerCase()]);
+  if (!n) return p;
+  const y = +m[2], s = n % 12; // the month after the last one, a year earlier
+  return `${MON[s]} ${s ? y - 1 : y} – ${MON[n - 1]} ${y}`;
+}
 export function zhPeriod(p) {
   if (!p) return p;
   return p
@@ -83,4 +93,13 @@ export function zhPeriod(p) {
     .replace(/\b(\d{4})\s*Q([1-4])\b/g, '$1 年第 $2 季度')
     .replace(/\b([A-Z][a-z]{2,8})\s+(\d{4})\b/g, (m, mon, y) => { const n = MONTHS[mon.slice(0, 4).toLowerCase()] || MONTHS[mon.slice(0, 3).toLowerCase()]; return n ? `${y} 年 ${n} 月` : m; })
     .replace(/\s+[–-]\s+/g, ' 至 '); // ranges have spaces round the dash; "2025–26 财年" doesn't
+}
+
+// NSW files support-unit, behaviour, mental-health and hospital schools as "Other school"; their subtype
+// says what they are. Those count as special schools; a 7–12 "other" school is a secondary school.
+export function nswLevel(level, subtype) {
+  if (level !== 'other' || !subtype) return level;
+  if (/support needs|learning support|hospital|physical difficult|remedial|juvenile justice/i.test(subtype)) return 'special';
+  if (/year 7 to year 12/i.test(subtype)) return 'secondary';
+  return level;
 }

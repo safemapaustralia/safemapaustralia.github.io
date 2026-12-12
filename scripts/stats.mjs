@@ -13,6 +13,7 @@ import { createInterface } from 'node:readline';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
+import { yearTo } from '../public/lib/labels.js';
 
 const XLSX = createRequire(import.meta.url)('xlsx');
 const UA = 'au-safety-news/0.1 (reads government open data)';
@@ -87,7 +88,7 @@ async function vic() {
   }
   const ye = rows[0]['Year ending'];
   return {
-    meta: { period: `${ye} ${last}`, prevPeriod: `${ye} ${prevY}`, unit: 'year', labels: years.map(String), yearEnding: ye,
+    meta: { period: yearTo(`${ye} ${last}`), prevPeriod: yearTo(`${ye} ${prevY}`), unit: 'year', labels: years.map(String), yearEnding: ye,
       source: 'Crime Statistics Agency Victoria', url: 'https://discover.data.vic.gov.au/dataset/criminal-incident', licence: 'CC BY 4.0' },
     suburbs: map,
   };
