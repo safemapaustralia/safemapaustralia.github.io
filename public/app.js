@@ -126,8 +126,16 @@ let media = { items: [], feeds: [] }, mediaLang = '';
 const listOf = (kind) => (kind === 'inc' ? inc?.items || [] : kind === 'news' ? news.items : kind === 'media' ? media.items : kind === 'road' ? roads.items : kind === 'school' ? schools?.schools || [] : news.live);
 const t = () => T[lang];
 
-const fmt = (iso, o) => new Intl.DateTimeFormat(lang, { timeZone: tz, ...o }).format(new Date(iso));
-const dayKey = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(d);
+// Building an Intl formatter is slow (lists call these hundreds of times a render), so keep one per setting.
+const fmtCache = new Map();
+const formatter = (kind, loc, o) => {
+  const k = `${kind}|${loc}|${tz}|${JSON.stringify(o)}`;
+  let f = fmtCache.get(k);
+  if (!f) { f = kind === 'rel' ? new Intl.RelativeTimeFormat(loc, o) : new Intl.DateTimeFormat(loc, { timeZone: tz, ...o }); fmtCache.set(k, f); }
+  return f;
+};
+const fmt = (iso, o) => formatter('dt', lang, o).format(new Date(iso));
+const dayKey = (d) => formatter('dt', 'en-CA', {}).format(d);
 // Agency status lines in Chinese: known phrases, each part of "Closed · Avoid the area" on its own,
 // then road impacts, then the translated text as a last resort.
 const statusName = (st) => {
@@ -142,7 +150,7 @@ const stName = (st) => t().states[st] || st;
 // "12 min ago" for the last day, then a date: what matters for live items is how fresh they are.
 const rel = (iso) => {
   const m = Math.round((Date.now() - new Date(iso)) / 60000);
-  const rtf = new Intl.RelativeTimeFormat(lang, { numeric: 'auto', style: 'short' });
+  const rtf = formatter('rel', lang, { numeric: 'auto', style: 'short' });
   if (m < 60) return rtf.format(-Math.max(m, 1), 'minute');
   if (m < 24 * 60) return rtf.format(-Math.round(m / 60), 'hour');
   return fmt(iso, { day: 'numeric', month: 'short' });
@@ -2148,7 +2156,18 @@ function renderAll() {
   $('srcs').innerHTML = sourcesHtml();
   requestAnimationFrame(watchThumbs);
   if (pendingSt && $('state').value === pendingSt) pendingSt = '';
-  renderLegend(); renderNews(); renderLive(); renderRoads(); renderSchools(); applySchoolLayer(); renderTravel(); applyTravelLayer(); renderArea(); renderStats(); drawMarkers(); applyLayers(); applyHazards(); applyExtraLayers(); renderLayers(); drawLink();
+  // Only the open tab's list is drawn: the hidden ones are drawn when their tab opens (the tab click renders again).
+  const on = tab === 'transit' ? 'roads' : tab;
+  renderLegend();
+  if (on === 'news') renderNews();
+  if (on === 'live') renderLive(); else applyHot();
+  if (on === 'roads') renderRoads();
+  if (on === 'schools') renderSchools();
+  applySchoolLayer();
+  if (on === 'travel') renderTravel();
+  applyTravelLayer();
+  if (on === 'safety') { renderArea(); renderStats(); }
+  drawMarkers(); applyLayers(); applyHazards(); applyExtraLayers(); renderLayers(); drawLink();
 }
 
 // Where every layer comes from and what it covers, grouped; feeds that failed on the last run are named.

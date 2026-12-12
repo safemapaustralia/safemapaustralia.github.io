@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Faster: only the open tab's list is redrawn, and date formats are reused instead of rebuilt for every line.
 - Area pages show the public primary and high school zones for the suburb (NSW, VIC and SA), with a button to draw each zone on the map. Zones come from each state's education department (CC BY).
 - The Live tab is now Today: a card with how many warnings are current at each level and what each level asks you to do, and a card with the last 30 days of food recalls and cyber alerts.
 - Faster on phones: the place search keeps only the best 30 suggestions instead of 15,000, so typing no longer stalls and the page is about a quarter of its former size.

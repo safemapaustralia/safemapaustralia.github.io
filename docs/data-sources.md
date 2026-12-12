@@ -7,6 +7,8 @@ Every hosted run (GitHub Actions, on each push or by hand) calls only what is du
 | `fetch.mjs` | Police RSS (QLD, TAS, NT), emergency feeds (NSW RFS, QFD) | none | 15 min | ~480 (5 feeds × 96) | Public feeds, no published limit. Places come from the ABS localities list (`localities.json`), no geocoding service. TAS and NT police items are marked `verbatim` (their terms allow copying but not changing), so they are never translated. |
 | `media.mjs` | No news outlet feeds: none of the outlets' terms allowed headlines on a public site, and YouTube's robots.txt disallows channel feeds (checked Dec 2026, reasons in `scripts/media-feeds.mjs`) | none | 30 min | 0 | A feed is added only with a licence or written permission. A removed feed's stories leave `media.json` and the incident archive (`scripts/lib/outlets.mjs`). |
 | `media.mjs` | ACSC (ASD's Australian Cyber Security Centre) alerts RSS, `https://www.cyber.gov.au/rss/alerts` | none | 60 min (`every: 60` in `media-feeds.mjs`) | 24 | CC BY 4.0. Shown in News under Cyber, national (no map position), not archived as incidents. |
+| `media.mjs` | FSANZ food recalls RSS, `https://www.foodstandards.gov.au/food-recalls-rss.xml` | none | 180 min (`every: 180`) | 8 | CC BY 4.0. Shown in News under Food recalls and on the Today tab, national. |
+| `zones.mjs` | Public school zones: NSW intake zones, VIC zones 2027, QLD catchments 2026, SA zones 2025 (data.nsw, DataVic, data.qld, data.sa CKAN) | none | 30 days | 7 downloads | CC BY 4.0. Writes `zones.json` (zones covering each suburb centre) and `zones-<ST>.json`; the build splits outlines into `zones/<i>.json`. Needs `unzip`. |
 | `incidents.mjs` | reads `news.json` + `media.json` | — | 30 min | 0 | Local only. |
 | `roads.mjs` | Transport for NSW GTFS-realtime alerts (trains, buses, light rail, ferries, Metro) | `TFNSW_KEY` | 15 min | 96 | Off until a key is set. Free key: register at opendata.transport.nsw.gov.au, add an application. |
 | `roads.mjs` | Transport Victoria GTFS-realtime service alerts (metro trains, trams, buses) | `TRANSPORT_VIC_KEY` | 15 min | 288 (3 feeds) | Off until a key is set. Free key from the Transport Victoria Open Data Portal (opendata.transport.vic.gov.au); limit about 24 calls a minute. |
@@ -121,5 +123,3 @@ Hand-checked content, not a scheduled job. `scripts/travel.mjs` renders `/travel
 - `comments.json`: visitors' notes, added by hand after they arrive through the contact form.
 - Photos: Wikimedia Commons, CC BY / BY-SA / CC0 / public domain only, credited on the page; files in `public/travel/img/` (1600 px and 800 px).
 
-| Food recalls | Food Standards Australia New Zealand, food-recalls-rss.xml | CC BY 4.0 | every 3 h |
-| School zones | NSW Dept of Education intake zones; VIC Dept of Education school zones 2027; QLD Dept of Education catchments 2026; SA Dept for Education zones 2025 (data.nsw, DataVic, data.qld, data.sa) | CC BY 4.0 | every 30 days (zones.mjs) |

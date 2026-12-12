@@ -80,6 +80,7 @@ console.log('Area safety: open and close a suburb');
 {
   const { page, errors, close } = await open('/safety/');
   const area = () => page.evaluate(() => (document.querySelector('#area [data-back]') ? document.querySelector('#area h3, #area h2')?.innerText || 'open' : ''));
+  await page.waitForFunction(() => window.__map?.loaded(), null, { timeout: 30000 }); // the map library loads async from unpkg
   await page.evaluate(() => __map.jumpTo({ center: [151.003, -33.815], zoom: 13 })); await page.waitForTimeout(2500);
   const c = await page.evaluate(() => { const r = __map.getCanvas().getBoundingClientRect(); const p = __map.project([151.003, -33.815]); return [r.left + p.x, r.top + p.y]; });
   await page.mouse.click(...c); await page.waitForTimeout(1200);
