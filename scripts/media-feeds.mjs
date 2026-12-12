@@ -17,6 +17,8 @@
 export const FEEDS = [
   // Government advisories (CC BY 4.0).
   { outlet: 'Australian Cyber Security Centre', lang: 'en', url: 'https://www.cyber.gov.au/rss/alerts', home: 'https://www.cyber.gov.au/alerts-and-advisories', category: 'cyber', every: 60 },
+  // Food recalls across Australia (FSANZ, CC BY 4.0: foodstandards.gov.au/legal-policies/copyright).
+  { outlet: 'Food Standards Australia New Zealand', lang: 'en', url: 'https://www.foodstandards.gov.au/food-recalls-rss.xml', home: 'https://www.foodstandards.gov.au/food-recalls', category: 'recall', every: 180 },
 ];
 
 /** The state to assume for a story whose text names no place: the outlet's home, unless it is national or syndicated. */

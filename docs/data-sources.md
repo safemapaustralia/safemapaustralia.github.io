@@ -120,3 +120,5 @@ Hand-checked content, not a scheduled job. `scripts/travel.mjs` renders `/travel
 - `climate.json`: monthly averages from `travel-climate.mjs`, with the years used.
 - `comments.json`: visitors' notes, added by hand after they arrive through the contact form.
 - Photos: Wikimedia Commons, CC BY / BY-SA / CC0 / public domain only, credited on the page; files in `public/travel/img/` (1600 px and 800 px).
+
+| Food recalls | Food Standards Australia New Zealand, food-recalls-rss.xml | CC BY 4.0 | every 3 h |

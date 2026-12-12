@@ -3,6 +3,8 @@
 ## Unreleased
 - New name: SettleMap Australia (澳洲安居地图), as the site now covers where to live and travel, not only safety. Marked Beta next to the name.
 - Area pages show who lives in the suburb (Census 2021): residents, median age, household income and rent, renting and apartments, languages spoken at home, and the suburb's socio-economic decile in its state (ABS SEIFA).
+- Compare up to three suburbs side by side: crime rate, rent, income and more. Add them from any area page.
+- News now carries national food recalls from Food Standards Australia New Zealand (CC BY 4.0).
 - Fixed: police news had stopped updating (a code slip in the last release). A removed outlet no longer shows as "not reachable", and old data files can't bring removed outlets back. QLDTraffic is no longer read: its shared key is over quota most runs, and drivers get the same closures in Google Maps and Waze.
 - Travel is now a section of the map, after Schools: pick a month and the 50 places are listed best first, with pins coloured by how good the month is. Each place still has its own page. The home page is now Area safety.
 - Travel pages credit Open-Meteo and Copernicus (CAMS air quality, ERA5 climate), and photo credits note that pictures are resized.

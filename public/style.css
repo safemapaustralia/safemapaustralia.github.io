@@ -3,7 +3,7 @@
   --line: #e6e9f0; --bg: #f5f6f9; --card: #fff; --r: 14px;
   --shadow: 0 1px 2px rgba(22,28,45,.06), 0 4px 14px rgba(22,28,45,.06);
   --c-violence: #e5484d; --c-property: #f5a524; --c-road: #3e8bff; --c-missing: #8e5cf7;
-  --c-fire: #f76b15; --c-drugs: #12a594; --c-scam: #e93d82; --c-cyber: #3b5bdb; --c-other: #9aa3b5; --c-wildlife: #0ca678; --c-notice: #5c7cfa; --c-rescue: #1098ad; --c-court: #8a6a4f;
+  --c-fire: #f76b15; --c-drugs: #12a594; --c-scam: #e93d82; --c-cyber: #3b5bdb; --c-recall: #b35c00; --c-other: #9aa3b5; --c-wildlife: #0ca678; --c-notice: #5c7cfa; --c-rescue: #1098ad; --c-court: #8a6a4f;
   --b1: #2b9a66; --b2: #8fc77e; --b3: #f2d675; --b4: #f39b4e; --b5: #dc4c46;
   --l-emergency: #d92d20; --l-watch: #f08c00; --l-advice: #eab308; --l-info: #64748b;
   --top: 64px;
@@ -1530,3 +1530,23 @@ body.sp-open #tabs button.on em { background: rgb(var(--tint) / .06); color: var
 /* Beta label next to the site name. */
 .brand-row { display: flex; align-items: center; gap: 6px; }
 .beta { font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--brand); border: 1px solid currentColor; border-radius: 999px; padding: 0 6px; line-height: 15px; flex: none; }
+
+/* Compare suburbs: the list under the area bar, then a side-by-side table. */
+.area-acts { display: flex; gap: 6px; }
+.cmp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 12px; padding: 8px 10px; border-radius: 12px; background: var(--brand-soft); font-size: 12.5px; }
+.cmp-bar > span:first-child { font-weight: 600; color: var(--ink); }
+.cmp-chip { padding: 2px 4px 2px 10px; }
+.cmp-chip .x { border: 0; background: none; color: var(--muted); font-size: 11px; padding: 2px 4px; cursor: pointer; }
+.cmp-bar .btn { margin-left: auto; padding: 5px 12px; font-size: 12.5px; }
+.cmp-scroll { overflow-x: auto; margin: 0 -4px; }
+.cmp-t { width: 100%; border-collapse: collapse; font-size: 13px; }
+.cmp-t th, .cmp-t td { padding: 7px 6px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.cmp-t thead th { font-size: 14px; color: var(--ink); }
+.cmp-t thead small { display: block; font-size: 11px; font-weight: 400; color: var(--muted); }
+.cmp-t tbody th { font-weight: 500; color: var(--muted); font-size: 12px; width: 32%; }
+.cmp-t td { color: var(--ink); font-weight: 600; }
+.cmp-t td small { font-weight: 400; color: var(--muted); font-size: 11px; }
+.cmp-t td.best { color: var(--brand); }
+.cmp-t td.best::after { content: ' ✓'; }
+.cmp-t tr.grp th { padding-top: 14px; font-size: 12px; font-weight: 700; color: var(--ink); text-transform: none; border-bottom: 0; }
+.cmp-t .dot { margin-right: 5px; }

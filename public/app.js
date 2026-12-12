@@ -22,7 +22,7 @@ const SECTIONS = {
   travel: { accent: '#0f8a6c', soft: '#e3f5ef' }, // where to go, month by month; each place also has its own page
 };
 const PLAN_FROM = 'schools';
-const CATS = ['violence', 'property', 'road', 'missing', 'fire', 'drugs', 'rescue', 'scam', 'cyber', 'wildlife', 'court', 'notice', 'other'];
+const CATS = ['violence', 'property', 'road', 'missing', 'fire', 'drugs', 'rescue', 'scam', 'cyber', 'recall', 'wildlife', 'court', 'notice', 'other'];
 // Finer crime type and case progress, read from the English headline and summary (other languages keep the broad type).
 const SUBS = [['homicide', /murder|manslaughter|homicide|killed|fatal(ly)? (stab|shot|assault)|dies after|body found/i], ['stabbing', /stab|knife|machete/i], ['shooting', /\bshot\b|shooting|firearm|gunman|\bgun\b/i],
   ['dv', /domestic|family violence/i], ['sexual', /sexual|indecent|rape/i], ['robbery', /robbery|robbed|carjack|armed hold/i], ['burglary', /burglar|break-in|home invasion|aggravated burglary/i],
@@ -169,6 +169,7 @@ const ICON = {
   drugs: P(['m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z', 'm8.5 8.5 7 7']),
   scam: P(['<rect x="5" y="2" width="14" height="20" rx="2"/>', 'M12 7v4', 'M12 15h.01']),
   cyber: P(['<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>', 'M7 11V7a5 5 0 0 1 10 0v4']),
+  recall: P(['M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z', 'M3 6h18', 'M12 10v4', 'M12 18h.01']),
   wildlife: P(['M16 7h.01', 'M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20', 'm20 7 2 .5-2 .5', 'M10 18v3', 'M14 17.75V21', 'M7 18a6 6 0 0 0 3.84-10.61']),
   notice: P(['M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z', 'M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14', 'M8 6v8']),
   other: P(['<circle cx="12" cy="12" r="10"/>', 'M12 16v-4', 'M12 8h.01']),
@@ -955,14 +956,56 @@ function saferLine(s) {
   const pct = Math.round((pool.filter((x) => x.rate > s.rate).length / pool.length) * 100);
   return `<div class="safer"><b>${pct}%</b><span>${t().saferThan.replace('{st}', stName(s.state))}</span><i style="--p:${pct}%"></i></div>`;
 }
+// Compare up to three suburbs side by side: crime against the state, trend, and who lives there.
+// The list is kept in this browser only (localStorage 'cmp').
+const CMP_MAX = 3;
+let cmp = (() => { try { const v = JSON.parse(localStorage.getItem('cmp') || '[]'); return Array.isArray(v) ? v.filter((x) => x?.n && x?.st).slice(0, CMP_MAX) : []; } catch { return []; } })();
+let cmpOpen = false;
+const inCmp = (s) => cmp.some((x) => x.n === s.name && x.st === s.state);
+const saveCmp = () => localStorage.setItem('cmp', JSON.stringify(cmp));
+function cmpBar() {
+  if (!cmp.length) return '';
+  return `<div class="cmp-bar"><span>${t().cmp.list.replace('{n}', cmp.length)}</span>${cmp.map((x) => `<span class="chip cmp-chip">${esc(x.n)} <em>${x.st}</em><button class="x" data-cmp-del="${esc(x.n)}|${x.st}" aria-label="${t().cmp.remove}">✕</button></span>`).join('')}
+    ${cmp.length > 1 ? `<button class="btn" data-cmp-open>${t().cmp.open}</button>` : `<small class="muted">${t().cmp.more}</small>`}</div>`;
+}
+function cmpHtml() {
+  if (!census) loadCensus();
+  const rows = cmp.map((x) => ({ x, s: stats.suburbs.find((y) => y.name === x.n && y.state === x.st), p: censusOf(x.n, x.st) })).filter((r) => r.s);
+  const W = t().cp, C = t().cmp, zh = lang === 'zh-Hans';
+  const langName = (k) => (LANG_NAMES[k] || [k, k])[zh ? 1 : 0];
+  // Each line: label and one cell per suburb; the "better" cell is marked where one direction is clearly better.
+  const line = (label, cell, best) => {
+    const vals = rows.map((r) => best ? best(r) : null), ok = vals.filter((v) => v != null);
+    const top = ok.length > 1 ? Math.min(...ok) : null;
+    return `<tr><th scope="row">${label}</th>${rows.map((r, i) => `<td${top != null && vals[i] === top && ok.filter((v) => v === top).length === 1 ? ' class="best"' : ''}>${cell(r) ?? '–'}</td>`).join('')}</tr>`;
+  };
+  const band = (s) => (s.band ? `<span class="dot" style="--c:var(${BAND_VARS[s.band - 1]})"></span>${t().band[s.band]}` : '–');
+  return `<div class="cmp">
+    <div class="area-bar"><button class="ghost" data-cmp-close>← ${t().back}</button></div>
+    <h2 class="area-name">${C.title}</h2>
+    <div class="cmp-scroll"><table class="cmp-t">
+      <thead><tr><th></th>${rows.map((r) => `<th scope="col"><button class="link" data-n="${esc(r.s.name)}" data-st="${r.s.state}">${esc(r.s.name)}</button><small>${stName(r.s.state)}</small></th>`).join('')}</tr></thead>
+      <tbody>
+        <tr class="grp"><th colspan="${rows.length + 1}">${C.crime}</th></tr>
+        ${line(t().perK, (r) => r.s.rate ?? null, (r) => r.s.rate)}
+        ${line(C.band, (r) => band(r.s))}
+        ${line(C.change, (r) => { const c = change(r.s); return c ? `<span class="${c.cls}">${c.text}</span>` : null; })}
+        <tr class="grp"><th colspan="${rows.length + 1}">${W.title}</th></tr>
+        ${line(W.people, (r) => (r.p ? num(r.p.people) : null))}
+        ${line(W.age, (r) => r.p?.age ?? null)}
+        ${line(W.rent, (r) => (r.p?.rent ? `${dollars(r.p.rent)}<small>${W.perWeek}</small>` : null), (r) => r.p?.rent || null)}
+        ${line(W.income, (r) => (r.p?.income ? `${dollars(r.p.income)}<small>${W.perWeek}</small>` : null))}
+        ${line(W.rented, (r) => (r.p?.rented != null ? `${r.p.rented}%` : null))}
+        ${line(W.flats, (r) => (r.p?.flats != null ? `${r.p.flats}%` : null))}
+        ${line(W.langs, (r) => (r.p ? r.p.langs.map(([k, v]) => `${esc(langName(k))} ${v}%`).join('<br>') || `${W.enOnly} ${r.p.enOnly}%` : null))}
+        ${line(C.seifa, (r) => (r.p?.seifa ? `${r.p.seifa}/10` : null))}
+      </tbody></table></div>
+    <p class="note">${C.note}</p></div>`;
+}
 function renderArea() {
   if (!stats || !areaName) {
-    const cover = stats ? Object.entries(stats.states).map(([st, m]) => `<div><b>${st}</b>${num(m.count)} · ${esc(per(m.period))}</div>`).join('') : '';
-    const pop = [['Sydney', 'NSW'], ['Parramatta', 'NSW'], ['Chatswood', 'NSW'], ['Melbourne', 'VIC'], ['Box Hill', 'VIC'], ['Clayton', 'VIC'], ['Adelaide', 'SA'], ['Glenelg', 'SA'], ['City', 'ACT'], ['Belconnen', 'ACT']]
-      .filter(([n, st]) => stats?.suburbs.some((x) => x.name === n && x.state === st));
-    $('area').innerHTML = `<p class="pick">${t().areaPick}</p>
-      ${pop.length ? `<h4 class="day">${t().popular}</h4><div class="chips">${pop.map(([n, st]) => `<button class="chip" data-n="${n}" data-st="${st}">${n} <em>${st}</em></button>`).join('')}</div>` : ''}
-      ${cover ? `<h4 class="day">${t().coverage}</h4><div class="cover">${cover}</div>` : ''}`;
+    if (cmpOpen && stats) { $('area').innerHTML = cmpHtml(); return; }
+    $('area').innerHTML = cmpBar(); // no suburb open: only the comparison list, above the state ranking
     return;
   }
   const s = stats.suburbs.find((x) => x.name === areaName && x.state === areaState);
@@ -975,7 +1018,8 @@ function renderArea() {
   const note = t().areaNote.replace('{src}', m.source).replace('{p}', per(m.period)).replace('{lic}', m.licence);
   const on = watch.some((w) => w.n === s.name && w.st === s.state);
   $('area').innerHTML = `
-    <div class="area-bar"><button class="ghost" data-back>← ${t().back}</button><button class="ghost${on ? ' on' : ''}" data-watch>${on ? '★ ' + t().watched : '☆ ' + t().watch}</button></div>
+    <div class="area-bar"><button class="ghost" data-back>← ${t().back}</button><span class="area-acts"><button class="ghost${inCmp(s) ? ' on' : ''}" data-cmp-add aria-pressed="${inCmp(s)}">${inCmp(s) ? '✓ ' + t().cmp.added : '+ ' + t().cmp.add}</button><button class="ghost${on ? ' on' : ''}" data-watch>${on ? '★ ' + t().watched : '☆ ' + t().watch}</button></span></div>
+    ${cmpBar()}
     <h2 class="area-name">${esc(s.name)}</h2>
     <div class="area-sub">${s.kind === 'lga' ? t().councilArea + ' · ' : s.kind === 'region' ? t().policeRegion + ' · ' : ''}${stName(s.state)}${s.postcode ? ' ' + esc(s.postcode) : ''}${s.pop ? ` · ${t().residents.replace('{n}', num(s.pop))}` : ''}</div>
     ${saferLine(s)}
@@ -2025,7 +2069,7 @@ function renderAll() {
   $('tabs').querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   for (const k of Object.keys(SECTIONS)) if (k !== 'transit') $(`tab-${k}`).hidden = k !== (tab === 'transit' ? 'roads' : tab);
   document.querySelector('#tab-roads .intro').textContent = tab === 'transit' ? t().transitIntro : t().roadIntro;
-  $('area').hidden = !areaName; $('stats').hidden = !!areaName; $('statsIntro').hidden = !!areaName;
+  $('area').hidden = !areaName && !cmpOpen && !cmp.length; $('stats').hidden = !!areaName || cmpOpen; $('statsIntro').hidden = !!areaName || cmpOpen;
   $('srcs').innerHTML = sourcesHtml();
   requestAnimationFrame(watchThumbs);
   if (pendingSt && $('state').value === pendingSt) pendingSt = '';
@@ -2064,9 +2108,10 @@ function sourceGroups() {
   const one = (f) => { const ss = mst.filter((x) => x.outlet === f.outlet); return ss.length ? { ok: ss.some((x) => x.ok), n: ss.reduce((a, x) => a + (x.kept || 0), 0) } : null; };
   const uniq = (arr) => [...new Map(arr.map((f) => [f.outlet, f])).values()];
   const ls = (n) => { const s = news.status.find((x) => x.name === n); return s && { ok: s.ok, n: s.count }; };
-  const ACSC = 'Australian Cyber Security Centre';
+  const ACSC = 'Australian Cyber Security Centre', FSANZ = 'Food Standards Australia New Zealand';
   const natl = [['Geoscience Australia (earthquakes)', W.quake, 'cc', ls('Geoscience Australia earthquakes'), 'https://earthquakes.ga.gov.au'],
-    [ACSC, W.cyber, 'cc', feeds.some((f) => f.outlet === ACSC) ? one(feeds.find((f) => f.outlet === ACSC)) : null, 'https://www.cyber.gov.au/about-us/view-all-content/alerts-and-advisories']].map((r) => srcRow(...r)).join('');
+    [ACSC, W.cyber, 'cc', feeds.some((f) => f.outlet === ACSC) ? one(feeds.find((f) => f.outlet === ACSC)) : null, 'https://www.cyber.gov.au/about-us/view-all-content/alerts-and-advisories'],
+    [FSANZ, W.recall, 'cc', feeds.some((f) => f.outlet === FSANZ) ? one(feeds.find((f) => f.outlet === FSANZ)) : null, 'https://www.foodstandards.gov.au/food-recalls']].map((r) => srcRow(...r)).join('');
   // Feeds with a `group` (the ABC's regional stations) share one row: how many work, and the stories they gave.
   const grouped = new Map();
   for (const f of feeds) if (f.group) { if (!grouped.has(f.group)) grouped.set(f.group, []); grouped.get(f.group).push(f); }
@@ -2075,7 +2120,7 @@ function sourceGroups() {
     const st = ss.length ? { ok: ss.some((x) => x.ok), n: ss.reduce((a, x) => a + (x.n || 0), 0) } : null;
     return srcRow(`${name} (${fs.length})`, t().srcWhatGroup.replace('{s}', [...new Set(fs.map((f) => f.state).filter(Boolean))].map(stName).join(t().listSep)), 'link', st, fs[0].home);
   }).join('');
-  const med = uniq(feeds.filter((f) => !/youtube/.test(f.home || '') && f.outlet !== ACSC && !f.group)).map((f) => srcRow(f.outlet + (f.lang !== 'en' ? ` · ${t().langNames[f.lang] || f.lang}` : ''), W.media, 'link', one(f), f.home)).join('') + groupRows;
+  const med = uniq(feeds.filter((f) => !/youtube/.test(f.home || '') && f.outlet !== ACSC && f.outlet !== FSANZ && !f.group)).map((f) => srcRow(f.outlet + (f.lang !== 'en' ? ` · ${t().langNames[f.lang] || f.lang}` : ''), W.media, 'link', one(f), f.home)).join('') + groupRows;
   spGroup = 'video';
   const vid = uniq(feeds.filter((f) => /youtube/.test(f.home || ''))).map((f) => srcRow(f.outlet, W.video, 'yt', one(f), f.home)).join('');
   const rs = (n) => { const s = (roads.status || []).find((x) => x.name === n); return s && { ok: s.ok, n: s.n, last: s.last }; };
@@ -2400,6 +2445,15 @@ $('livef').addEventListener('click', (e) => {
   selected = null; renderDetail(); renderLive(); drawMarkers();
 });
 $('area').onclick = (e) => {
+  if (e.target.closest('[data-cmp-add]')) {
+    const has = cmp.some((x) => x.n === areaName && x.st === areaState);
+    cmp = has ? cmp.filter((x) => !(x.n === areaName && x.st === areaState)) : [...cmp, { n: areaName, st: areaState }].slice(-CMP_MAX);
+    saveCmp(); renderArea(); return;
+  }
+  const del = e.target.closest('[data-cmp-del]');
+  if (del) { const [n, st] = del.dataset.cmpDel.split('|'); cmp = cmp.filter((x) => !(x.n === n && x.st === st)); saveCmp(); if (cmp.length < 2) cmpOpen = false; renderArea(); return; }
+  if (e.target.closest('[data-cmp-open]')) { cmpOpen = true; areaName = areaState = null; highlightArea(); render(); $('body').scrollTop = 0; return; }
+  if (e.target.closest('[data-cmp-close]')) { cmpOpen = false; renderArea(); return; }
   if (e.target.closest('[data-watch]')) {
     const has = watch.some((w) => w.n === areaName && w.st === areaState);
     const s0 = stats?.suburbs.find((x) => x.name === areaName && x.state === areaState), at = s0 && areaCentre(s0);
@@ -2407,7 +2461,7 @@ $('area').onclick = (e) => {
     localStorage.setItem('watch', JSON.stringify(watch)); renderArea(); return;
   }
   if (e.target.closest('[data-back]')) { closeArea(); return; }
-  const c = e.target.closest('[data-n]'); if (c) openArea(c.dataset.n, c.dataset.st);
+  const c = e.target.closest('[data-n]'); if (c) { cmpOpen = false; openArea(c.dataset.n, c.dataset.st); }
 };
 $('cats').onclick = (e) => { const b = e.target.closest('[data-c]'); if (b) { cat = b.dataset.c; renderNews(); drawMarkers(); } };
 $('state').oninput = () => {
