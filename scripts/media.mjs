@@ -9,7 +9,8 @@ import { sameStory } from './lib/dedupe.mjs';
 import { gazetteer } from './lib/gazetteer.mjs';
 import { keepOutlets } from './lib/outlets.mjs';
 
-const UA = 'SafeMapAustralia/1.0 (+https://safemapaustralia.github.io)';
+// cyber.gov.au drops connections whose User-Agent carries a web address, so this one names the site only.
+const UA = 'SafeMapAustralia/1.0';
 const decode = (s) => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
   .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'")
   .replace(/&nbsp;/g, ' ').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&amp;/g, '&');
